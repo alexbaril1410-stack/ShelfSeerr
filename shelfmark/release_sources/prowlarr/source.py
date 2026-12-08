@@ -2,6 +2,7 @@
 
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from threading import Lock
 from typing import TYPE_CHECKING, ClassVar, NoReturn
@@ -1300,31 +1301,47 @@ class ProwlarrSource(ReleaseSource):
                 if not target_indexer_ids:
                     return outcome
 
-                for indexer_id in target_indexer_ids:
-                    if indexer_id in disabled_indexers:
-                        outcome.skipped += 1
-                        continue
-                    _check_timeout()
-                    outcome.attempted += 1
-                    try:
-                        raw = client.torznab_search(
+                active_indexer_ids = [
+                    indexer_id
+                    for indexer_id in target_indexer_ids
+                    if indexer_id not in disabled_indexers
+                ]
+                outcome.skipped = len(target_indexer_ids) - len(active_indexer_ids)
+                outcome.attempted = len(active_indexer_ids)
+                if not active_indexer_ids:
+                    return outcome
+
+                # Sonarr/Radarr dispatch searches to all eligible indexers in
+                # parallel. A slow tracker must not block results from every
+                # other tracker or consume the whole search budget by itself.
+                results_by_indexer: dict[int, list[dict]] = {}
+                max_workers = min(8, len(active_indexer_ids))
+                with ThreadPoolExecutor(max_workers=max_workers) as executor:
+                    future_to_indexer = {
+                        executor.submit(
+                            client.torznab_search,
                             indexer_id=indexer_id,
                             query=query,
                             categories=cats,
                             search_type="book",
-                        )
-                    except ProwlarrSearchError as e:
-                        # One unreachable indexer must not sink the others, but it
-                        # is not "no results" either - record it so the caller can
-                        # report a failed search instead of an empty one.
-                        outcome.failed += 1
-                        outcome.last_error = str(e)
-                        if outcome.failed_indexers is None:
-                            outcome.failed_indexers = []
-                        outcome.failed_indexers.append((indexer_id, str(e)))
-                        continue
-                    if raw:
-                        outcome.results.extend(raw)
+                        ): indexer_id
+                        for indexer_id in active_indexer_ids
+                    }
+                    for future in as_completed(future_to_indexer):
+                        indexer_id = future_to_indexer[future]
+                        try:
+                            results_by_indexer[indexer_id] = future.result()
+                        except ProwlarrSearchError as e:
+                            # One unreachable indexer must not sink the others.
+                            outcome.failed += 1
+                            outcome.last_error = str(e)
+                            if outcome.failed_indexers is None:
+                                outcome.failed_indexers = []
+                            outcome.failed_indexers.append((indexer_id, str(e)))
+
+                # Keep a stable order regardless of which indexer answered first.
+                for indexer_id in active_indexer_ids:
+                    outcome.results.extend(results_by_indexer.get(indexer_id, []))
 
                 return outcome
 
