@@ -38,6 +38,8 @@ def _search(monkeypatch, query: str, hit: dict[str, Any]):
         "_execute_query",
         lambda _query, _variables: {"search": {"results": {"hits": [hit], "found": 1}}},
     )
+    # The test isolates search-hit title matching from the separate French-edition lookup.
+    monkeypatch.setattr(provider, "_fetch_french_editions", lambda _book_ids: None)
     books = provider.search(MetadataSearchOptions(query=query, limit=5))
     assert len(books) == 1
     return books[0]
