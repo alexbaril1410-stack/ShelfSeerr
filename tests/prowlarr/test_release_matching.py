@@ -124,3 +124,33 @@ def test_release_title_matching_does_not_accept_wrong_series_volume():
         book,
     )
 
+
+
+
+def test_series_volume_is_a_hard_constraint_even_when_series_is_the_book_title():
+    book = _book("Dungeon Crawler Carl", "Matt Dinniman")
+    book.series_name = "Dungeon Crawler Carl"
+    book.series_position = 1
+
+    assert release_title_matches_book(
+        _release("Dungeon.Crawler.Carl.T01.Matt.Dinniman.FR.EPUB"), book
+    )
+    assert not release_title_matches_book(
+        _release("Dungeon.Crawler.Carl.T05.La.Mascarade.Du.Boucher.Matt.Dinniman.FR.EPUB"),
+        book,
+    )
+    assert not release_title_matches_book(
+        _release("Dungeon.Crawler.Carl.T06.L.Oeil.De.La.Veuve.Du.Chaos.FR.EPUB"),
+        book,
+    )
+
+
+def test_series_volume_accepts_tracker_title_with_dot_separated_volume_number():
+    book = _book("Dungeon Crawler Carl", "Matt Dinniman")
+    book.series_name = "Dungeon Crawler Carl"
+    book.series_position = 3
+
+    assert release_title_matches_book(
+        _release("Dungeon.Crawler.Carl.03.Le.Livre.de.recettes.de.l.Anarchiste.FR.EPUB"),
+        book,
+    )
