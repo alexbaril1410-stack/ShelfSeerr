@@ -905,6 +905,111 @@ export const checkAuth = async (): Promise<AuthResponse> => {
   return fetchJSON<AuthResponse>(API.authCheck);
 };
 
+
+export interface ScoringConfigurationV2 {
+  schema_version: number;
+  custom_formats: Array<{
+    id: string;
+    name: string;
+    description: string;
+    enabled: boolean;
+    content_types: Array<'ebook' | 'audiobook'>;
+    conditions: ScoringConditionGroup;
+  }>;
+  profiles: Array<{
+    id: string;
+    name: string;
+    content_type: 'ebook' | 'audiobook';
+    enabled: boolean;
+    format_scores: Array<{ format_id: string; score: number; enabled: boolean }>;
+    minimum_score: number;
+    target_score: number;
+    minimum_improvement: number;
+  }>;
+}
+
+export interface ScoringCondition {
+  field: string;
+  operator: string;
+  value?: string | number | boolean | null;
+  negate?: boolean;
+  required?: boolean;
+}
+
+export interface ScoringConditionGroup {
+  operator: 'all' | 'any';
+  conditions: Array<ScoringCondition | ScoringConditionGroup>;
+}
+
+export interface ScoringSimulationResponse {
+  content_type: 'ebook' | 'audiobook';
+  metadata: Record<string, unknown>;
+  profiles: Array<{
+    profile_id: string;
+    profile_name: string;
+    enabled: boolean;
+    known_score: number;
+    minimum_possible_score: number;
+    maximum_possible_score: number;
+    minimum_score: number;
+    target_score: number;
+    minimum_improvement: number;
+    current_score: number | null;
+    minimum_improvement_delta: number | null;
+    maximum_improvement_delta: number | null;
+    decision: string;
+    breakdown: Array<{
+      format_id: string;
+      format_name: string;
+      state: string | null;
+      configured_score: number;
+      contribution: number;
+      skipped_reason: string | null;
+      evaluation: {
+        state: string;
+        tree: {
+          state: string;
+          path: string;
+          field: string | null;
+          operator: string | null;
+          actual: unknown;
+          expected: unknown;
+          required: boolean;
+          children: unknown[];
+        };
+        required_failures: string[];
+        required_unknown: string[];
+      } | null;
+    }>;
+  }>;
+}
+
+export const getScoringConfigurationV2 = async (): Promise<ScoringConfigurationV2> => {
+  return fetchJSON<ScoringConfigurationV2>(`${API.settings}/custom-scores-v2`);
+};
+
+export const saveScoringConfigurationV2 = async (
+  configuration: ScoringConfigurationV2,
+): Promise<{ success: boolean; message: string }> => {
+  return fetchJSON<{ success: boolean; message: string }>(
+    `${API.settings}/custom-scores-v2`,
+    { method: 'PUT', body: JSON.stringify(configuration) },
+  );
+};
+
+export const simulateScoringV2 = async (payload: {
+  configuration: ScoringConfigurationV2;
+  content_type: 'ebook' | 'audiobook';
+  metadata: Record<string, unknown>;
+  context?: Record<string, unknown>;
+  current_scores?: Record<string, number>;
+}): Promise<ScoringSimulationResponse> => {
+  return fetchJSON<ScoringSimulationResponse>(
+    `${API.settings}/custom-scores-v2/simulate`,
+    { method: 'POST', body: JSON.stringify(payload) },
+  );
+};
+
 // Settings API functions
 export const getSettings = async (): Promise<SettingsResponse> => {
   return fetchJSON<SettingsResponse>(API.settings);
