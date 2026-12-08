@@ -44,16 +44,16 @@ from shelfmark.release_sources.prowlarr.api import (
     is_myanonamouse_indexer,
 )
 from shelfmark.release_sources.prowlarr.cache import cache_release
-from shelfmark.release_sources.prowlarr.release_matching import (
-    release_author_matches_book,
-    release_title_matches_book,
-)
-from shelfmark.release_sources.prowlarr.scoring_runtime import apply_scoring_v2
 from shelfmark.release_sources.prowlarr.mam import (
     lookup_torrent_details,
     mam_search_options,
     mam_torrent_id,
 )
+from shelfmark.release_sources.prowlarr.release_matching import (
+    release_author_matches_book,
+    release_title_matches_book,
+)
+from shelfmark.release_sources.prowlarr.scoring_runtime import apply_scoring_v2
 from shelfmark.release_sources.prowlarr.utils import (
     build_source_id,
     coerce_float_like,
@@ -1507,7 +1507,7 @@ class ProwlarrSource(ReleaseSource):
             try:
                 results = apply_scoring_v2(results, book, content_type)
             except (OSError, RuntimeError, TypeError, ValueError) as exc:
-                logger.error("Prowlarr V2 scoring unavailable; preserving unscored results: %s", exc)
+                logger.exception("Prowlarr V2 scoring unavailable; preserving unscored results: %s", exc)
                 for release in results:
                     release.extra["custom_score"] = 0
 
