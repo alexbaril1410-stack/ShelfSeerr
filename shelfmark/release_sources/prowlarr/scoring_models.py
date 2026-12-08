@@ -11,7 +11,6 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
-
 SCHEMA_VERSION = 1
 
 ContentType = Literal["ebook", "audiobook"]
