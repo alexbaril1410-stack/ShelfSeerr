@@ -118,7 +118,7 @@ const SelfSettingsModalSession = ({
       ...THEME_FIELD,
       label: t(THEME_FIELD.label),
       description: THEME_FIELD.description ? t(THEME_FIELD.description) : undefined,
-      options: THEME_FIELD.options.map((option) => ({ ...option, label: t(option.label) })),
+      options: THEME_FIELD.options.map((option) => Object.assign({}, option, { label: t(option.label) })),
     }),
     [t],
   );
