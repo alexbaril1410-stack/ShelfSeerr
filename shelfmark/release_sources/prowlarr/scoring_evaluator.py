@@ -214,44 +214,112 @@ def evaluate_conditions(
     )
 
 
-def build_release_metadata(release: Any) -> dict[str, Any]:
-    """Project known Release fields into the stable custom-format field vocabulary.
+def _normalise_release_text(value: Any) -> str:
+    """Normalise punctuation and accents for conservative title-token matching."""
+    import unicodedata
 
-    Unknown/unavailable fields are omitted so the evaluator can preserve UNKNOWN.
-    This adapter intentionally does not infer a volume from a title or guess audio
-    properties from a filename.
+    text = unicodedata.normalize("NFKD", str(value or ""))
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    return re.sub(r"[^a-z0-9]+", " ", text.casefold()).strip()
+
+
+def build_release_metadata(
+    release: Any,
+    context: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Infer scoreable properties from the torrent title, not Torznab metadata.
+
+    Prowlarr indexers commonly expose only a release title. A missing signal stays
+    UNKNOWN; only explicit title markers are promoted to known metadata.
     """
     extra = getattr(release, "extra", None)
     extra = extra if isinstance(extra, Mapping) else {}
+    torrent_title = str(
+        extra.get("torrent_title") or extra.get("raw_title") or getattr(release, "title", "") or ""
+    )
+    title_normalised = _normalise_release_text(torrent_title)
+    metadata: dict[str, Any] = {"title": torrent_title} if torrent_title else {}
 
-    direct_fields = {
-        "title": extra.get("book_title") or getattr(release, "title", None),
-        "format": getattr(release, "format", None),
-        "language": getattr(release, "language", None),
-        "indexer": getattr(release, "indexer", None),
-    }
-    extra_fields = {
-        "series": extra.get("series_name") or extra.get("series"),
-        "author": extra.get("author"),
-        "volume": extra.get("volume") or extra.get("series_position"),
-        "multi_volume_bundle": extra.get("multi_volume_bundle"),
-        "codec": extra.get("codec"),
-        "sample_rate": extra.get("sample_rate"),
-        "channels": extra.get("channels"),
-        "duration": extra.get("duration"),
-    }
+    # Compare requested author/series against the raw title. Do not expect Prowlarr
+    # to return structured author or series fields for ordinary Torznab indexers.
+    context = context or {}
+    author = extra.get("author")
+    if not author and context.get("book_author"):
+        requested_author = _normalise_release_text(context["book_author"])
+        if requested_author and requested_author in title_normalised:
+            author = str(context["book_author"])
+    if author:
+        metadata["author"] = author
 
-    bitrate = extra.get("bitrate_value")
-    if bitrate is None:
-        bitrate = extra.get("bitrate")
+    series = extra.get("series_name") or extra.get("series")
+    if not series and context.get("series_name"):
+        requested_series = _normalise_release_text(context["series_name"])
+        if requested_series and requested_series in title_normalised:
+            series = str(context["series_name"])
+    if series:
+        metadata["series"] = series
+
+    # Trust explicit fields when available; otherwise recognise unambiguous
+    # format tokens/extensions in the release title.
+    detected_format = getattr(release, "format", None)
+    if not detected_format:
+        format_match = re.search(
+            r"(?i)(?<![a-z0-9])(epub3?|pdf|mobi|azw3|azw|cbz|cbr|mp3|m4b|flac|aac|opus|ogg)(?![a-z0-9])",
+            torrent_title,
+        )
+        if format_match:
+            detected_format = format_match.group(1).lower()
+    if detected_format:
+        metadata["format"] = str(detected_format).lower()
+
+    language = getattr(release, "language", None)
+    if not language:
+        if re.search(r"(?i)(?<![a-z0-9])(true\s*french|french|français|francais|fra|fr)(?![a-z0-9])", torrent_title):
+            language = "fr"
+        elif re.search(r"(?i)(?<![a-z0-9])(english|eng)(?![a-z0-9])", torrent_title):
+            language = "en"
+    if language:
+        metadata["language"] = str(language).lower()
+
+    volume = extra.get("volume") or extra.get("series_position")
+    if volume is None:
+        match = re.search(
+            r"(?i)(?:\b(?:tome|t|vol(?:ume)?|book|livre)\s*[-_.# ]?)(\d{1,3})(?!\d)",
+            torrent_title,
+        )
+        if match:
+            volume = int(match.group(1))
+    if volume is not None:
+        metadata["volume"] = volume
+
+    bundle = extra.get("multi_volume_bundle")
+    if bundle is None:
+        bundle = bool(
+            re.search(
+                r"(?i)(?:\bint[eé]grale\b|\bomnibus\b|\bcomplete\s+collection\b|"
+                r"\bcollection\s+compl[eè]te\b|\bpack\s+(?:tomes?|volumes?)\b|"
+                r"\b(?:tomes?|volumes?)\s*\d+\s*[-àa]\s*\d+\b)",
+                torrent_title,
+            )
+        )
+        # A detected standalone volume is not itself a multi-volume bundle.
+        if not bundle and not re.search(r"(?i)\b(?:tome|vol(?:ume)?)\s*\d+\s*[-àa]\s*\d+", torrent_title):
+            bundle = None
+    if bundle is not None:
+        metadata["multi_volume_bundle"] = bool(bundle)
+
+    for field_name in ("codec", "sample_rate", "channels", "duration"):
+        value = extra.get(field_name)
+        if value is not None:
+            metadata[field_name] = value
+    bitrate = extra.get("bitrate_value", extra.get("bitrate"))
     if bitrate is not None:
-        extra_fields["bitrate"] = bitrate
+        metadata["bitrate"] = bitrate
 
-    return {
-        field_name: value
-        for field_name, value in (direct_fields | extra_fields).items()
-        if value is not None and not (isinstance(value, str) and not value.strip())
-    }
+    indexer = getattr(release, "indexer", None)
+    if indexer:
+        metadata["indexer"] = indexer
+    return metadata
 
 
 def build_book_context(book: Any, requested_volume: Any = None) -> dict[str, Any]:
