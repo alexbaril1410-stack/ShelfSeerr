@@ -1,6 +1,5 @@
-"""Tri-state evaluator for reusable Prowlarr custom formats.
+"""Tri-state evaluator for Prowlarr custom formats and title-derived release metadata.
 
-This module is deliberately not wired into the active release-ranking pipeline yet.
 Missing keys mean unavailable metadata (UNKNOWN); an explicit None or empty value
 means the source knows the field is missing.
 """
@@ -74,7 +73,7 @@ def _number(value: Any) -> float | None:
         return None
     try:
         return float(str(value).replace(",", "."))
-    except TypeError, ValueError:
+    except (TypeError, ValueError):
         return None
 
 
