@@ -31,6 +31,98 @@ def register_settings_routes(
     admin session when authentication is on, so it has to be the same one the other routes use.
     """
 
+
+    @app.route("/api/settings/custom-scores-v2", methods=["GET"])
+    @login_required
+    def api_custom_scores_v2_get() -> Response | tuple[Response, int]:
+        """Return the versioned custom scoring configuration."""
+        try:
+            from shelfmark.release_sources.prowlarr.scoring_config_store import (
+                load_scoring_configuration,
+            )
+            from shelfmark.release_sources.prowlarr.scoring_models import (
+                configuration_to_dict,
+            )
+
+            return jsonify(configuration_to_dict(load_scoring_configuration()))
+        except _SETTINGS_ERRORS as e:
+            logger.error_trace(f"Scoring configuration read error: {e}")
+            return jsonify({"error": str(e)}), 500
+
+    @app.route("/api/settings/custom-scores-v2", methods=["PUT"])
+    @login_required
+    def api_custom_scores_v2_update() -> Response | tuple[Response, int]:
+        """Validate and save the versioned scoring configuration."""
+        try:
+            from shelfmark.release_sources.prowlarr.scoring_config_store import (
+                save_scoring_configuration_dict,
+            )
+
+            payload = request.get_json(silent=True)
+            if not isinstance(payload, dict):
+                return jsonify({"error": "Le corps de la requête doit être un objet JSON."}), 400
+            saved = save_scoring_configuration_dict(payload)
+            if not saved:
+                return jsonify({"error": "Impossible d'enregistrer la configuration."}), 500
+            return jsonify({"success": True, "message": "Configuration enregistrée."})
+        except (ValueError, TypeError) as e:
+            return jsonify({"error": str(e)}), 400
+        except _SETTINGS_ERRORS as e:
+            logger.error_trace(f"Scoring configuration save error: {e}")
+            return jsonify({"error": str(e)}), 500
+
+    @app.route("/api/settings/custom-scores-v2/simulate", methods=["POST"])
+    @login_required
+    def api_custom_scores_v2_simulate() -> Response | tuple[Response, int]:
+        """Run a read-only comparison against the unsaved or saved configuration."""
+        try:
+            from shelfmark.release_sources.prowlarr.scoring_models import (
+                configuration_from_dict,
+            )
+            from shelfmark.release_sources.prowlarr.scoring_simulator import (
+                simulate_release,
+                simulation_to_dict,
+            )
+
+            payload = request.get_json(silent=True)
+            if not isinstance(payload, dict):
+                return jsonify({"error": "Le corps de la requête doit être un objet JSON."}), 400
+            raw_configuration = payload.get("configuration")
+            if not isinstance(raw_configuration, dict):
+                return jsonify({"error": "Configuration de notation manquante."}), 400
+            content_type = payload.get("content_type")
+            if content_type not in ("ebook", "audiobook"):
+                return jsonify({"error": "Type de contenu invalide."}), 400
+            metadata = payload.get("metadata", {})
+            context = payload.get("context", {})
+            current_scores = payload.get("current_scores", {})
+            profile_ids = payload.get("profile_ids")
+            if not isinstance(metadata, dict) or not isinstance(context, dict):
+                return jsonify({"error": "Les métadonnées et le contexte doivent être des objets JSON."}), 400
+            if not isinstance(current_scores, dict):
+                return jsonify({"error": "Les scores actuels doivent être un objet JSON."}), 400
+            if profile_ids is not None and (
+                not isinstance(profile_ids, list)
+                or not all(isinstance(item, str) for item in profile_ids)
+            ):
+                return jsonify({"error": "La sélection des profils est invalide."}), 400
+
+            configuration = configuration_from_dict(raw_configuration)
+            result = simulate_release(
+                configuration=configuration,
+                content_type=content_type,
+                metadata=metadata,
+                context=context,
+                current_scores=current_scores,
+                profile_ids=tuple(profile_ids) if profile_ids is not None else None,
+            )
+            return jsonify(simulation_to_dict(result))
+        except (ValueError, TypeError) as e:
+            return jsonify({"error": str(e)}), 400
+        except _SETTINGS_ERRORS as e:
+            logger.error_trace(f"Scoring simulation error: {e}")
+            return jsonify({"error": str(e)}), 500
+
     @app.route("/api/settings", methods=["GET"])
     @login_required
     def api_settings_get_all() -> Response | tuple[Response, int]:
