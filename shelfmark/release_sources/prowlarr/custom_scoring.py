@@ -12,7 +12,7 @@ from shelfmark.core.config import config
 from shelfmark.release_sources import Release
 
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
-_PLACEHOLDER = re.compile(r"{{\s*([a-z_]+)\s*}}", re.IGNORECASE)
+_PLACEHOLDER = re.compile(r"{{\s*([a-z_]+)\s*}}", re.IGNORECASEGNORECASE)
 
 
 def _text(value: object) -> str:
@@ -42,7 +42,7 @@ def _volume_from_title(title: str, series_name: str | None = None) -> float | No
         r"\b#\s*0*(\d+(?:\.\d+)?)\b",
     )
     for pattern in patterns:
-        match = re.search(pattern, title, re.I)
+        match = re.search(pattern, title, re.IGNORECASE)
         if match:
             return _num(match.group(1))
 
@@ -51,7 +51,7 @@ def _volume_from_title(title: str, series_name: str | None = None) -> float | No
         match = re.search(
             re.escape(series_name) + r"\s+(\d{1,2})(?=\s*(?:[-:–—.]|$))",
             title,
-            re.I,
+            re.IGNORECASE,
         )
         if match:
             return _num(match.group(1))
@@ -153,7 +153,7 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
                 rf"(?:\(\s*{re.escape(wanted[0])}\s*\)|"
                 rf"\[\s*{re.escape(wanted[0])}\s*\])",
                 raw,
-                re.I,
+                re.IGNORECASE,
             ):
                 continue
         return True
@@ -194,7 +194,7 @@ def _is_multi_volume_bundle(release: Release, book: Any) -> str | None:
         r"\b(?:tome|tom[eé]|t|vol(?:ume)?)\.?[\s._-]*0*\d{1,2}"
         r"[\s._-]*(?:à|a|to|[-–—])[\s._-]*"
         r"(?:tome|tom[eé]|t|vol(?:ume)?)?\.?[\s._-]*0*\d{1,2}\b",
-        re.I,
+        re.IGNORECASE,
     )
     match = volume_range.search(title)
     return match.group(0) if match else None
@@ -204,9 +204,9 @@ def _release_language_signal(release: Release) -> str | None:
     title = str(release.title or "")
     # Check explicit French tags first; VO/ENG/EN markers are not inferred from
     # arbitrary words, only standalone tokens or bracketed release labels.
-    if re.search(r"(?:^|[\s._\[\](){}-])(?:VF|VFF|VFQ|FR|FRENCH|FRA)(?:$|[\s._\[\](){}-])", title, re.I):
+    if re.search(r"(?:^|[\s._\[\](){}-])(?:VF|VFF|VFQ|FR|FRENCH|FRA)(?:$|[\s._\[\](){}-])", title, re.IGNORECASE):
         return "fr"
-    if re.search(r"(?:^|[\s._\[\](){}-])(?:VO|VOSTFR|VOST|ENG|ENGLISH)(?:$|[\s._\[\](){}-])", title, re.I):
+    if re.search(r"(?:^|[\s._\[\](){}-])(?:VO|VOSTFR|VOST|ENG|ENGLISH)(?:$|[\s._\[\](){}-])", title, re.IGNORECASE):
         return "vo"
     return None
 
@@ -245,7 +245,7 @@ def _actual(release: Release, field: str, book: Any) -> object | None:
         return _first(release.language, extra.get("language"), _release_language_signal(release))
     if field == "format":
         formats = extra.get("formats") or []
-        match = re.search(r"\b(epub|mobi|azw3?|pdf|cbz|cbr|fb2|djvu|m4b|mp3|m4a)\b", release.title or "", re.I)
+        match = re.search(r"\b(epub|mobi|azw3?|pdf|cbz|cbr|fb2|djvu|m4b|mp3|m4a)\b", release.title or "", re.IGNORECASE)
         return _first(release.format, *formats, match.group(1) if match else None)
     if field == "indexer":
         return release.indexer
@@ -254,7 +254,7 @@ def _actual(release: Release, field: str, book: Any) -> object | None:
     if field == "sample_rate":
         return _first(extra.get("sample_rate"), attrs.get("samplerate"), attrs.get("sample_rate"))
     if field == "codec":
-        match = re.search(r"\b(flac|mp3|aac|m4b|opus|ogg|wav)\b", release.title or "", re.I)
+        match = re.search(r"\b(flac|mp3|aac|m4b|opus|ogg|wav)\b", release.title or "", re.IGNORECASE)
         return _first(extra.get("codec"), attrs.get("codec"), match.group(1) if match else None)
     if field == "channels":
         return _first(extra.get("channels"), attrs.get("channels"))
@@ -314,7 +314,7 @@ def _matches(actual: object, expected: str, operator: str) -> bool:
         return bool(expected_text) and expected_text not in actual_text
     if operator == "regex":
         try:
-            return re.search(expected, str(actual), re.I) is not None
+            return re.search(expected, str(actual), re.IGNORECASE) is not None
         except re.error:
             return False
     return False
