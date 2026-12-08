@@ -198,7 +198,7 @@ export const SearchSection = ({
       <div className={isInitialState ? 'space-y-3 sm:space-y-4' : 'hidden'}>
         {showDiscoveryShelves && (
           <RecentRequestsCarousel
-            recentRequests={recentRequests}
+            recentRequests={recentRequests ?? []}
             requestsLoading={requestsLoading}
             isAdmin={isAdmin}
           />
