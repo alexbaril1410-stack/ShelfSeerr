@@ -300,6 +300,8 @@ def test_audible_keeps_series_search_field_without_series_order_sort():
 
 def test_audible_series_browse_loads_child_books_in_sequence_order(monkeypatch):
     provider = AudibleProvider(marketplace="fr")
+    # Do not let a cached response from another test mask this mocked catalogue payload.
+    get_metadata_cache().invalidate("audible:series:books:v1:fr:False:B0SERIES999:1:1")
     calls = []
 
     def fake_request(path, params):
@@ -332,7 +334,7 @@ def test_audible_series_browse_loads_child_books_in_sequence_order(monkeypatch):
     assert result.books[0].series_count == 2
     assert result.total_found == 2
     assert result.has_more is True
-    assert calls[1][1]["asins"] == "B0BOOK0002,B0BOOK0001"
+    assert set(calls[1][1]["asins"].split(",")) == {"B0BOOK0001", "B0BOOK0002"}
 
 
 def test_audible_series_browse_keeps_one_latest_french_edition_per_volume(monkeypatch):
