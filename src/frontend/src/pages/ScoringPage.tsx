@@ -56,17 +56,18 @@ const updateNodeAtPath = (
   path: number[],
   updater: (node: ConditionNode) => ConditionNode,
 ): ScoringConditionGroup => {
-  if (path.length === 0) return updater(root) as ScoringConditionGroup;
+  if (path.length === 0) {
+    const updated = updater(root);
+    return isGroup(updated) ? updated : root;
+  }
   const [index, ...rest] = path;
   return {
     ...root,
-    conditions: root.conditions.map((child, childIndex) =>
-      childIndex === index
-        ? rest.length
-          ? updateNodeAtPath(child as ScoringConditionGroup, rest, updater)
-          : updater(child)
-        : child,
-    ),
+    conditions: root.conditions.map((child, childIndex) => {
+      if (childIndex !== index) return child;
+      if (rest.length === 0) return updater(child);
+      return isGroup(child) ? updateNodeAtPath(child, rest, updater) : child;
+    }),
   };
 };
 
@@ -102,7 +103,7 @@ function ConditionEditor({
           <select
             aria-label="Combinaison des conditions"
             value={node.operator}
-            onChange={(event) => onUpdate(path, (current) => ({ ...(current as ScoringConditionGroup), operator: event.target.value as 'all' | 'any' }))}
+            onChange={(event) => onUpdate(path, (current) => isGroup(current) ? { ...current, operator: event.target.value === 'any' ? 'any' : 'all' } : current)}
             className="rounded-lg border border-(--border-muted) bg-(--bg-soft) px-3 py-2 text-sm"
           >
             <option value="all">Toutes les conditions (ET)</option>
@@ -117,16 +118,16 @@ function ConditionEditor({
               node={child}
               path={path.concat(index)}
               onUpdate={onUpdate}
-              onRemove={node.conditions.length > 1 ? (childPath) => onUpdate(childPath.slice(0, -1), (parent) => ({
-                ...(parent as ScoringConditionGroup),
-                conditions: (parent as ScoringConditionGroup).conditions.filter((_, i) => i !== childPath[childPath.length - 1]),
-              })) : undefined}
+              onRemove={node.conditions.length > 1 ? (childPath) => onUpdate(childPath.slice(0, -1), (parent) => isGroup(parent) ? {
+                ...parent,
+                conditions: parent.conditions.filter((_, i) => i !== childPath[childPath.length - 1]),
+              } : parent) : undefined}
             />
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => onUpdate(path, (current) => ({ ...(current as ScoringConditionGroup), conditions: [...(current as ScoringConditionGroup).conditions, newCondition()] }))} className="rounded-lg border border-(--border-muted) px-3 py-1.5 text-xs hover:bg-(--bg-soft)">+ Ajouter une condition</button>
-          <button type="button" onClick={() => onUpdate(path, (current) => ({ ...(current as ScoringConditionGroup), conditions: [...(current as ScoringConditionGroup).conditions, newGroup()] }))} className="rounded-lg border border-(--border-muted) px-3 py-1.5 text-xs hover:bg-(--bg-soft)">+ Ajouter un sous-groupe</button>
+          <button type="button" onClick={() => onUpdate(path, (current) => isGroup(current) ? { ...current, conditions: [...current.conditions, newCondition()] } : current)} className="rounded-lg border border-(--border-muted) px-3 py-1.5 text-xs hover:bg-(--bg-soft)">+ Ajouter une condition</button>
+          <button type="button" onClick={() => onUpdate(path, (current) => isGroup(current) ? { ...current, conditions: [...current.conditions, newGroup()] } : current)} className="rounded-lg border border-(--border-muted) px-3 py-1.5 text-xs hover:bg-(--bg-soft)">+ Ajouter un sous-groupe</button>
         </div>
       </div>
     );
@@ -135,18 +136,18 @@ function ConditionEditor({
   const needsValue = !['exists', 'missing'].includes(node.operator);
   return (
     <div className="grid gap-2 rounded-lg border border-(--border-muted) bg-(--bg-soft) p-3 md:grid-cols-[1fr_1fr_1fr_auto]">
-      <select aria-label="Champ" value={node.field} onChange={(event) => onUpdate(path, (current) => ({ ...(current as ScoringCondition), field: event.target.value }))} className="min-w-0 rounded-lg border border-(--border-muted) bg-(--bg) px-3 py-2 text-sm">
+      <select aria-label="Champ" value={node.field} onChange={(event) => onUpdate(path, (current) => isGroup(current) ? current : { ...current, field: event.target.value })} className="min-w-0 rounded-lg border border-(--border-muted) bg-(--bg) px-3 py-2 text-sm">
         {FIELDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select>
-      <select aria-label="Opérateur" value={node.operator} onChange={(event) => onUpdate(path, (current) => ({ ...(current as ScoringCondition), operator: event.target.value }))} className="min-w-0 rounded-lg border border-(--border-muted) bg-(--bg) px-3 py-2 text-sm">
+      <select aria-label="Opérateur" value={node.operator} onChange={(event) => onUpdate(path, (current) => isGroup(current) ? current : { ...current, operator: event.target.value })} className="min-w-0 rounded-lg border border-(--border-muted) bg-(--bg) px-3 py-2 text-sm">
         {OPERATORS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select>
       {needsValue ? (
-        <input aria-label="Valeur attendue" value={String(node.value ?? '')} onChange={(event) => onUpdate(path, (current) => ({ ...(current as ScoringCondition), value: event.target.value }))} placeholder="Valeur attendue" className="min-w-0 rounded-lg border border-(--border-muted) bg-(--bg) px-3 py-2 text-sm" />
+        <input aria-label="Valeur attendue" value={String(node.value ?? '')} onChange={(event) => onUpdate(path, (current) => isGroup(current) ? current : { ...current, value: event.target.value })} placeholder="Valeur attendue" className="min-w-0 rounded-lg border border-(--border-muted) bg-(--bg) px-3 py-2 text-sm" />
       ) : <span className="flex items-center text-xs text-(--text-muted)">Aucune valeur requise</span>}
       <div className="flex items-center gap-2">
-        <label className="flex items-center gap-1 text-xs text-(--text-muted)"><input type="checkbox" checked={Boolean(node.negate)} onChange={(event) => onUpdate(path, (current) => ({ ...(current as ScoringCondition), negate: event.target.checked }))} /> Inverser</label>
-        <label className="flex items-center gap-1 text-xs text-(--text-muted)"><input type="checkbox" checked={Boolean(node.required)} onChange={(event) => onUpdate(path, (current) => ({ ...(current as ScoringCondition), required: event.target.checked }))} /> Obligatoire</label>
+        <label className="flex items-center gap-1 text-xs text-(--text-muted)"><input type="checkbox" checked={Boolean(node.negate)} onChange={(event) => onUpdate(path, (current) => isGroup(current) ? current : { ...current, negate: event.target.checked })} /> Inverser</label>
+        <label className="flex items-center gap-1 text-xs text-(--text-muted)"><input type="checkbox" checked={Boolean(node.required)} onChange={(event) => onUpdate(path, (current) => isGroup(current) ? current : { ...current, required: event.target.checked })} /> Obligatoire</label>
         {onRemove && <button type="button" aria-label="Supprimer la condition" onClick={() => onRemove(path)} className="text-red-400">×</button>}
       </div>
     </div>
@@ -191,14 +192,14 @@ export const ScoringPage = ({ onShowToast }: ScoringPageProps) => {
   );
 
   const selectedFormat = configuration?.custom_formats.find((item) => item.id === selectedFormatId) ?? null;
-  const selectedProfile = configuration?.profiles.find((item) => item.id === selectedProfileId) ?? null;
-  const visibleProfiles = configuration?.profiles.filter((item) => item.content_type === contentType) ?? [];
-
-  useEffect(() => {
-    if (!visibleProfiles.some((item) => item.id === selectedProfileId)) {
-      setSelectedProfileId(visibleProfiles[0]?.id ?? null);
-    }
-  }, [contentType, selectedProfileId, visibleProfiles]);
+  const visibleProfiles = useMemo(
+    () => configuration?.profiles.filter((item) => item.content_type === contentType) ?? [],
+    [configuration, contentType],
+  );
+  const activeProfileId = visibleProfiles.some((item) => item.id === selectedProfileId)
+    ? selectedProfileId
+    : visibleProfiles[0]?.id ?? null;
+  const activeProfile = visibleProfiles.find((item) => item.id === activeProfileId) ?? null;
 
   const updateFormat = (id: string, updater: (format: ScoringConfigurationV2['custom_formats'][number]) => ScoringConfigurationV2['custom_formats'][number]) => {
     setConfiguration((current) => current ? ({
@@ -233,7 +234,11 @@ export const ScoringPage = ({ onShowToast }: ScoringPageProps) => {
     setSimulating(true);
     setSimulation(null);
     try {
-      const metadata = JSON.parse(metadataText) as Record<string, unknown>;
+      const parsedMetadata: unknown = JSON.parse(metadataText);
+      if (typeof parsedMetadata !== 'object' || parsedMetadata === null || Array.isArray(parsedMetadata)) {
+        throw new Error('Les métadonnées doivent être un objet JSON.');
+      }
+      const metadata = parsedMetadata as Record<string, unknown>;
       const currentScores: Record<string, number> = {};
       if (currentScoreText.trim()) {
         const parsed = Number(currentScoreText);
@@ -372,10 +377,10 @@ export const ScoringPage = ({ onShowToast }: ScoringPageProps) => {
         </div>
         <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
           <div className="space-y-2">{visibleProfiles.map((profile) => <button key={profile.id} type="button" onClick={() => setSelectedProfileId(profile.id)} className={`w-full rounded-xl border p-3 text-left ${selectedProfileId === profile.id ? 'border-violet-500/60 bg-violet-500/10' : 'border-(--border-muted) bg-(--bg)'}`}><span className="block text-sm font-medium">{profile.name}</span><span className="mt-1 text-xs text-(--text-muted)">{profile.enabled ? 'Activé' : 'Désactivé'}</span></button>)}</div>
-          {selectedProfile && selectedProfile.content_type === contentType ? (
+          {activeProfile ? (
             <div className="space-y-4 rounded-xl border border-(--border-muted) bg-(--bg) p-4">
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1 text-sm"><span className="text-(--text-muted)">Nom du profil</span><input value={selectedProfile.name} onChange={(event) => updateProfile(selectedProfile.id, (item) => ({ ...item, name: event.target.value }))} className="w-full rounded-lg border border-(--border-muted) bg-(--bg-soft) px-3 py-2" /></label>
+                <label className="space-y-1 text-sm"><span className="text-(--text-muted)">Nom du profil</span><input value={activeProfile.name} onChange={(event) => updateProfile(selectedProfile.id, (item) => ({ ...item, name: event.target.value }))} className="w-full rounded-lg border border-(--border-muted) bg-(--bg-soft) px-3 py-2" /></label>
                 <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" checked={selectedProfile.enabled} onChange={(event) => updateProfile(selectedProfile.id, (item) => ({ ...item, enabled: event.target.checked }))} /> Activer ce profil pour une future utilisation</label>
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
