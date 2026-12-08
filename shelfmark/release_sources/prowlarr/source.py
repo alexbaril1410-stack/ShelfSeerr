@@ -1347,6 +1347,7 @@ class ProwlarrSource(ReleaseSource):
 
             seen_keys: set[tuple[int | None, str]] = set()
             all_results: list[dict] = []
+            variants_without_results: list[str] = []
             attempted_searches = 0
             failed_searches = 0
             skipped_searches = 0
@@ -1362,10 +1363,9 @@ class ProwlarrSource(ReleaseSource):
 
                 outcome = search_indexers(query=query, cats=categories)
 
-                # Auto-expand: if no results with categories and auto-expand enabled, retry without.
-                # Only when every indexer actually answered: a failed search says nothing about
-                # whether the category filter is what hid the book, and retrying it stacks a second
-                # request on an indexer that is still busy solving a Cloudflare challenge (#1249).
+                # Do not expand one title variant while another variant may still
+                # find category-scoped results. An early unfiltered retry can mix
+                # ebooks and audiobooks into a search that later succeeds normally.
                 if (
                     not outcome.results
                     and not outcome.failed
@@ -1373,36 +1373,48 @@ class ProwlarrSource(ReleaseSource):
                     and categories
                     and auto_expand_enabled
                 ):
-                    _check_timeout()
-                    logger.info(
-                        "Prowlarr: no results for query '%s' with category filter, auto-expanding search",
-                        query,
-                    )
-                    expanded = search_indexers(query=query, cats=None)
-                    outcome.results = expanded.results
-                    outcome.attempted += expanded.attempted
-                    outcome.failed += expanded.failed
-                    outcome.skipped += expanded.skipped
-                    if expanded.failed_indexers:
-                        if outcome.failed_indexers is None:
-                            outcome.failed_indexers = []
-                        outcome.failed_indexers.extend(expanded.failed_indexers)
-                    outcome.last_error = expanded.last_error or outcome.last_error
-                    self.last_search_type = "expanded"
+                    variants_without_results.append(query)
 
+                outcome_results = outcome.results
                 attempted_searches += outcome.attempted
                 failed_searches += outcome.failed
                 skipped_searches += outcome.skipped
                 last_search_error = outcome.last_error or last_search_error
                 failed_indexer_details.extend(outcome.failed_indexers or [])
 
-                for r in outcome.results:
+                for r in outcome_results:
                     key = _result_dedup_key(r)
                     if key is not None:
                         if key in seen_keys:
                             continue
                         seen_keys.add(key)
                     all_results.append(r)
+
+            # Only broaden the search when every category-scoped title variant
+            # returned no results. This preserves the requested content category
+            # whenever any canonical/localized title already found a match.
+            if not all_results and variants_without_results:
+                for query in variants_without_results:
+                    _check_timeout()
+                    logger.info(
+                        "Prowlarr: no results for query '%s' with category filter, auto-expanding search",
+                        query,
+                    )
+                    expanded = search_indexers(query=query, cats=None)
+                    attempted_searches += expanded.attempted
+                    failed_searches += expanded.failed
+                    skipped_searches += expanded.skipped
+                    last_search_error = expanded.last_error or last_search_error
+                    failed_indexer_details.extend(expanded.failed_indexers or [])
+                    for result in expanded.results:
+                        key = _result_dedup_key(result)
+                        if key is not None:
+                            if key in seen_keys:
+                                continue
+                            seen_keys.add(key)
+                        all_results.append(result)
+                    if expanded.results:
+                        self.last_search_type = "expanded"
 
             if failed_searches:
                 indexer_names = {
