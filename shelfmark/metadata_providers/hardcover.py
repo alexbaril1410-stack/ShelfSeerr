@@ -2828,7 +2828,11 @@ class HardcoverProvider(MetadataProvider):
         # or unrelated work dates (including dates years before the French edition).
         # Sort the fetched page locally using the selected French edition date.
         if options.sort in {SortOrder.NEWEST, SortOrder.OLDEST}:
-            missing_date = datetime.min if options.sort == SortOrder.NEWEST else datetime.max
+            missing_date = (
+                datetime.min.replace(tzinfo=UTC)
+                if options.sort == SortOrder.NEWEST
+                else datetime.max.replace(tzinfo=UTC)
+            )
 
             def catalogue_release_date(item: dict[str, Any]) -> datetime:
                 release_date = None
