@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useDependencyEffect } from '../hooks/useMountEffect';
 import { useLatestCallback } from '../hooks/useLatestCallback';
 
 import { useLanguage } from '../contexts/LanguageContext';
@@ -67,7 +68,7 @@ export const ResultsSection = ({
   const onDownloadLatest = useLatestCallback(onDownload);
   const onGetReleasesLatest = useLatestCallback(onGetReleases);
 
-  useEffect(() => {
+  useDependencyEffect(() => {
     if (searchMode !== 'universal' || !hasMore || !onLoadMore || isLoadingMore) return;
     const sentinel = loadMoreSentinelRef.current;
     if (!sentinel || typeof IntersectionObserver === 'undefined') return;
