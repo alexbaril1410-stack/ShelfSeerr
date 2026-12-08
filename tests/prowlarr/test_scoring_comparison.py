@@ -73,7 +73,7 @@ def test_comparison_runs_both_engines_without_mutating_original_release(monkeypa
     assert result["legacy"]["score"] == 75
     assert result["legacy"]["passes_score_threshold"] is True
     assert result["legacy"]["title_matches_request"] is True
-    assert result["v2"]["profiles"][0]["score"] == 120
+    assert result["v2"]["profiles"][0]["known_score"] == 120
     assert release.extra == original_extra
 
 
@@ -91,7 +91,7 @@ def test_comparison_can_select_specific_profiles(monkeypatch):
 
     configuration = _configuration()
     result = compare_release_scoring(
-        configuration, release, book, "ebook", profile_ids=["ebook-balanced"]
+        configuration, release, book, "ebook", profile_ids=("ebook-balanced",)
     )
 
     assert [profile["profile_id"] for profile in result["v2"]["profiles"]] == [
