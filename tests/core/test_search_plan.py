@@ -45,12 +45,14 @@ class TestReleaseSearchPlan:
         assert [v.query for v in plan.title_variants] == [
             "The Final Empire Brandon Sanderson",
             "A végső birodalom Brandon Sanderson",
+            "Mistborn: The Final Empire Brandon Sanderson",
         ]
 
         # Title-only variants are used by some sources (e.g. Prowlarr).
         assert [v.title for v in plan.title_variants] == [
             "The Final Empire",
             "A végső birodalom",
+            "Mistborn: The Final Empire",
         ]
 
         assert [(v.title, v.languages) for v in plan.grouped_title_variants] == [
