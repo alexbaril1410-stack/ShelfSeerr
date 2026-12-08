@@ -434,10 +434,11 @@ def register_metadata_routes(
                 },
             })
             response.headers["Cache-Control"] = "no-store, max-age=0"
-            return response
         except _IMPORT_OPERATIONAL_ERRORS as e:
             logger.error_trace(f"Hardcover newest diagnostic failed: {e}")
             return jsonify({"error": "Hardcover diagnostic failed", "detail": str(e)}), 500
+        else:
+            return response
 
     @app.route("/api/metadata/search", methods=["GET"])
     @login_required
