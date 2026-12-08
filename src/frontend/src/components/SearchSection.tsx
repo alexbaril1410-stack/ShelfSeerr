@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import type {
   AdvancedFilterState,
@@ -19,6 +19,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { SearchBar } from './SearchBar';
 import { DiscoveryShelf } from './DiscoveryShelf';
 import { useLatestCallback } from '../hooks/useLatestCallback';
+import { useDependencyEffect } from '../hooks/useMountEffect';
 
 interface SearchSectionProps {
   onSearch: () => void;
@@ -98,24 +99,21 @@ export const SearchSection = ({
   isAdmin = false,
 }: SearchSectionProps) => {
   const { t } = useLanguage();
-  const [recentRequests, setRecentRequests] = useState<RequestRecord[]>([]);
-  const [requestsLoading, setRequestsLoading] = useState(false);
-  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [recentRequests, setRecentRequests] = useState<RequestRecord[] | null>(null);
+  const requestsLoading = showDiscoveryShelves && recentRequests === null;
+  const [isTouchDevice] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(hover: none), (pointer: coarse)').matches,
+  );
   const [activeDiscoveryCardId, setActiveDiscoveryCardId] = useState<string | null>(null);
 
-  useEffect(() => {
-    setIsTouchDevice(window.matchMedia('(hover: none), (pointer: coarse)').matches);
-  }, []);
-
-  useEffect(() => {
-    if (!showDiscoveryShelves) return;
+  useDependencyEffect(() => {
+    if (!showDiscoveryShelves || recentRequests !== null) return;
     let active = true;
-    setRequestsLoading(true);
     listRequests(isAdmin)
       .then((records) => {
         if (active) {
           setRecentRequests(
-            [...records]
+            records
               .filter((record) => record.status !== 'cancelled')
               .toSorted((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
               .slice(0, 12),
@@ -124,14 +122,11 @@ export const SearchSection = ({
       })
       .catch(() => {
         if (active) setRecentRequests([]);
-      })
-      .finally(() => {
-        if (active) setRequestsLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [isAdmin, showDiscoveryShelves]);
+  }, [isAdmin, showDiscoveryShelves, recentRequests]);
 
   const onDiscoveryBookSelectLatest = useLatestCallback(onDiscoveryBookSelect);
   const onDiscoveryGetReleasesLatest = useLatestCallback(onDiscoveryGetReleases);
