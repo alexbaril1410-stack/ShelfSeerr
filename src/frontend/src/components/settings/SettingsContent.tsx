@@ -480,9 +480,9 @@ function SettingsContentPanel({
         const fieldOverrideSummary = overrideSummary?.[field.key];
 
         const renderedField =
-          field.type === 'CustomComponentField'
+          displayField.type === 'CustomComponentField'
             ? renderCustomSettingsField({
-                field: displayField as typeof field,
+                field: displayField,
                 tab: translatedTab,
                 values,
                 onChange,
