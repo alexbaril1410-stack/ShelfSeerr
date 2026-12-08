@@ -136,7 +136,7 @@ def test_simulator_uses_profile_specific_current_score_for_improvement():
     assert balanced.result.minimum_improvement_delta == 5
     assert balanced.result.decision == ScoreDecision.IMPROVEMENT_TOO_SMALL
     assert strict.result.minimum_improvement_delta == 10
-    assert strict.result.decision == ScoreDecision.UNKNOWN
+    assert strict.result.decision == ScoreDecision.IMPROVEMENT_TOO_SMALL
 
 
 def test_simulator_serializes_detailed_breakdown_to_json_compatible_data():
