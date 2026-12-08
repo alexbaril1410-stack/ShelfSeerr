@@ -154,3 +154,29 @@ def test_series_volume_accepts_tracker_title_with_dot_separated_volume_number():
         _release("Dungeon.Crawler.Carl.03.Le.Livre.de.recettes.de.l.Anarchiste.FR.EPUB"),
         book,
     )
+
+
+
+def test_release_title_matching_tolerates_reordered_title_tokens():
+    book = _book("The Dungeon Crawler Carl", "Matt Dinniman")
+
+    assert release_title_matches_book(
+        _release("Matt Dinniman - Carl, Dungeon Crawler - French EPUB"), book
+    )
+
+
+def test_release_title_matching_checks_torrent_title_when_enriched_title_differs():
+    book = _book("Le Livre des Anciens", "Mark Lawrence")
+    release = _release(
+        "Mark Lawrence - Le Livre des Anciens - FR EPUB",
+        book_title="The Book of the Ancestor",
+    )
+    release.extra["torrent_title"] = release.title
+
+    assert release_title_matches_book(release, book)
+
+
+def test_release_title_matching_does_not_require_author_for_multiword_title():
+    book = _book("Le Livre des Anciens", "Mark Lawrence")
+
+    assert release_title_matches_book(_release("Le Livre des Anciens - FR EPUB"), book)
