@@ -212,6 +212,8 @@ export const FieldWrapper = ({
   userOverrideCount,
   userOverrideDetails,
 }: FieldWrapperProps) => {
+  const { t } = useLanguage();
+
   // Action buttons and headings handle their own layout
   if (field.type === 'ActionButton' || field.type === 'HeadingField') {
     return children;
@@ -219,7 +221,6 @@ export const FieldWrapper = ({
 
   // At this point, field is a regular input field with standard properties
   // Use overrides if provided (from disabledWhen), otherwise use field's static values
-  const { t } = useLanguage();
   const isDisabled = disabledOverride ?? field.disabled;
   const disabledReason = disabledReasonOverride ?? field.disabledReason;
   const requiresRestart = field.requiresRestart;
