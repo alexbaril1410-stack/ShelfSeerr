@@ -68,8 +68,7 @@ const hydrateSettingsResponse = (response: SettingsResponse): HydratedSettingsSt
   const tabs = response.tabs.filter((tab) => tab.name !== 'custom_scores').map((tab) => {
     if (tab.name === 'general') {
       return {
-        ...tab,
-        fields: [THEME_FIELD, ...tab.fields],
+        ...Object.assign({}, tab, { fields: [THEME_FIELD, ...tab.fields] }),
       };
     }
     return tab;
