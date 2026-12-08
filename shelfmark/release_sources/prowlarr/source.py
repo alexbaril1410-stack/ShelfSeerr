@@ -1199,14 +1199,14 @@ class ProwlarrSource(ReleaseSource):
         # Audiobooks use 3030 (Audio/Audiobook), ebooks use 7000 (Books)
         search_categories = [3030] if content_type == "audiobook" else [7000]
 
-        # Manual query override should behave like normal Prowlarr searches:
-        # - default: search within the content-type categories
-        # - expand: rerun without categories
+        # Expanding a search may broaden the title/query variants, but it must
+        # never broaden the content type. An ebook search stays in Books categories
+        # and an audiobook search stays in Audio/Audiobook categories, including
+        # manual searches and explicit "expand search" requests.
+        categories = search_categories
         if plan.manual_query:
-            categories = None if expand_search else search_categories
             self.last_search_type = "manual_expanded" if expand_search else "manual_query"
         else:
-            categories = None if expand_search else search_categories
             self.last_search_type = "expanded" if expand_search else "categories"
 
         if plan.manual_query:
@@ -1235,7 +1235,8 @@ class ProwlarrSource(ReleaseSource):
             )
 
         try:
-            auto_expand_enabled = config.get("PROWLARR_AUTO_EXPAND", False)
+            # Automatic unfiltered retries are intentionally disabled: dropping
+            # the category constraint can mix ebooks and audiobooks in one result set.
             search_budget = _search_budget_seconds(client.indexer_timeout)
             deadline = time.monotonic() + search_budget
             try:
@@ -1347,7 +1348,6 @@ class ProwlarrSource(ReleaseSource):
 
             seen_keys: set[tuple[int | None, str]] = set()
             all_results: list[dict] = []
-            variants_without_results: list[str] = []
             attempted_searches = 0
             failed_searches = 0
             skipped_searches = 0
@@ -1363,18 +1363,6 @@ class ProwlarrSource(ReleaseSource):
 
                 outcome = search_indexers(query=query, cats=categories)
 
-                # Do not expand one title variant while another variant may still
-                # find category-scoped results. An early unfiltered retry can mix
-                # ebooks and audiobooks into a search that later succeeds normally.
-                if (
-                    not outcome.results
-                    and not outcome.failed
-                    and outcome.attempted
-                    and categories
-                    and auto_expand_enabled
-                ):
-                    variants_without_results.append(query)
-
                 outcome_results = outcome.results
                 attempted_searches += outcome.attempted
                 failed_searches += outcome.failed
@@ -1389,32 +1377,6 @@ class ProwlarrSource(ReleaseSource):
                             continue
                         seen_keys.add(key)
                     all_results.append(r)
-
-            # Only broaden the search when every category-scoped title variant
-            # returned no results. This preserves the requested content category
-            # whenever any canonical/localized title already found a match.
-            if not all_results and variants_without_results:
-                for query in variants_without_results:
-                    _check_timeout()
-                    logger.info(
-                        "Prowlarr: no results for query '%s' with category filter, auto-expanding search",
-                        query,
-                    )
-                    expanded = search_indexers(query=query, cats=None)
-                    attempted_searches += expanded.attempted
-                    failed_searches += expanded.failed
-                    skipped_searches += expanded.skipped
-                    last_search_error = expanded.last_error or last_search_error
-                    failed_indexer_details.extend(expanded.failed_indexers or [])
-                    for result in expanded.results:
-                        key = _result_dedup_key(result)
-                        if key is not None:
-                            if key in seen_keys:
-                                continue
-                            seen_keys.add(key)
-                        all_results.append(result)
-                    if expanded.results:
-                        self.last_search_type = "expanded"
 
             if failed_searches:
                 indexer_names = {
@@ -1461,6 +1423,22 @@ class ProwlarrSource(ReleaseSource):
             max_bytes = _max_release_bytes(content_type)
             oversized = 0
             for raw_result in all_results:
+                raw_categories = raw_result.get("categories")
+                if isinstance(raw_categories, list) and raw_categories:
+                    detected_type = _detect_content_type_from_categories(
+                        raw_categories, fallback="other"
+                    )
+                    if (
+                        (content_type == "audiobook" and detected_type == "book")
+                        or (content_type != "audiobook" and detected_type == "audiobook")
+                    ):
+                        logger.debug(
+                            "Prowlarr: hiding result '%s' with incompatible category type '%s' for '%s' search",
+                            raw_result.get("title", ""),
+                            detected_type,
+                            content_type,
+                        )
+                        continue
                 if _is_over_size(raw_result, max_bytes):
                     oversized += 1
                     continue
