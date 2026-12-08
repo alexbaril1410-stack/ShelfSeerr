@@ -1353,11 +1353,52 @@ class TestFailedIndexerSearchIsNotNoResults:
 
         assert client.calls == [(1, [7000])]
 
-    def test_auto_expand_still_retries_when_the_indexer_answered_empty(self, monkeypatch):
-        client = _FailingIndexerClient(set(), {1: []})
+    def test_auto_expand_waits_until_all_title_variants_are_searched(self, monkeypatch):
+        import shelfmark.release_sources.prowlarr.source as prowlarr_source
+        from shelfmark.core.search_plan import build_release_search_plan
 
-        assert self._search(monkeypatch, client, {"PROWLARR_AUTO_EXPAND": True}) == []
-        assert client.calls == [(1, [7000]), (1, None)]
+        class _VariantAwareClient(_FailingIndexerClient):
+            def __init__(self):
+                super().__init__(set())
+                self.queries = []
+
+            def torznab_search(self, *, indexer_id, query, categories=None, **kwargs):
+                self.calls.append((indexer_id, categories))
+                self.queries.append(query)
+                if query == "Dune":
+                    return [{
+                        "guid": "dune-book",
+                        "title": "Dune",
+                        "indexerId": indexer_id,
+                        "indexer": "working",
+                        "protocol": "torrent",
+                        "size": 1048576,
+                        "seeders": 5,
+                        "categories": [{"id": 7000}],
+                    }]
+                return []
+
+        values = {"PROWLARR_INDEXERS": "", "PROWLARR_AUTO_EXPAND": True}
+        monkeypatch.setattr(
+            prowlarr_source.config, "get", lambda key, default=None: values.get(key, default)
+        )
+        client = _VariantAwareClient()
+        source = ProwlarrSource()
+        monkeypatch.setattr(source, "_get_client", lambda: client)
+        book = BookMetadata(
+            provider="hardcover",
+            provider_id="123",
+            title="Dune",
+            search_title="Dune (cleaned)",
+            authors=["Frank Herbert"],
+        )
+        plan = build_release_search_plan(book, languages=["en"])
+
+        releases = source.search(book, plan)
+
+        assert [release.indexer for release in releases] == ["working"]
+        assert len(client.queries) >= 2
+        assert all(categories == [7000] for _, categories in client.calls)
 
 
 class TestUnreachableProwlarrIsNotNoResults:
