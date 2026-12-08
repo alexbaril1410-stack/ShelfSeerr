@@ -76,19 +76,21 @@ export const RecentRequestsCarousel = memo(({
               const year = typeof yearValue === 'number' || typeof yearValue === 'string' ? String(yearValue) : '';
               const title = item.title;
               const username = isAdmin ? record.username : undefined;
-              const status = record.delivery_state === 'complete'
-                ? 'Request status: Available'
-                : record.delivery_state === 'error'
-                  ? 'Request status: Problem'
-                  : record.delivery_state && ['queued', 'resolving', 'locating', 'downloading'].includes(record.delivery_state)
-                    ? 'Request status: In progress'
-                    : record.status === 'pending'
-                      ? 'Request status: Requested'
-                      : record.status === 'rejected'
-                        ? 'Request status: Rejected'
-                        : record.status === 'cancelled'
-                          ? 'Request status: Cancelled'
-                          : 'Request status: Approved';
+              let status = 'Request status: Approved';
+              if (record.delivery_state === 'complete') status = 'Request status: Available';
+              else if (record.delivery_state === 'error') status = 'Request status: Problem';
+              else if (
+                record.delivery_state &&
+                ['queued', 'resolving', 'locating', 'downloading'].includes(record.delivery_state)
+              ) status = 'Request status: In progress';
+              else if (record.status === 'pending') status = 'Request status: Requested';
+              else if (record.status === 'rejected') status = 'Request status: Rejected';
+              else if (record.status === 'cancelled') status = 'Request status: Cancelled';
+              const statusClass = ({
+                'Request status: Available': 'bg-emerald-500 text-white',
+                'Request status: Problem': 'bg-red-500 text-white',
+                'Request status: Requested': 'bg-indigo-500 text-white',
+              } as Record<string, string>)[status] ?? 'bg-slate-500 text-white';
               const initials = (username || 'A').slice(0, 1).toUpperCase();
               return (
                 <a
@@ -109,7 +111,7 @@ export const RecentRequestsCarousel = memo(({
                       </span>
                       <span className="flex items-center gap-2 text-[11px] font-semibold text-slate-300">
                         <span>{t('Status')}</span>
-                        <span className={'rounded-full px-2.5 py-1 text-[10px] font-bold ' + (status === 'Request status: Available' ? 'bg-emerald-500 text-white' : status === 'Request status: Problem' ? 'bg-red-500 text-white' : status === 'Request status: Requested' ? 'bg-indigo-500 text-white' : 'bg-slate-500 text-white')}>{t(status)}</span>
+                        <span className={'rounded-full px-2.5 py-1 text-[10px] font-bold ' + statusClass}>{t(status)}</span>
                       </span>
                     </div>
                   </div>
