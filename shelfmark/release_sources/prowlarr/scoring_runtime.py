@@ -13,6 +13,8 @@ from shelfmark.release_sources.prowlarr.scoring_profiles import score_release
 
 if TYPE_CHECKING:
     from shelfmark.release_sources.prowlarr.scoring_models import ScoringConfiguration
+
+
 def apply_scoring_v2(
     releases: list[Any],
     book: Any,
