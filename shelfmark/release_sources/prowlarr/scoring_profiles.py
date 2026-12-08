@@ -108,6 +108,8 @@ def score_release(
     metadata: Mapping[str, Any],
     context: Mapping[str, Any] | None = None,
     current_score: int | None = None,
+    *,
+    allow_disabled: bool = False,
 ) -> ProfileScoreResult:
     """Evaluate a release against one enabled profile without mutating inputs.
 
@@ -120,7 +122,7 @@ def score_release(
     profile = profiles.get(profile_id)
     if profile is None:
         raise ValueError(f"unknown scoring profile '{profile_id}'")
-    if not profile.enabled:
+    if not profile.enabled and not allow_disabled:
         raise ValueError(f"scoring profile '{profile_id}' is disabled")
 
     formats = {item.id: item for item in configuration.custom_formats}
