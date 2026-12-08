@@ -132,7 +132,7 @@ def test_users_tab_serialization_scopes_request_policy_to_bound_fields():
         "REQUEST_POLICY_RULES",
     ]
     assert all(field.get("hiddenInUi") is True for field in bound_fields)
-    assert serialized_fields["requests_heading"].get("descriptionByAuthMode", {}).get("builtin")
+    assert serialized_fields["requests_heading"]["description"]
 
 
 def test_request_policy_rules_source_options_are_dynamic(monkeypatch):
