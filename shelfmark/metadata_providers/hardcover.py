@@ -1935,7 +1935,7 @@ class HardcoverProvider(MetadataProvider):
             for _position, entry in sorted(rows_by_position.items(), key=lambda item: item[0])
         ]
 
-        french_titles: dict[int, str] | None = {}
+        french_titles: dict[int, dict[str, Any]] | None = {}
         if french_only and ordered_rows:
             book_ids = tuple(
                 sorted(
@@ -2846,7 +2846,6 @@ class HardcoverProvider(MetadataProvider):
 
         books = []
         for item in raw_books:
-            book_id = coerce_int(item.get("id"), 0)
             if exclude_compilations and (
                 item.get("compilation")
                 or _looks_like_compilation_title(str(item.get("title") or ""))
