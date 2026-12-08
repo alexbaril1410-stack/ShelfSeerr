@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { useLanguage } from '../contexts/LanguageContext';
+import { useMountEffect } from '../hooks/useMountEffect';
 import { UsersManagementField } from '../components/settings/customFields/UsersManagementField';
 import type { CustomComponentFieldConfig, SettingsTab } from '../types/settings';
 import { getSettingsTab } from '../services/api';
@@ -26,7 +27,7 @@ export const UsersPage = ({ onShowToast }: UsersPageProps) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  useMountEffect(() => {
     let active = true;
     const load = async () => {
       setLoading(true);
@@ -50,7 +51,7 @@ export const UsersPage = ({ onShowToast }: UsersPageProps) => {
     };
     void load();
     return () => { active = false; };
-  }, [t]);
+  });
 
   const handleUiStateChange = useCallback((key: string, value: unknown) => {
     setUiState((current) => ({ ...current, [key]: value }));
