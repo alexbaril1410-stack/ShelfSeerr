@@ -45,10 +45,14 @@ def _volume_from_title(title: str, series_name: str | None = None) -> float | No
         if match:
             return _num(match.group(1))
 
-    # Common release convention: "Series Name 2 - Book subtitle".
+    # Common release conventions: "Series Name 2 - Subtitle" and
+    # "Series.Name.02.Subtitle". Trackers frequently replace spaces with dots.
     if series_name:
+        series_pattern = r"[\\W_]+".join(
+            re.escape(token) for token in _text(series_name).split()
+        )
         match = re.search(
-            re.escape(series_name) + r"\s+(\d{1,2})(?=\s*(?:[-:–—.]|$))",
+            series_pattern + r"[\\W_]+0*(\d{1,2})(?=\\s*(?:[-:–—.]|$))",
             title,
             re.IGNORECASE,
         )
@@ -142,6 +146,31 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
     if not offered:
         return False
 
+    series_name = getattr(book, "series_name", None)
+    requested_volume = getattr(book, "series_position", None)
+    expected_volume = _num(requested_volume) if requested_volume is not None else None
+    actual_volume = _volume_from_title(str(release.title or ""), str(series_name or ""))
+
+    # An explicit different volume is a hard mismatch, even when the series name
+    # itself is also the title of book 1 (e.g. "Dungeon Crawler Carl T05").
+    if (
+        expected_volume is not None
+        and actual_volume is not None
+        and actual_volume != expected_volume
+    ):
+        return False
+
+    # A matching series + explicit volume is sufficient when trackers use the
+    # series title and the translated subtitle instead of the metadata title.
+    if (
+        series_name
+        and expected_volume is not None
+        and actual_volume is not None
+        and actual_volume == expected_volume
+        and _contains_title(offered, _title_tokens(series_name))
+    ):
+        return True
+
     for wanted in wanted_titles:
         if not _contains_title(offered, wanted):
             continue
@@ -162,8 +191,6 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
     # Some trackers publish "Series T02 - Subtitle" instead of the standalone
     # book title. Accept only when both the series name and the requested volume
     # are explicitly present; a series-name match alone is never sufficient.
-    series_name = getattr(book, "series_name", None)
-    requested_volume = getattr(book, "series_position", None)
     if series_name and requested_volume is not None:
         series_tokens = _title_tokens(series_name)
         if series_tokens and _contains_title(offered, series_tokens):
