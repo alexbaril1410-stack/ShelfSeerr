@@ -174,6 +174,13 @@ def _condition_from_dict(raw: dict[str, Any]) -> Condition | ConditionGroup:
     )
 
 
+def _condition_group_from_dict(raw: dict[str, Any]) -> ConditionGroup:
+    node = _condition_from_dict(raw)
+    if not isinstance(node, ConditionGroup):
+        raise ValueError("custom format conditions must start with a condition group")
+    return node
+
+
 def configuration_from_dict(raw: dict[str, Any]) -> ScoringConfiguration:
     """Parse and validate a configuration loaded from JSON."""
     formats = tuple(
@@ -183,7 +190,9 @@ def configuration_from_dict(raw: dict[str, Any]) -> ScoringConfiguration:
             description=item.get("description", ""),
             enabled=bool(item.get("enabled", True)),
             content_types=tuple(item.get("content_types", ("ebook", "audiobook"))),
-            conditions=_condition_from_dict(item.get("conditions", {"operator": "all", "conditions": []})),
+            conditions=_condition_group_from_dict(
+                item.get("conditions", {"operator": "all", "conditions": []})
+            ),
         )
         for item in raw.get("custom_formats", [])
     )
