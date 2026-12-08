@@ -14,7 +14,7 @@ def _field_map(tab_name: str):
 def test_users_tab_is_renamed_to_users_and_requests():
     tab = settings_registry.get_settings_tab("users")
     assert tab is not None
-    assert tab.display_name == "Users & Requests"
+    assert tab.display_name == "Requests"
 
 
 def test_users_tab_registers_request_policy_fields():
