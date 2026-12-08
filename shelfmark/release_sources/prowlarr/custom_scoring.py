@@ -4,12 +4,17 @@ The scorer deliberately distinguishes a book title from its series name. A serie
 match is useful context, but it must not make every sequel look like the requested
 volume. Missing release metadata never triggers a negative rule.
 """
+
+from __future__ import annotations
+
 import re
 import unicodedata
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from shelfmark.core.config import config
-from shelfmark.release_sources import Release
+
+if TYPE_CHECKING:
+    from shelfmark.release_sources import Release
 
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 _PLACEHOLDER = re.compile(r"{{\s*([a-z_]+)\s*}}", re.IGNORECASE)
@@ -168,9 +173,8 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
         if series_tokens and _contains_title(offered, series_tokens):
             actual_volume = _volume_from_title(str(release.title or ""), str(series_name))
             expected_volume = _num(requested_volume)
-            if actual_volume is not None and expected_volume is not None:
-                if actual_volume == expected_volume:
-                    return True
+            if actual_volume is not None and expected_volume is not None and actual_volume == expected_volume:
+                return True
 
     return False
 
