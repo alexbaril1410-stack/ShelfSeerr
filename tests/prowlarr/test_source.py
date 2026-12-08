@@ -266,6 +266,16 @@ class TestRequestedContentType:
     def test_audiobook_search_keeps_audio_format_without_categories(self):
         assert _matches_requested_content_type({"title": "Dune.m4b"}, "audiobook")
 
+    def test_audio_format_overrides_incorrect_book_category(self):
+        assert _matches_requested_content_type(
+            {"title": "Dune.m4b", "categories": [{"id": 7000}]}, "audiobook"
+        )
+
+    def test_ebook_format_overrides_incorrect_audio_category(self):
+        assert _matches_requested_content_type(
+            {"title": "Dune.epub", "categories": [{"id": 3030}]}, "ebook"
+        )
+
     def test_ebook_search_keeps_book_category(self):
         assert _matches_requested_content_type(
             {"title": "Dune", "categories": [{"id": 7000}]}, "ebook"
