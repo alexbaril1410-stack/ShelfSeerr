@@ -117,10 +117,10 @@ function ConditionEditor({
               node={child}
               path={path.concat(index)}
               onUpdate={onUpdate}
-              onRemove={(childPath) => onUpdate(childPath.slice(0, -1), (parent) => ({
+              onRemove={node.conditions.length > 1 ? (childPath) => onUpdate(childPath.slice(0, -1), (parent) => ({
                 ...(parent as ScoringConditionGroup),
                 conditions: (parent as ScoringConditionGroup).conditions.filter((_, i) => i !== childPath[childPath.length - 1]),
-              }))}
+              })) : undefined}
             />
           ))}
         </div>
@@ -194,6 +194,12 @@ export const ScoringPage = ({ onShowToast }: ScoringPageProps) => {
   const selectedProfile = configuration?.profiles.find((item) => item.id === selectedProfileId) ?? null;
   const visibleProfiles = configuration?.profiles.filter((item) => item.content_type === contentType) ?? [];
 
+  useEffect(() => {
+    if (!visibleProfiles.some((item) => item.id === selectedProfileId)) {
+      setSelectedProfileId(visibleProfiles[0]?.id ?? null);
+    }
+  }, [contentType, selectedProfileId, visibleProfiles]);
+
   const updateFormat = (id: string, updater: (format: ScoringConfigurationV2['custom_formats'][number]) => ScoringConfigurationV2['custom_formats'][number]) => {
     setConfiguration((current) => current ? ({
       ...current,
@@ -259,7 +265,13 @@ export const ScoringPage = ({ onShowToast }: ScoringPageProps) => {
       content_types: [contentType] as Array<'ebook' | 'audiobook'>,
       conditions: newGroup(),
     };
-    setConfiguration({ ...configuration, custom_formats: [...configuration.custom_formats, format] });
+    setConfiguration({
+      ...configuration,
+      custom_formats: [...configuration.custom_formats, format],
+      profiles: configuration.profiles.map((profile) => profile.content_type === contentType
+        ? { ...profile, format_scores: [...profile.format_scores, { format_id: id, score: 0, enabled: true }] }
+        : profile),
+    });
     setSelectedFormatId(id);
   };
 
@@ -328,7 +340,23 @@ export const ScoringPage = ({ onShowToast }: ScoringPageProps) => {
                 <label className="space-y-1 text-sm sm:col-span-2"><span className="text-(--text-muted)">Description</span><input value={selectedFormat.description} onChange={(event) => updateFormat(selectedFormat.id, (item) => ({ ...item, description: event.target.value }))} className="w-full rounded-lg border border-(--border-muted) bg-(--bg-soft) px-3 py-2" /></label>
               </div>
               <div className="flex flex-wrap gap-4 text-sm">
-                {(['ebook', 'audiobook'] as const).map((type) => <label key={type} className="flex items-center gap-2"><input type="checkbox" checked={selectedFormat.content_types.includes(type)} onChange={(event) => updateFormat(selectedFormat.id, (item) => ({ ...item, content_types: event.target.checked ? [...item.content_types, type] : item.content_types.filter((value) => value !== type) }))} />{type === 'ebook' ? 'Ebooks' : 'Livres audio'}</label>)}
+                {(['ebook', 'audiobook'] as const).map((type) => <label key={type} className="flex items-center gap-2"><input type="checkbox" checked={selectedFormat.content_types.includes(type)} onChange={(event) => {
+                  const nextTypes = event.target.checked
+                    ? [...selectedFormat.content_types, type]
+                    : selectedFormat.content_types.filter((value) => value !== type);
+                  if (nextTypes.length === 0) return;
+                  updateFormat(selectedFormat.id, (item) => ({ ...item, content_types: nextTypes }));
+                  setConfiguration((current) => current ? ({
+                    ...current,
+                    profiles: current.profiles.map((profile) => {
+                      if (profile.content_type !== type) return profile;
+                      const format_scores = event.target.checked
+                        ? [...profile.format_scores, { format_id: selectedFormat.id, score: 0, enabled: true }]
+                        : profile.format_scores.filter((score) => score.format_id !== selectedFormat.id);
+                      return { ...profile, format_scores };
+                    }),
+                  }) : current);
+                }} />{type === 'ebook' ? 'Ebooks' : 'Livres audio'}</label>)}
               </div>
               <div><h3 className="mb-2 text-sm font-semibold">Conditions de correspondance</h3><ConditionEditor node={selectedFormat.conditions} path={[]} onUpdate={(path, updater) => updateFormat(selectedFormat.id, (item) => ({ ...item, conditions: updateNodeAtPath(item.conditions, path, updater) }))} /></div>
               <button type="button" onClick={() => { setConfiguration((current) => current ? ({ ...current, custom_formats: current.custom_formats.filter((item) => item.id !== selectedFormat.id), profiles: current.profiles.map((profile) => ({ ...profile, format_scores: profile.format_scores.filter((score) => score.format_id !== selectedFormat.id) })) }) : current); setSelectedFormatId(null); }} className="text-xs text-red-400 hover:text-red-300">Supprimer ce format et ses affectations</button>
