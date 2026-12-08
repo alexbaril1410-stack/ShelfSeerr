@@ -1010,6 +1010,49 @@ export const simulateScoringV2 = async (payload: {
   );
 };
 
+export interface ScoringComparisonResponse {
+  comparison_version: number;
+  live_engine: 'legacy';
+  v2_is_live: false;
+  release: {
+    source: string;
+    source_id: string;
+    title: string;
+    indexer: string | null;
+    content_type: 'ebook' | 'audiobook';
+  };
+  legacy: {
+    score: number;
+    minimum_score: number;
+    passes_score_threshold: boolean;
+    title_matches_request: boolean;
+    breakdown: Array<Record<string, unknown>>;
+  };
+  v2: ScoringSimulationResponse;
+  interpretation: string;
+}
+
+export const compareScoringV2 = async (payload: {
+  configuration: ScoringConfigurationV2;
+  content_type: 'ebook' | 'audiobook';
+  release: {
+    source: string;
+    source_id: string;
+    title: string;
+    format?: string | null;
+    language?: string | null;
+    indexer?: string | null;
+    extra?: Record<string, unknown>;
+  };
+  book: Record<string, unknown>;
+  profile_ids?: string[];
+}): Promise<ScoringComparisonResponse> => {
+  return fetchJSON<ScoringComparisonResponse>(
+    `${API.settings}/custom-scores-v2/compare`,
+    { method: 'POST', body: JSON.stringify(payload) },
+  );
+};
+
 // Settings API functions
 export const getSettings = async (): Promise<SettingsResponse> => {
   return fetchJSON<SettingsResponse>(API.settings);
