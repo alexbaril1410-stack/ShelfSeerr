@@ -28,7 +28,6 @@ from shelfmark.core.settings_registry import (
 from shelfmark.metadata_providers import (
     BookMetadata,
     DisplayField,
-    MetadataCapability,
     MetadataProvider,
     MetadataSearchOptions,
     SearchResult,
