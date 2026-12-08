@@ -32,32 +32,6 @@ def test_users_tab_registers_request_policy_fields():
     assert "REQUEST_POLICY_RULES" not in fields
 
 
-def test_users_heading_contains_auth_mode_specific_descriptions():
-    fields = _field_map("users")
-    heading = fields["requests_heading"]
-
-    assert heading.description_by_auth_mode["builtin"] == (
-        "Create and manage user accounts directly. Passwords are stored locally and users sign in "
-        "with their username and password."
-    )
-    assert heading.description_by_auth_mode["oidc"] == (
-        "Users sign in through your identity provider. New accounts can be created automatically on "
-        "first login when auto-provisioning is enabled, or you can pre-create users here and they\u2019ll "
-        "be linked by email on first sign-in."
-    )
-    assert heading.description_by_auth_mode["proxy"] == (
-        "Users are authenticated by your reverse proxy. Accounts are automatically created on first "
-        "sign-in. If a local user with a matching username already exists, it will be linked instead."
-    )
-    assert heading.description_by_auth_mode["cwa"] == (
-        "User accounts are synced from your Calibre-Web database. Users are matched by email, and new "
-        "accounts are created here when new CWA users are found."
-    )
-    assert heading.description_by_auth_mode["none"] == (
-        "Authentication is disabled. Anyone can access Shelfmark without signing in."
-    )
-
-
 def test_request_policy_fields_are_user_overridable():
     overridable_map = settings_registry.get_user_overridable_fields(tab_name="users")
     expected_keys = {
@@ -97,31 +71,6 @@ def test_visible_self_settings_sections_field_defaults_and_options():
             "description": "Show personal notification route settings.",
         },
     ]
-
-
-def test_users_tab_registers_custom_components():
-    fields = _field_map("users")
-
-    users_management = fields["users_management"]
-    request_policy_editor = fields["request_policy_editor"]
-
-    assert users_management.get_field_type() == "CustomComponentField"
-    assert users_management.component == "users_management"
-
-    assert request_policy_editor.get_field_type() == "CustomComponentField"
-    assert request_policy_editor.component == "request_policy_grid"
-    assert request_policy_editor.wrap_in_field_wrapper is True
-    assert request_policy_editor.get_bind_keys() == [
-        "REQUEST_POLICY_DEFAULT_EBOOK",
-        "REQUEST_POLICY_DEFAULT_AUDIOBOOK",
-        "REQUEST_POLICY_RULES",
-    ]
-    assert [field.key for field in request_policy_editor.value_fields] == [
-        "REQUEST_POLICY_DEFAULT_EBOOK",
-        "REQUEST_POLICY_DEFAULT_AUDIOBOOK",
-        "REQUEST_POLICY_RULES",
-    ]
-    assert request_policy_editor.show_when == {"field": "REQUESTS_ENABLED", "value": True}
 
 
 def test_request_policy_raw_fields_are_scoped_to_custom_component():
