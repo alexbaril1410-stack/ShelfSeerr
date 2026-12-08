@@ -2,7 +2,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -1699,7 +1698,7 @@ const getInitialLanguage = (): AppLanguage => {
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   const [language, setLanguageState] = useState<AppLanguage>(getInitialLanguage);
 
-  useEffect(() => {
+  useDependencyEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
