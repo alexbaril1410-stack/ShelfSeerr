@@ -117,13 +117,44 @@ def _contains_title(offered: list[str], wanted: list[str]) -> bool:
     )
 
 
-def release_title_matches_book(release: Release, book: Any) -> bool:
-    """Reject obvious title false positives while accepting common release naming variants.
+_COMMON_TITLE_WORDS = {
+    "a", "an", "and", "of", "the", "to", "in",
+    "le", "la", "les", "un", "une", "des", "du", "de", "d", "l",
+    "et", "au", "aux", "en", "pour", "sur",
+}
 
-    Match the full book title (including localized alternatives), tolerate the
-    dropped apostrophe in French elisions, or accept an exact series + volume
-    match when the tracker prefixes the subtitle with its series name.
-    """
+
+def _title_match_strength(offered: list[str], wanted: list[str]) -> int:
+    significant = [token for token in wanted if token not in _COMMON_TITLE_WORDS]
+    if not significant:
+        significant = wanted
+    offered_set = set(offered)
+    return sum(1 for token in significant if token in offered_set)
+
+
+def _author_tokens(book: Any) -> list[str]:
+    requested = _first(
+        getattr(book, "search_author", None),
+        ", ".join(getattr(book, "authors", []) or []),
+    )
+    return _text(requested).split() if requested else []
+
+
+def _release_has_author(release: Release, author_tokens: list[str]) -> bool:
+    if not author_tokens:
+        return False
+    for value in (release.extra.get("author"), release.title, release.extra.get("torrent_title")):
+        tokens = _text(value).split()
+        if any(
+            tokens[index : index + len(author_tokens)] == author_tokens
+            for index in range(len(tokens) - len(author_tokens) + 1)
+        ):
+            return True
+    return False
+
+
+def release_title_matches_book(release: Release, book: Any) -> bool:
+    """Match tracker titles tolerantly, without dropping plausible releases too early."""
     requested_titles = [
         getattr(book, "search_title", None),
         getattr(book, "title", None),
@@ -141,67 +172,63 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
     if not wanted_titles:
         return True
 
-    raw_title = release.extra.get("book_title") or release.title
-    offered = _title_tokens(raw_title)
-    if not offered:
+    # Enriched book_title may describe another edition/language. Always inspect
+    # the original torrent title as well.
+    candidate_titles = [
+        str(release.title or ""),
+        str(release.extra.get("torrent_title") or ""),
+        str(release.extra.get("book_title") or ""),
+    ]
+    candidate_titles = list(dict.fromkeys(value for value in candidate_titles if value.strip()))
+    offered_titles = [_title_tokens(value) for value in candidate_titles]
+    offered_titles = [tokens for tokens in offered_titles if tokens]
+    if not offered_titles:
         return False
 
     series_name = getattr(book, "series_name", None)
     requested_volume = getattr(book, "series_position", None)
     expected_volume = _num(requested_volume) if requested_volume is not None else None
-    actual_volume = _volume_from_title(str(release.title or ""), str(series_name or ""))
+    actual_volume = _volume_from_title(" ".join(candidate_titles), str(series_name or ""))
 
-    # An explicit different volume is a hard mismatch, even when the series name
-    # itself is also the title of book 1 (e.g. "Dungeon Crawler Carl T05").
-    if (
-        expected_volume is not None
-        and actual_volume is not None
-        and actual_volume != expected_volume
-    ):
+    # A clearly different numbered volume is never a substitute.
+    if expected_volume is not None and actual_volume is not None and actual_volume != expected_volume:
         return False
 
-    # A matching series + explicit volume is sufficient when trackers use the
-    # series title and the translated subtitle instead of the metadata title.
+    series_tokens = _title_tokens(series_name) if series_name else []
     if (
-        series_name
+        series_tokens
         and expected_volume is not None
-        and actual_volume is not None
         and actual_volume == expected_volume
-        and _contains_title(offered, _title_tokens(series_name))
+        and any(_contains_title(offered, series_tokens) for offered in offered_titles)
     ):
         return True
 
+    author_tokens = _author_tokens(book)
     for wanted in wanted_titles:
-        if not _contains_title(offered, wanted):
+        if any(_contains_title(offered, wanted) for offered in offered_titles):
+            significant = [token for token in wanted if token not in _COMMON_TITLE_WORDS]
+            if len(significant) <= 1:
+                return _release_has_author(release, author_tokens)
+            return True
+
+        significant = [token for token in wanted if token not in _COMMON_TITLE_WORDS]
+        if not significant:
+            significant = wanted
+        if not significant:
             continue
 
-        # A four-digit numeric book title is easily confused with a publication
-        # year. Do not accept it when it is explicitly formatted as a year.
-        if len(wanted) == 1 and wanted[0].isdigit() and len(wanted[0]) == 4:
-            raw = str(raw_title or "")
-            if re.search(
-                rf"(?:\(\s*{re.escape(wanted[0])}\s*\)|"
-                rf"\[\s*{re.escape(wanted[0])}\s*\])",
-                raw,
-                re.IGNORECASE,
-            ):
+        best_overlap = max(_title_match_strength(offered, wanted) for offered in offered_titles)
+        # Sonarr/Radarr-style token matching: allow punctuation and word-order
+        # differences, but require multiple meaningful title words.
+        required = 1 if len(significant) == 1 else max(2, (len(significant) + 1) // 2)
+        if best_overlap >= required:
+            if len(significant) == 1 and not _release_has_author(release, author_tokens):
                 continue
-        return True
+            return True
 
-    # Some trackers publish "Series T02 - Subtitle" instead of the standalone
-    # book title. Accept only when both the series name and the requested volume
-    # are explicitly present; a series-name match alone is never sufficient.
-    if series_name and requested_volume is not None:
-        series_tokens = _title_tokens(series_name)
-        if series_tokens and _contains_title(offered, series_tokens):
-            actual_volume = _volume_from_title(str(release.title or ""), str(series_name))
-            expected_volume = _num(requested_volume)
-            if (
-                actual_volume is not None
-                and expected_volume is not None
-                and actual_volume == expected_volume
-            ):
-                return True
+    # A series title alone is not enough: only the requested numbered volume is.
+    if series_tokens and requested_volume is not None:
+        if any(_contains_title(offered, series_tokens) for offered in offered_titles):
+            return actual_volume is not None and actual_volume == expected_volume
 
     return False
-
