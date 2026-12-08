@@ -2,26 +2,26 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { clearMetadataSearchCache, searchMetadata } from '../services/api';
 
+const response = (title: string) => ({
+  books: [{
+    id: title,
+    title,
+    author: 'Test author',
+    provider: 'hardcover',
+    provider_id: title,
+  }],
+  provider: 'hardcover',
+  query: 'test',
+  page: 1,
+  total_found: 1,
+  has_more: false,
+});
+
 describe('metadata search cache', () => {
   afterEach(() => {
     clearMetadataSearchCache();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
-  });
-
-  const response = (title: string) => ({
-    books: [{
-      id: title,
-      title,
-      author: 'Test author',
-      provider: 'hardcover',
-      provider_id: title,
-    }],
-    provider: 'hardcover',
-    query: 'test',
-    page: 1,
-    total_found: 1,
-    has_more: false,
   });
 
   it('reuses a successful result for identical search parameters', async () => {

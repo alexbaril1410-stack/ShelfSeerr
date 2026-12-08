@@ -107,7 +107,6 @@ def test_apply_french_edition_updates_title_isbn_and_cover():
     assert book["cached_image"]["url"] == "https://example.com/harry-potter.jpg"
 
 
-
 def test_compilation_title_detection_catches_french_box_sets_and_integrals():
     assert _looks_like_compilation_title("Coffret Harry Potter en 8 tomes")
     assert _looks_like_compilation_title("L'intégrale de la série")

@@ -94,9 +94,7 @@ def test_comparison_can_select_specific_profiles(monkeypatch):
         configuration, release, book, "ebook", profile_ids=("ebook-balanced",)
     )
 
-    assert [profile["profile_id"] for profile in result["v2"]["profiles"]] == [
-        "ebook-balanced"
-    ]
+    assert [profile["profile_id"] for profile in result["v2"]["profiles"]] == ["ebook-balanced"]
 
 
 def test_comparison_rejects_unsupported_content_type():

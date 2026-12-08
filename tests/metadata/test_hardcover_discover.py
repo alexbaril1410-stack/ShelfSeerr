@@ -76,7 +76,6 @@ def test_discover_popular_uses_hardcover_users_count_sort(monkeypatch):
     }
 
 
-
 def test_hardcover_catalogue_rankings_are_cached(monkeypatch):
     provider = HardcoverProvider(api_key="test-token")
     cache = get_metadata_cache()

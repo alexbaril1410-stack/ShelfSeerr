@@ -1237,7 +1237,7 @@ class UserDB:
                 item = dict(row)
                 try:
                     item["book_data"] = json.loads(item.get("book_data") or "{}")
-                except (TypeError, ValueError):
+                except TypeError, ValueError:
                     item["book_data"] = {}
                 results.append(item)
             return results

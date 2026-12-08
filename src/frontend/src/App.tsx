@@ -10,7 +10,6 @@ import { MetadataConfigSession } from './components/MetadataConfigSession';
 import { ToastContainer } from './components/ToastContainer';
 import { UrlSearchBootstrapMount } from './components/UrlSearchBootstrapMount';
 import { useLanguage } from './contexts/LanguageContext';
-import { useDependencyEffect } from './hooks/useMountEffect';
 import { SearchModeProvider } from './contexts/SearchModeContext';
 import { useSocket } from './contexts/SocketContext';
 import { DEFAULT_LANGUAGES, DEFAULT_SUPPORTED_FORMATS } from './data/languages';
@@ -27,7 +26,7 @@ import { useAuth } from './hooks/useAuth';
 import { useDownloadTracking } from './hooks/useDownloadTracking';
 import { useLatestCallback } from './hooks/useLatestCallback';
 import { useMediaQuery } from './hooks/useMediaQuery';
-import { useMountEffect } from './hooks/useMountEffect';
+import { useDependencyEffect, useMountEffect } from './hooks/useMountEffect';
 import { useRealtimeStatus } from './hooks/useRealtimeStatus';
 import { useRequestPolicy } from './hooks/useRequestPolicy';
 import { useRequests } from './hooks/useRequests';
@@ -725,7 +724,7 @@ function App() {
       if (authIsAdmin) {
         void primeUsersCache();
         void primeSettingsCache();
-        navigate('/settings');
+        void navigate('/settings');
       } else {
         setSelfSettingsOpen(true);
       }
@@ -739,7 +738,7 @@ function App() {
     setActiveQueryTarget('general');
     setActiveResultsSort('popularity');
     setContentType(type);
-    navigate(type === 'audiobook' ? '/audiobooks' : '/books');
+    void navigate(type === 'audiobook' ? '/audiobooks' : '/books');
     const selectedProvider = type === 'audiobook'
       ? configuredAudiobookMetadataProvider
       : configuredMetadataProvider;
@@ -1088,7 +1087,7 @@ function App() {
       {
         key: 'ebook-popular',
         load: () => discoverMetadata('popular', 'ebook'),
-        update: (books: Book[]) =>
+        update: (shelfBooks: Book[]) =>
           setDiscoveryShelves((current) => ({
             ...current,
             ebook: { ...current.ebook, popular: shelfBooks },
@@ -1097,19 +1096,19 @@ function App() {
       {
         key: 'audiobook-trending',
         load: () => discoverMetadata('trending', 'audiobook'),
-        update: (books: Book[]) =>
+        update: (shelfBooks: Book[]) =>
           setDiscoveryShelves((current) => ({
             ...current,
-            audiobook: { ...current.audiobook, trending: books },
+            audiobook: { ...current.audiobook, trending: shelfBooks },
           })),
       },
       {
         key: 'audiobook-popular',
         load: () => discoverMetadata('popular', 'audiobook'),
-        update: (books: Book[]) =>
+        update: (shelfBooks: Book[]) =>
           setDiscoveryShelves((current) => ({
             ...current,
-            audiobook: { ...current.audiobook, popular: books },
+            audiobook: { ...current.audiobook, popular: shelfBooks },
           })),
       },
     ];
@@ -1117,9 +1116,9 @@ function App() {
     void Promise.allSettled(
       shelfRequests.map(async (shelf) => {
         try {
-          const books = await shelf.load();
+          const loadedBooks = await shelf.load();
           if (isCurrent) {
-            shelf.update(books);
+            shelf.update(loadedBooks);
           }
         } catch (error) {
           console.warn(`Unable to load discovery shelf ${shelf.key}:`, error);
@@ -1198,13 +1197,13 @@ function App() {
     void loadConfig('settings-saved');
   }, [loadConfig]);
 
-  const getBookContentType = (book: Book): ContentType => {
+  const getBookContentType = useCallback((book: Book): ContentType => {
     // Discovery cards can come from a different catalogue than the global search
     // selector. Their provider is authoritative when the API omits content_type.
     if (book.provider === 'audible') return 'audiobook';
     if (book.provider === 'hardcover') return 'ebook';
     return toContentType(book.content_type || effectiveContentType);
-  };
+  }, [effectiveContentType]);
 
   // Show book details
   const handleShowDetails = async (id: string): Promise<void> => {
@@ -2742,11 +2741,11 @@ function App() {
             if (path === '/users') {
               if (authIsAdmin) {
                 void primeUsersCache();
-                navigate('/users');
+                void navigate('/users');
               }
               return;
             }
-            navigate(path);
+            void navigate(path);
           }}
           currentPath={location.pathname}
           authRequired={authRequired}
@@ -2829,115 +2828,8 @@ function App() {
               : undefined
           }
         >
-          {location.pathname === '/users' ? (
-            requestRoleIsAdmin ? <UsersPage onShowToast={showToast} /> : <Navigate to="/" replace />
-          ) : location.pathname === '/scoring' && requestRoleIsAdmin ? (
-            <ScoringPage onShowToast={showToast} />
-          ) : location.pathname === '/blocks' && requestRoleIsAdmin ? (
-            <BlocklistPage />
-          ) : location.pathname === '/requests' ? (
-            <RequestsPage
-              isAdmin={requestRoleIsAdmin}
-              onApprove={(record) => { void handleRequestApprove(record.id, record); }}
-              onReject={async (id) => { await handleRequestReject(id); }}
-              onReopen={(id) => { void handleRequestReopen(id); }}
-              onCancel={(id) => { void handleRequestCancel(id); }}
-            />
-          ) : (
-          <Suspense fallback={null}>
-          <SearchSection
-            onSearch={handleSearchDispatch}
-            isLoading={isSearching}
-            isInitialState={isInitialState}
-            showDiscoveryShelves={location.pathname === '/discover' || location.pathname === '/'}
-            discoveryShelves={discoveryShelves}
-            isDiscoveryLoading={isDiscoveryLoading}
-            onDiscoveryBookSelect={handleDiscoveryBookSelect}
-            onDiscoveryGetReleases={handleGetReleases}
-            getDiscoveryButtonState={getUniversalActionButtonState}
-            searchPageTitle={config?.search_page_title || 'ShelfSeerr'}
-            bookLanguages={bookLanguages}
-            defaultLanguage={defaultLanguageCodes}
-            logoUrl={logoUrl}
-            queryValue={activeQueryValue}
-            queryValueLabel={activeQueryValueLabel}
-            onQueryValueChange={handleActiveQueryValueChange}
-            queryTargets={queryTargets}
-            activeQueryTarget={effectiveActiveQueryTarget}
-            onQueryTargetChange={handleQueryTargetChange}
-            showAdvanced={effectiveShowAdvanced}
-            onAdvancedToggle={
-              hasAdvancedContent ? () => setShowAdvanced(!effectiveShowAdvanced) : undefined
-            }
-            advancedFilters={advancedFilters}
-            onAdvancedFiltersChange={updateAdvancedFilters}
-            contentType={effectiveContentType}
-            onContentTypeChange={setContentType}
-            allowedContentTypes={allowedContentTypes}
-            combinedMode={effectiveCombinedMode}
-            combinedModeLocked={combinedModeLocked}
-            onCombinedModeChange={combinedModeAllowed ? setCombinedMode : undefined}
-            activeQueryField={activeQueryField}
-            searchMode={effectiveSearchMode}
-            onSearchModeChange={handleSearchModeChange}
-            metadataProviders={metadataProviders}
-            activeMetadataProvider={effectiveMetadataProvider}
-            onMetadataProviderChange={handleMetadataProviderChange}
-            isAdmin={requestRoleIsAdmin}
-          />
+          {renderMainContent()}
 
-          <ResultsSection
-            contentType={effectiveContentType}
-            books={books}
-            visible={hasResults}
-            onDetails={handleShowDetails}
-            onDownload={handleDownload}
-            onGetReleases={handleGetReleases}
-            getButtonState={getDirectActionButtonState}
-            getUniversalButtonState={getUniversalActionButtonState}
-            sortValue={visibleResultsSort}
-            showSortControl={
-              !activeQueryUsesSeriesBrowse && !activeQueryUsesListBrowse && !resultsSourceUrl
-            }
-            onSortChange={(value) => {
-              const request = buildCurrentSearchRequest(value);
-              const shouldPersistAppliedSort = !(
-                effectiveSearchMode === 'universal' &&
-                activeQueryUsesSeriesBrowse &&
-                request.appliedSort === seriesBrowseCapability?.sort
-              );
-              if (shouldPersistAppliedSort) {
-                updateAdvancedFilters({ sort: request.appliedSort });
-              }
-              setActiveResultsSort(request.appliedSort);
-
-              // "Most downloads" is a client-side sort — just re-sort existing books
-              if (request.appliedSort === 'downloads' && effectiveSearchMode === 'direct') {
-                reSortByDownloads();
-                return;
-              }
-
-              runSearchWithPolicyRefresh({
-                query: request.query,
-                fieldValues: request.fieldValues,
-                searchModeOverride: effectiveSearchMode,
-                providerOverride: request.providerOverride,
-                sort: request.appliedSort,
-              });
-            }}
-            metadataSortOptions={resolvedMetadataSortOptions}
-            hasMore={hasMore}
-            isLoadingMore={isLoadingMore}
-            onLoadMore={() => {
-              void loadMore(config, effectiveSearchMode);
-            }}
-            totalFound={totalFound}
-            directTotalResults={directTotalResults}
-            onShowToast={showToast}
-            resultsSourceUrl={resultsSourceUrl}
-          />
-          </Suspense>
-          )}
 
           <Suspense fallback={null}>
           {selectedBook && (
@@ -2953,7 +2845,7 @@ function App() {
                 setSelectedBook(null);
                 void handleGetReleases(book);
               }}
-              onSearchSeries={canSearchSeriesForBook(selectedBook) ? (seriesName, seriesId) => handleSearchSeries(selectedBook, seriesName, seriesId) : undefined}
+              onSearchSeries={canSearchSeriesForBook(selectedBook) ? (seriesName, seriesId) => { void handleSearchSeries(selectedBook, seriesName, seriesId); } : undefined}
               buttonState={
                 isMetadataBook(selectedBook)
                   ? getUniversalActionButtonState(selectedBook.id)
@@ -2994,8 +2886,9 @@ function App() {
               onSearchSeries={
                 isBrowseFulfilMode || !canSearchSeriesForBook(activeReleaseBook)
                   ? undefined
-                  : (seriesName, seriesId) =>
-                      handleSearchSeries(activeReleaseBook, seriesName, seriesId)
+                  : (seriesName, seriesId) => {
+                      void handleSearchSeries(activeReleaseBook, seriesName, seriesId);
+                    }
               }
               defaultShowManualQuery={
                 isBrowseFulfilMode || activeReleaseBook?.provider === 'manual'
@@ -3105,7 +2998,7 @@ function App() {
         authMode={authMode}
         onClose={() => {
           setSettingsOpen(false);
-          if (location.pathname.startsWith('/settings')) navigate('/discover');
+          if (location.pathname.startsWith('/settings')) void navigate('/discover');
         }}
         onShowToast={showToast}
         onSettingsSaved={handleSettingsSaved}
@@ -3277,6 +3170,127 @@ function App() {
   const loginRedirectPath = buildLoginRedirectPath(location);
   const appElement =
     authRequired && !isAuthenticated ? <Navigate to={loginRedirectPath} replace /> : mainAppContent;
+
+  const renderMainContent = () => {
+    if (location.pathname === '/users') {
+      return requestRoleIsAdmin
+        ? <UsersPage onShowToast={showToast} />
+        : <Navigate to="/" replace />;
+    }
+    if (location.pathname === '/scoring' && requestRoleIsAdmin) {
+      return <ScoringPage onShowToast={showToast} />;
+    }
+    if (location.pathname === '/blocks' && requestRoleIsAdmin) {
+      return <BlocklistPage />;
+    }
+    if (location.pathname === '/requests') {
+      return (
+        <RequestsPage
+          isAdmin={requestRoleIsAdmin}
+          onApprove={(record) => { void handleRequestApprove(record.id, record); }}
+          onReject={(id) => { void handleRequestReject(id); }}
+          onReopen={(id) => { void handleRequestReopen(id); }}
+          onCancel={(id) => { void handleRequestCancel(id); }}
+        />
+      );
+    }
+    return (
+                <Suspense fallback={null}>
+                <SearchSection
+                  onSearch={handleSearchDispatch}
+                  isLoading={isSearching}
+                  isInitialState={isInitialState}
+                  showDiscoveryShelves={location.pathname === '/discover' || location.pathname === '/'}
+                  discoveryShelves={discoveryShelves}
+                  isDiscoveryLoading={isDiscoveryLoading}
+                  onDiscoveryBookSelect={(book) => { void handleDiscoveryBookSelect(book); }}
+                  onDiscoveryGetReleases={handleGetReleases}
+                  getDiscoveryButtonState={getUniversalActionButtonState}
+                  searchPageTitle={config?.search_page_title || 'ShelfSeerr'}
+                  bookLanguages={bookLanguages}
+                  defaultLanguage={defaultLanguageCodes}
+                  logoUrl={logoUrl}
+                  queryValue={activeQueryValue}
+                  queryValueLabel={activeQueryValueLabel}
+                  onQueryValueChange={handleActiveQueryValueChange}
+                  queryTargets={queryTargets}
+                  activeQueryTarget={effectiveActiveQueryTarget}
+                  onQueryTargetChange={handleQueryTargetChange}
+                  showAdvanced={effectiveShowAdvanced}
+                  onAdvancedToggle={
+                    hasAdvancedContent ? () => setShowAdvanced(!effectiveShowAdvanced) : undefined
+                  }
+                  advancedFilters={advancedFilters}
+                  onAdvancedFiltersChange={updateAdvancedFilters}
+                  contentType={effectiveContentType}
+                  onContentTypeChange={setContentType}
+                  allowedContentTypes={allowedContentTypes}
+                  combinedMode={effectiveCombinedMode}
+                  combinedModeLocked={combinedModeLocked}
+                  onCombinedModeChange={combinedModeAllowed ? setCombinedMode : undefined}
+                  activeQueryField={activeQueryField}
+                  searchMode={effectiveSearchMode}
+                  onSearchModeChange={handleSearchModeChange}
+                  metadataProviders={metadataProviders}
+                  activeMetadataProvider={effectiveMetadataProvider}
+                  onMetadataProviderChange={handleMetadataProviderChange}
+                  isAdmin={requestRoleIsAdmin}
+                />
+      
+                <ResultsSection
+                  contentType={effectiveContentType}
+                  books={books}
+                  visible={hasResults}
+                  onDetails={handleShowDetails}
+                  onDownload={handleDownload}
+                  onGetReleases={handleGetReleases}
+                  getButtonState={getDirectActionButtonState}
+                  getUniversalButtonState={getUniversalActionButtonState}
+                  sortValue={visibleResultsSort}
+                  showSortControl={
+                    !activeQueryUsesSeriesBrowse && !activeQueryUsesListBrowse && !resultsSourceUrl
+                  }
+                  onSortChange={(value) => {
+                    const request = buildCurrentSearchRequest(value);
+                    const shouldPersistAppliedSort = !(
+                      effectiveSearchMode === 'universal' &&
+                      activeQueryUsesSeriesBrowse &&
+                      request.appliedSort === seriesBrowseCapability?.sort
+                    );
+                    if (shouldPersistAppliedSort) {
+                      updateAdvancedFilters({ sort: request.appliedSort });
+                    }
+                    setActiveResultsSort(request.appliedSort);
+      
+                    // "Most downloads" is a client-side sort — just re-sort existing books
+                    if (request.appliedSort === 'downloads' && effectiveSearchMode === 'direct') {
+                      reSortByDownloads();
+                      return;
+                    }
+      
+                    runSearchWithPolicyRefresh({
+                      query: request.query,
+                      fieldValues: request.fieldValues,
+                      searchModeOverride: effectiveSearchMode,
+                      providerOverride: request.providerOverride,
+                      sort: request.appliedSort,
+                    });
+                  }}
+                  metadataSortOptions={resolvedMetadataSortOptions}
+                  hasMore={hasMore}
+                  isLoadingMore={isLoadingMore}
+                  onLoadMore={() => {
+                    void loadMore(config, effectiveSearchMode);
+                  }}
+                  totalFound={totalFound}
+                  directTotalResults={directTotalResults}
+                  onShowToast={showToast}
+                  resultsSourceUrl={resultsSourceUrl}
+                />
+                </Suspense>
+    );
+  };
+
 
   return (
     <>

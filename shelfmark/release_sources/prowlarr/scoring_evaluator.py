@@ -70,7 +70,7 @@ def _number(value: Any) -> float | None:
         return None
     try:
         return float(str(value).replace(",", "."))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

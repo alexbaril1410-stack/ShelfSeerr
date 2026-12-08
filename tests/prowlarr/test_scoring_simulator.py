@@ -152,7 +152,10 @@ def test_simulator_serializes_detailed_breakdown_to_json_compatible_data():
     assert payload["profiles"][0]["breakdown"][0]["state"] == "match"
     assert payload["profiles"][0]["breakdown"][1]["state"] == "unknown"
     assert payload["profiles"][0]["breakdown"][1]["evaluation"]["tree"]["field"] is None
-    assert payload["profiles"][0]["breakdown"][1]["evaluation"]["tree"]["children"][0]["field"] == "format"
+    assert (
+        payload["profiles"][0]["breakdown"][1]["evaluation"]["tree"]["children"][0]["field"]
+        == "format"
+    )
 
 
 def test_release_object_adapter_maps_source_metadata_before_simulation():

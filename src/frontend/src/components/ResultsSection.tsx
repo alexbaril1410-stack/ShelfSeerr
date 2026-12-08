@@ -75,7 +75,7 @@ export const ResultsSection = ({
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) onLoadMore();
+        if (entries.some((entry) => entry.isIntersecting)) void onLoadMore();
       },
       { rootMargin: '700px 0px' },
     );

@@ -31,7 +31,6 @@ def register_settings_routes(
     admin session when authentication is on, so it has to be the same one the other routes use.
     """
 
-
     @app.route("/api/settings/custom-scores-v2", methods=["GET"])
     @login_required
     def api_custom_scores_v2_get() -> Response | tuple[Response, int]:
@@ -98,7 +97,9 @@ def register_settings_routes(
             current_scores = payload.get("current_scores", {})
             profile_ids = payload.get("profile_ids")
             if not isinstance(metadata, dict) or not isinstance(context, dict):
-                return jsonify({"error": "Les métadonnées et le contexte doivent être des objets JSON."}), 400
+                return jsonify(
+                    {"error": "Les métadonnées et le contexte doivent être des objets JSON."}
+                ), 400
             if not isinstance(current_scores, dict):
                 return jsonify({"error": "Les scores actuels doivent être un objet JSON."}), 400
             if profile_ids is not None and (
@@ -153,11 +154,15 @@ def register_settings_routes(
             ):
                 return jsonify({"error": "Informations de publication invalides."}), 400
             if not isinstance(raw_book, dict):
-                return jsonify({"error": "Les informations du livre doivent être un objet JSON."}), 400
+                return jsonify(
+                    {"error": "Les informations du livre doivent être un objet JSON."}
+                ), 400
             if content_type not in ("ebook", "audiobook"):
                 return jsonify({"error": "Type de contenu invalide."}), 400
             if not isinstance(raw_release.get("extra", {}), dict):
-                return jsonify({"error": "Les métadonnées complémentaires doivent être un objet JSON."}), 400
+                return jsonify(
+                    {"error": "Les métadonnées complémentaires doivent être un objet JSON."}
+                ), 400
             profile_ids = payload.get("profile_ids")
             if profile_ids is not None and (
                 not isinstance(profile_ids, list)
@@ -166,14 +171,28 @@ def register_settings_routes(
                 return jsonify({"error": "La sélection des profils est invalide."}), 400
 
             allowed_release_fields = {
-                "source", "source_id", "title", "format", "language", "size",
-                "size_bytes", "download_url", "info_url", "indexer", "seeders",
-                "peers", "content_type", "extra",
+                "source",
+                "source_id",
+                "title",
+                "format",
+                "language",
+                "size",
+                "size_bytes",
+                "download_url",
+                "info_url",
+                "indexer",
+                "seeders",
+                "peers",
+                "content_type",
+                "extra",
             }
-            release = Release(**{
-                key: value for key, value in raw_release.items()
-                if key in allowed_release_fields
-            })
+            release = Release(
+                **{
+                    key: value
+                    for key, value in raw_release.items()
+                    if key in allowed_release_fields
+                }
+            )
             book = SimpleNamespace(**raw_book)
             configuration = configuration_from_dict(raw_configuration)
             result = compare_release_scoring(

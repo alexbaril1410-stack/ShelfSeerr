@@ -1900,9 +1900,9 @@ class HardcoverProvider(MetadataProvider):
             book_data = row.get("book", {})
             if not isinstance(book_data, dict) or not book_data:
                 continue
-            if (exclude_compilations and book_data.get("compilation")) or _looks_like_compilation_title(
-                str(book_data.get("title") or "")
-            ):
+            if (
+                exclude_compilations and book_data.get("compilation")
+            ) or _looks_like_compilation_title(str(book_data.get("title") or "")):
                 continue
             if not allow_split_parts and _split_part_base_title(str(book_data.get("title") or "")):
                 continue
@@ -2761,7 +2761,9 @@ class HardcoverProvider(MetadataProvider):
             has_more=False,
         )
 
-    @cacheable(ttl_key="METADATA_CACHE_SEARCH_TTL", ttl_default=300, key_prefix="hardcover:catalogue:v1")
+    @cacheable(
+        ttl_key="METADATA_CACHE_SEARCH_TTL", ttl_default=300, key_prefix="hardcover:catalogue:v1"
+    )
     def _search_catalogue(self, options: MetadataSearchOptions) -> SearchResult:
         """Fetch a sorted public catalogue page using Hardcover's GraphQL API."""
         page = max(1, options.page)
@@ -2774,19 +2776,14 @@ class HardcoverProvider(MetadataProvider):
                 {"duration": "month", "limit": limit, "offset": offset},
             )
             trending_data = (trending or {}).get("books_trending") or {}
-            ids = [
-                coerce_int(book_id, 0)
-                for book_id in (trending_data.get("ids") or [])
-            ]
+            ids = [coerce_int(book_id, 0) for book_id in (trending_data.get("ids") or [])]
             ids = [book_id for book_id in ids if book_id > 0]
             if not ids:
                 return SearchResult(books=[], page=page, total_found=0, has_more=False)
             hydrated = self._execute_query(HARDCOVER_BOOKS_BY_IDS_QUERY, {"bookIds": ids})
             raw_books = (hydrated or {}).get("books") or []
             by_id = {
-                coerce_int(book.get("id"), 0): book
-                for book in raw_books
-                if isinstance(book, dict)
+                coerce_int(book.get("id"), 0): book for book in raw_books if isinstance(book, dict)
             }
             raw_books = [by_id[book_id] for book_id in ids if book_id in by_id]
             if options.sort == SortOrder.POPULARITY:
@@ -2809,9 +2806,7 @@ class HardcoverProvider(MetadataProvider):
             root = result or {}
             raw_books = root.get("books") or []
             aggregate = root.get("books_aggregate") or {}
-            total = coerce_int(
-                ((aggregate.get("aggregate") or {}).get("count")), 0
-            )
+            total = coerce_int(((aggregate.get("aggregate") or {}).get("count")), 0)
             has_more = offset + len(raw_books) < total
 
         french_only = coerce_bool(app_config.get("HARDCOVER_FRENCH_ONLY", True), default=True)
@@ -2892,7 +2887,8 @@ class HardcoverProvider(MetadataProvider):
             options.query.strip() == "*"
             and not options.fields
             and options.search_type == SearchType.GENERAL
-            and options.sort in {
+            and options.sort
+            in {
                 SortOrder.TRENDING,
                 SortOrder.POPULARITY,
                 SortOrder.RATING,
@@ -3159,9 +3155,9 @@ class HardcoverProvider(MetadataProvider):
                 book_id = coerce_int(item.get("id"), 0)
                 if french_only and french_titles is not None and book_id not in french_titles:
                     continue
-                if (exclude_compilations and item.get("compilation")) or _looks_like_compilation_title(
-                    str(item.get("title") or "")
-                ):
+                if (
+                    exclude_compilations and item.get("compilation")
+                ) or _looks_like_compilation_title(str(item.get("title") or "")):
                     continue
                 if exclude_unreleased:
                     release_year = item.get("release_year")
@@ -3176,9 +3172,12 @@ class HardcoverProvider(MetadataProvider):
                     if french_only and french_titles is not None and french_titles.get(book_id):
                         french_edition = french_titles[book_id]
                         self._apply_french_edition(item, french_edition)
-                        book = self._parse_search_result(
-                            item, matched_title=_matched_alternative_title(hit, item)
-                        ) or book
+                        book = (
+                            self._parse_search_result(
+                                item, matched_title=_matched_alternative_title(hit, item)
+                            )
+                            or book
+                        )
                         book.title = str(french_edition.get("title") or book.title)
                         book.search_title = book.title
                     books.append(book)

@@ -1371,7 +1371,9 @@ class ProwlarrSource(ReleaseSource):
                 self.last_search_warnings = []
                 for indexer_id, message in unique_failures.items():
                     name = indexer_names.get(indexer_id) or ("Indexeur " + str(indexer_id))
-                    reason = "limitation temporaire (HTTP 429)" if "429" in message else "indisponible"
+                    reason = (
+                        "limitation temporaire (HTTP 429)" if "429" in message else "indisponible"
+                    )
                     self.last_search_warnings.append(name + " : " + reason)
                 logger.warning(
                     "Prowlarr: %s of %s indexer searches failed (%s)",
@@ -1485,8 +1487,8 @@ class ProwlarrSource(ReleaseSource):
             # to the already title-filtered results rather than returning nothing.
             if not plan.manual_query and results:
                 author_matched = [
-                    release for release in results
-                    if release_author_matches_book(release, book)
+                    release
+                    for release in results if release_author_matches_book(release, book)
                 ]
                 if author_matched:
                     logger.info(

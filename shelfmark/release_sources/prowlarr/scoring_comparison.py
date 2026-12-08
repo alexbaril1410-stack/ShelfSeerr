@@ -3,6 +3,7 @@
 This module is diagnostic only: it never changes the release or participates in
 search filtering, sorting, or download selection.
 """
+
 from __future__ import annotations
 
 from copy import deepcopy

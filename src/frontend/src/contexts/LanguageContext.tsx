@@ -7,6 +7,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import { useDependencyEffect } from '../hooks/useMountEffect';
+
 export type AppLanguage = 'fr' | 'en';
 
 const LANGUAGE_STORAGE_KEY = 'shelfseerr-language';

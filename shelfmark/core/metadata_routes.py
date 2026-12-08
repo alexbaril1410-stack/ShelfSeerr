@@ -308,9 +308,7 @@ def register_metadata_routes(
                 result = page_result
                 result.books = collected
             elif (
-                content_type == "audiobook"
-                and section == "popular"
-                and provider.name == "audible"
+                content_type == "audiobook" and section == "popular" and provider.name == "audible"
             ):
                 # Keep the discovery carousel UI and response flow unchanged, while
                 # sourcing its books from the exact catalogue popularity sort.
@@ -393,46 +391,61 @@ def register_metadata_routes(
             raw_summary = []
             for book in raw_books:
                 edition = _select_french_edition(book.get("editions"))
-                raw_summary.append({
-                    "id": book.get("id"),
-                    "title": book.get("title"),
-                    "work_release_date": book.get("release_date"),
-                    "selected_french_edition": ({
-                        "id": edition.get("id"),
-                        "title": edition.get("title"),
-                        "release_date": edition.get("release_date"),
-                        "language": edition.get("language"),
-                    } if edition else None),
-                })
+                raw_summary.append(
+                    {
+                        "id": book.get("id"),
+                        "title": book.get("title"),
+                        "work_release_date": book.get("release_date"),
+                        "selected_french_edition": (
+                            {
+                                "id": edition.get("id"),
+                                "title": edition.get("title"),
+                                "release_date": edition.get("release_date"),
+                                "language": edition.get("language"),
+                            }
+                            if edition
+                            else None
+                        ),
+                    }
+                )
 
             from shelfmark.metadata_providers import MetadataSearchOptions, SortOrder
-            processed = provider.search_paginated(MetadataSearchOptions(
-                query="*",
-                limit=limit,
-                page=1,
-                sort=SortOrder.NEWEST,
-            ))
-            processed_summary = [{
-                "id": book.provider_id,
-                "title": book.title,
-                "publish_year": book.publish_year,
-                "isbn_10": book.isbn_10,
-                "isbn_13": book.isbn_13,
-            } for book in processed.books]
 
-            response = jsonify({
-                "diagnostic": "hardcover-newest",
-                "cache": "The diagnostic raw request bypasses ShelfSeerr's metadata result cache.",
-                "raw_hardcover": {
-                    "count_returned": len(raw_books),
-                    "total_found": ((aggregate.get("aggregate") or {}).get("count")),
-                    "books": raw_summary,
-                },
-                "shelfseerr_processed": {
-                    "count_returned": len(processed.books),
-                    "books": processed_summary,
-                },
-            })
+
+            processed = provider.search_paginated(
+                MetadataSearchOptions(
+                    query="*",
+                    limit=limit,
+                    page=1,
+                    sort=SortOrder.NEWEST,
+                )
+            )
+            processed_summary = [
+                {
+                    "id": book.provider_id,
+                    "title": book.title,
+                    "publish_year": book.publish_year,
+                    "isbn_10": book.isbn_10,
+                    "isbn_13": book.isbn_13,
+                }
+                for book in processed.books
+            ]
+
+            response = jsonify(
+                {
+                    "diagnostic": "hardcover-newest",
+                    "cache": "The diagnostic raw request bypasses ShelfSeerr's metadata result cache.",
+                    "raw_hardcover": {
+                        "count_returned": len(raw_books),
+                        "total_found": ((aggregate.get("aggregate") or {}).get("count")),
+                        "books": raw_summary,
+                    },
+                    "shelfseerr_processed": {
+                        "count_returned": len(processed.books),
+                        "books": processed_summary,
+                    },
+                }
+            )
             response.headers["Cache-Control"] = "no-store, max-age=0"
         except _IMPORT_OPERATIONAL_ERRORS as e:
             logger.error_trace(f"Hardcover newest diagnostic failed: {e}")
@@ -556,7 +569,9 @@ def register_metadata_routes(
                 if provider.name in {"hardcover", "audible"}:
                     query = "*"
                 else:
-                    return jsonify({"error": "Either 'query' or search field values are required"}), 400
+                    return jsonify(
+                        {"error": "Either 'query' or search field values are required"}
+                    ), 400
 
             options = MetadataSearchOptions(
                 query=query,

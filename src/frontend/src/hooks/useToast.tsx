@@ -28,7 +28,7 @@ export const useToast = () => {
   );
 
   const removeToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    setToasts((prev) => prev.filter((toast) => toast.id !== id));
   }, []);
 
   return { toasts, showToast, removeToast };

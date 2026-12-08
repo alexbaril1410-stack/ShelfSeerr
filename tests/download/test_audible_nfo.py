@@ -74,7 +74,6 @@ def test_write_audible_nfo_updates_its_own_generated_file(tmp_path: Path):
     assert (tmp_path / "metadata.nfo").read_text(encoding="utf-8") == second
 
 
-
 def test_transfer_sidecar_is_written_next_to_final_audio_file(tmp_path: Path):
     audio_file = tmp_path / "Le livre des étoiles.m4b"
     audio_file.touch()
@@ -93,7 +92,6 @@ def test_multi_book_task_does_not_get_one_shared_audible_nfo(tmp_path: Path):
     _maybe_write_audible_nfo([audio_file], _audible_task(multi_book=True))
 
     assert not (tmp_path / "metadata.nfo").exists()
-
 
 
 def test_audible_single_file_is_placed_in_folder_with_its_nfo(tmp_path: Path):

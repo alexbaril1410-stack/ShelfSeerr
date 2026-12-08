@@ -77,10 +77,7 @@ def test_simultaneous_identical_misses_are_coalesced():
     with ThreadPoolExecutor(max_workers=8) as executor:
         first = executor.submit(cache.get_or_compute, "same-key", factory, 30)
         assert started.wait(timeout=2)
-        others = [
-            executor.submit(cache.get_or_compute, "same-key", factory, 30)
-            for _ in range(7)
-        ]
+        others = [executor.submit(cache.get_or_compute, "same-key", factory, 30) for _ in range(7)]
         # Give the other workers a chance to register as waiters before release.
         deadline = time.monotonic() + 2
         while cache.stats()["coalesced_waits"] < 7 and time.monotonic() < deadline:

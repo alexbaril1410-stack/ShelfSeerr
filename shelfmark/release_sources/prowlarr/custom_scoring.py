@@ -83,7 +83,7 @@ def release_author_matches_book(release: Release, book: Any) -> bool:
     for candidate in candidates:
         tokens = candidate.split()
         if any(
-            tokens[index:index + len(author)] == author
+            tokens[index : index + len(author)] == author
             for index in range(len(tokens) - len(author) + 1)
         ):
             return True
@@ -114,7 +114,9 @@ def _contains_title(offered: list[str], wanted: list[str]) -> bool:
     if not wanted or len(wanted) > len(offered):
         return False
     width = len(wanted)
-    return any(offered[index:index + width] == wanted for index in range(len(offered) - width + 1))
+    return any(
+        offered[index : index + width] == wanted for index in range(len(offered) - width + 1)
+    )
 
 
 def release_title_matches_book(release: Release, book: Any) -> bool:
@@ -173,7 +175,11 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
         if series_tokens and _contains_title(offered, series_tokens):
             actual_volume = _volume_from_title(str(release.title or ""), str(series_name))
             expected_volume = _num(requested_volume)
-            if actual_volume is not None and expected_volume is not None and actual_volume == expected_volume:
+            if (
+                actual_volume is not None
+                and expected_volume is not None
+                and actual_volume == expected_volume
+            ):
                 return True
 
     return False
@@ -203,14 +209,23 @@ def _is_multi_volume_bundle(release: Release, book: Any) -> str | None:
     match = volume_range.search(title)
     return match.group(0) if match else None
 
+
 def _release_language_signal(release: Release) -> str | None:
     """Infer an explicit language marker from the release title when metadata is absent."""
     title = str(release.title or "")
     # Check explicit French tags first; VO/ENG/EN markers are not inferred from
     # arbitrary words, only standalone tokens or bracketed release labels.
-    if re.search(r"(?:^|[\s._\[\](){}-])(?:VF|VFF|VFQ|FR|FRENCH|FRA)(?:$|[\s._\[\](){}-])", title, re.IGNORECASE):
+    if re.search(
+        r"(?:^|[\s._\[\](){}-])(?:VF|VFF|VFQ|FR|FRENCH|FRA)(?:$|[\s._\[\](){}-])",
+        title,
+        re.IGNORECASE,
+    ):
         return "fr"
-    if re.search(r"(?:^|[\s._\[\](){}-])(?:VO|VOSTFR|VOST|ENG|ENGLISH)(?:$|[\s._\[\](){}-])", title, re.IGNORECASE):
+    if re.search(
+        r"(?:^|[\s._\[\](){}-])(?:VO|VOSTFR|VOST|ENG|ENGLISH)(?:$|[\s._\[\](){}-])",
+        title,
+        re.IGNORECASE,
+    ):
         return "vo"
     return None
 
@@ -249,7 +264,11 @@ def _actual(release: Release, field: str, book: Any) -> object | None:
         return _first(release.language, extra.get("language"), _release_language_signal(release))
     if field == "format":
         formats = extra.get("formats") or []
-        match = re.search(r"\b(epub|mobi|azw3?|pdf|cbz|cbr|fb2|djvu|m4b|mp3|m4a)\b", release.title or "", re.IGNORECASE)
+        match = re.search(
+            r"\b(epub|mobi|azw3?|pdf|cbz|cbr|fb2|djvu|m4b|mp3|m4a)\b",
+            release.title or "",
+            re.IGNORECASE,
+        )
         return _first(release.format, *formats, match.group(1) if match else None)
     if field == "indexer":
         return release.indexer
@@ -258,7 +277,9 @@ def _actual(release: Release, field: str, book: Any) -> object | None:
     if field == "sample_rate":
         return _first(extra.get("sample_rate"), attrs.get("samplerate"), attrs.get("sample_rate"))
     if field == "codec":
-        match = re.search(r"\b(flac|mp3|aac|m4b|opus|ogg|wav)\b", release.title or "", re.IGNORECASE)
+        match = re.search(
+            r"\b(flac|mp3|aac|m4b|opus|ogg|wav)\b", release.title or "", re.IGNORECASE
+        )
         return _first(extra.get("codec"), attrs.get("codec"), match.group(1) if match else None)
     if field == "channels":
         return _first(extra.get("channels"), attrs.get("channels"))
@@ -310,7 +331,11 @@ def _matches(actual: object, expected: str, operator: str) -> bool:
         }[operator]
     if operator in {"equals", "not_equals"}:
         left, right = _num(actual), _num(expected)
-        equal = left == right if left is not None and right is not None else actual_text == expected_text
+        equal = (
+            left == right
+            if left is not None and right is not None
+            else actual_text == expected_text
+        )
         return equal if operator == "equals" else not equal
     if operator == "contains":
         return bool(expected_text) and expected_text in actual_text
@@ -335,8 +360,19 @@ def score_release(release: Release, book: Any, content_type: str) -> int:
         return 0
 
     allowed = {
-        "title", "series", "volume", "author", "language", "format", "indexer",
-        "bitrate", "sample_rate", "codec", "channels", "duration", "multi_volume_bundle",
+        "title",
+        "series",
+        "volume",
+        "author",
+        "language",
+        "format",
+        "indexer",
+        "bitrate",
+        "sample_rate",
+        "codec",
+        "channels",
+        "duration",
+        "multi_volume_bundle",
     }
     total = 0
     breakdown: list[dict[str, Any]] = []
@@ -355,12 +391,14 @@ def score_release(release: Release, book: Any, content_type: str) -> int:
         normalized_language = str(language_signal or "").strip().casefold()
         if normalized_language in {"vo", "eng", "en", "english", "anglais"}:
             total -= 300
-            breakdown.append({
-                "name": "Version originale (non française)",
-                "field": "language",
-                "score": -300,
-                "matched_value": str(language_signal),
-            })
+            breakdown.append(
+                {
+                    "name": "Version originale (non française)",
+                    "field": "language",
+                    "score": -300,
+                    "matched_value": str(language_signal),
+                }
+            )
     raw_rules = config.get(rules_key, [])
     rules = raw_rules if isinstance(raw_rules, list) else []
     for rule in rules:
@@ -381,12 +419,14 @@ def score_release(release: Release, book: Any, content_type: str) -> int:
             continue
         points = int(points_value)
         total += points
-        breakdown.append({
-            "name": str(rule.get("name") or field),
-            "field": field,
-            "score": points,
-            "matched_value": str(actual) if actual is not None else None,
-        })
+        breakdown.append(
+            {
+                "name": str(rule.get("name") or field),
+                "field": field,
+                "score": points,
+                "matched_value": str(actual) if actual is not None else None,
+            }
+        )
 
     release.extra["custom_score"] = total
     release.extra["custom_score_breakdown"] = breakdown

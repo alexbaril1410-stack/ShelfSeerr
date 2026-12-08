@@ -362,6 +362,9 @@ const SettingsModalSession = ({
   ) : null;
   const selectedAuthMethod = values.security?.AUTH_METHOD;
   const usersAuthMode = typeof selectedAuthMethod === 'string' ? selectedAuthMethod : authMode;
+  let modalAnimationClass = 'settings-modal-enter';
+  if (embedded) modalAnimationClass = '';
+  if (isClosing) modalAnimationClass = 'settings-modal-exit';
   const currentTabContent = currentTab ? (
     selectedTab === 'security' && securityAccessError ? (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8">
@@ -524,7 +527,7 @@ const SettingsModalSession = ({
       />}
 
       <div
-        className={`settings-modal-panel ${embedded ? 'relative flex min-h-[70vh] w-full max-w-none flex-col overflow-hidden border-0' : 'relative flex h-[85vh] max-h-[750px] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-(--border-muted) shadow-2xl'} ${isClosing ? 'settings-modal-exit' : embedded ? '' : 'settings-modal-enter'}`}
+        className={`settings-modal-panel ${embedded ? 'relative flex min-h-[70vh] w-full max-w-none flex-col overflow-hidden border-0' : 'relative flex h-[85vh] max-h-[750px] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-(--border-muted) shadow-2xl'} ${modalAnimationClass}`}
         style={{ background: 'var(--bg)' }}
         {...(!embedded ? { role: 'dialog', 'aria-modal': true, 'aria-label': t('Settings') } : {})}
       >

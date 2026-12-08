@@ -51,11 +51,14 @@ def _configuration(*, enabled=True, minimum=0, target=0, gap=0, assignments=None
                 name="Équilibré",
                 content_type="ebook",
                 enabled=enabled,
-                format_scores=tuple(assignments or (
-                    ProfileFormatScore(format_id="french", score=50),
-                    ProfileFormatScore(format_id="epub", score=20),
-                    ProfileFormatScore(format_id="bundle", score=-100),
-                )),
+                format_scores=tuple(
+                    assignments
+                    or (
+                        ProfileFormatScore(format_id="french", score=50),
+                        ProfileFormatScore(format_id="epub", score=20),
+                        ProfileFormatScore(format_id="bundle", score=-100),
+                    )
+                ),
                 minimum_score=minimum,
                 target_score=target,
                 minimum_improvement=gap,
@@ -76,7 +79,9 @@ def test_matching_formats_add_profile_specific_scores():
     assert result.decision == ScoreDecision.ACCEPTABLE
     assert [item.contribution for item in result.breakdown] == [50, 20, 0]
     assert [item.state for item in result.breakdown] == [
-        MatchState.MATCH, MatchState.MATCH, MatchState.NO_MATCH,
+        MatchState.MATCH,
+        MatchState.MATCH,
+        MatchState.NO_MATCH,
     ]
 
 
@@ -128,11 +133,13 @@ def test_release_below_minimum_is_rejected_when_even_upper_bound_is_too_low():
 
 
 def test_disabled_assignment_and_format_do_not_contribute():
-    configuration = _configuration(assignments=(
-        ProfileFormatScore(format_id="french", score=50, enabled=False),
-        ProfileFormatScore(format_id="epub", score=20),
-        ProfileFormatScore(format_id="bundle", score=-100),
-    ))
+    configuration = _configuration(
+        assignments=(
+            ProfileFormatScore(format_id="french", score=50, enabled=False),
+            ProfileFormatScore(format_id="epub", score=20),
+            ProfileFormatScore(format_id="bundle", score=-100),
+        )
+    )
     formats = tuple(
         CustomFormat(
             id=item.id,

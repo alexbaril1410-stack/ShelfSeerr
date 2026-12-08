@@ -32,68 +32,90 @@ def default_scoring_configuration() -> ScoringConfiguration:
             name="Langue française",
             description="La version proposée est explicitement identifiée comme française.",
             content_types=("ebook", "audiobook"),
-            conditions=ConditionGroup(conditions=(
-                Condition(field="language", operator="equals", value="fr"),
-            )),
+            conditions=ConditionGroup(
+                conditions=(Condition(field="language", operator="equals", value="fr"),)
+            ),
         ),
         CustomFormat(
             id="ebook-epub",
             name="Format EPUB",
             description="Le fichier proposé est au format EPUB.",
             content_types=("ebook",),
-            conditions=ConditionGroup(conditions=(
-                Condition(field="format", operator="equals", value="epub"),
-            )),
+            conditions=ConditionGroup(
+                conditions=(Condition(field="format", operator="equals", value="epub"),)
+            ),
         ),
         CustomFormat(
             id="ebook-matching-author",
             name="Auteur correspondant",
             description="L'auteur du résultat correspond à celui du livre recherché.",
             content_types=("ebook", "audiobook"),
-            conditions=ConditionGroup(conditions=(
-                Condition(field="author", operator="contains", value="{{book_author}}"),
-            )),
+            conditions=ConditionGroup(
+                conditions=(
+                    Condition(field="author", operator="contains", value="{{book_author}}"),
+                )
+            ),
         ),
         CustomFormat(
             id="requested-volume",
             name="Tome demandé",
             description="Le résultat correspond au tome recherché.",
             content_types=("ebook", "audiobook"),
-            conditions=ConditionGroup(conditions=(
-                Condition(field="volume", operator="equals", value="{{requested_volume}}", required=True),
-            )),
+            conditions=ConditionGroup(
+                conditions=(
+                    Condition(
+                        field="volume",
+                        operator="equals",
+                        value="{{requested_volume}}",
+                        required=True,
+                    ),
+                )
+            ),
         ),
         CustomFormat(
             id="multi-volume-bundle",
             name="Compilation de plusieurs tomes",
             description="Le résultat regroupe plusieurs tomes dans un seul fichier ou lot.",
             content_types=("ebook", "audiobook"),
-            conditions=ConditionGroup(conditions=(
-                Condition(field="multi_volume_bundle", operator="equals", value=True),
-            )),
+            conditions=ConditionGroup(
+                conditions=(Condition(field="multi_volume_bundle", operator="equals", value=True),)
+            ),
         ),
         CustomFormat(
             id="audio-flac",
             name="Codec FLAC",
             description="Le livre audio est encodé en FLAC.",
             content_types=("audiobook",),
-            conditions=ConditionGroup(conditions=(
-                Condition(field="codec", operator="equals", value="flac"),
-            )),
+            conditions=ConditionGroup(
+                conditions=(Condition(field="codec", operator="equals", value="flac"),)
+            ),
         ),
         CustomFormat(
             id="audio-high-bitrate",
             name="Débit audio élevé",
             description="Le débit audio est d'au moins 192 kbps.",
             content_types=("audiobook",),
-            conditions=ConditionGroup(conditions=(
-                Condition(field="bitrate", operator="greater_or_equal", value=192),
-            )),
+            conditions=ConditionGroup(
+                conditions=(Condition(field="bitrate", operator="greater_or_equal", value=192),)
+            ),
         ),
     )
 
-    ebook_formats = ("language-french", "ebook-epub", "ebook-matching-author", "requested-volume", "multi-volume-bundle")
-    audio_formats = ("language-french", "ebook-matching-author", "requested-volume", "multi-volume-bundle", "audio-flac", "audio-high-bitrate")
+    ebook_formats = (
+        "language-french",
+        "ebook-epub",
+        "ebook-matching-author",
+        "requested-volume",
+        "multi-volume-bundle",
+    )
+    audio_formats = (
+        "language-french",
+        "ebook-matching-author",
+        "requested-volume",
+        "multi-volume-bundle",
+        "audio-flac",
+        "audio-high-bitrate",
+    )
     profiles = []
     content_profiles: tuple[tuple[ContentType, tuple[str, ...]], ...] = (
         ("ebook", ebook_formats),
@@ -107,25 +129,36 @@ def default_scoring_configuration() -> ScoringConfiguration:
             ("souple", "Souple", (20, 10, 40, 60, -250, 10, 10)),
             ("personnalise", "Personnalisé", (0, 0, 0, 0, 0, 0, 0)),
         ):
-            score_by_id = dict(zip(
-                ("language-french", "ebook-epub", "ebook-matching-author", "requested-volume",
-                 "multi-volume-bundle", "audio-flac", "audio-high-bitrate"),
-                weights,
-                strict=True,
-            ))
-            profiles.append(ScoringProfile(
-                id=f"{content_type}-{profile_id}",
-                name=f"{profile_name} – {label}",
-                content_type=content_type,
-                enabled=False,
-                format_scores=tuple(
-                    ProfileFormatScore(format_id=format_id, score=score_by_id[format_id])
-                    for format_id in format_ids
-                ),
-                minimum_score=0,
-                target_score=0,
-                minimum_improvement=0,
-            ))
+            score_by_id = dict(
+                zip(
+                    (
+                        "language-french",
+                        "ebook-epub",
+                        "ebook-matching-author",
+                        "requested-volume",
+                        "multi-volume-bundle",
+                        "audio-flac",
+                        "audio-high-bitrate",
+                    ),
+                    weights,
+                    strict=True,
+                )
+            )
+            profiles.append(
+                ScoringProfile(
+                    id=f"{content_type}-{profile_id}",
+                    name=f"{profile_name} – {label}",
+                    content_type=content_type,
+                    enabled=False,
+                    format_scores=tuple(
+                        ProfileFormatScore(format_id=format_id, score=score_by_id[format_id])
+                        for format_id in format_ids
+                    ),
+                    minimum_score=0,
+                    target_score=0,
+                    minimum_improvement=0,
+                )
+            )
 
     return ScoringConfiguration(custom_formats=formats, profiles=tuple(profiles))
 

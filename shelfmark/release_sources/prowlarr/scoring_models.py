@@ -16,14 +16,38 @@ SCHEMA_VERSION = 1
 ContentType = Literal["ebook", "audiobook"]
 GroupOperator = Literal["all", "any"]
 
-SUPPORTED_FIELDS = frozenset({
-    "title", "series", "volume", "multi_volume_bundle", "author", "language",
-    "format", "indexer", "bitrate", "sample_rate", "codec", "channels", "duration",
-})
-SUPPORTED_OPERATORS = frozenset({
-    "equals", "not_equals", "contains", "not_contains", "greater_than",
-    "greater_or_equal", "less_than", "less_or_equal", "exists", "missing", "regex",
-})
+SUPPORTED_FIELDS = frozenset(
+    {
+        "title",
+        "series",
+        "volume",
+        "multi_volume_bundle",
+        "author",
+        "language",
+        "format",
+        "indexer",
+        "bitrate",
+        "sample_rate",
+        "codec",
+        "channels",
+        "duration",
+    }
+)
+SUPPORTED_OPERATORS = frozenset(
+    {
+        "equals",
+        "not_equals",
+        "contains",
+        "not_contains",
+        "greater_than",
+        "greater_or_equal",
+        "less_than",
+        "less_or_equal",
+        "exists",
+        "missing",
+        "regex",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -103,10 +127,14 @@ def _validate_condition(node: Condition | ConditionGroup, path: str) -> None:
         return
 
     _require(node.field in SUPPORTED_FIELDS, f"{path}: unsupported field '{node.field}'")
-    _require(node.operator in SUPPORTED_OPERATORS, f"{path}: unsupported operator '{node.operator}'")
+    _require(
+        node.operator in SUPPORTED_OPERATORS, f"{path}: unsupported operator '{node.operator}'"
+    )
     if node.operator not in ("exists", "missing"):
-        _require(node.value is not None and str(node.value).strip() != "",
-                 f"{path}: this operator requires a value")
+        _require(
+            node.value is not None and str(node.value).strip() != "",
+            f"{path}: this operator requires a value",
+        )
     if node.operator == "regex":
         try:
             re.compile(str(node.value))
@@ -116,8 +144,10 @@ def _validate_condition(node: Condition | ConditionGroup, path: str) -> None:
 
 def validate_configuration(configuration: ScoringConfiguration) -> None:
     """Validate IDs, references, content types, conditions and thresholds."""
-    _require(configuration.schema_version == SCHEMA_VERSION,
-             f"unsupported scoring schema version: {configuration.schema_version}")
+    _require(
+        configuration.schema_version == SCHEMA_VERSION,
+        f"unsupported scoring schema version: {configuration.schema_version}",
+    )
 
     format_ids = [item.id for item in configuration.custom_formats]
     profile_ids = [item.id for item in configuration.profiles]
@@ -130,26 +160,40 @@ def validate_configuration(configuration: ScoringConfiguration) -> None:
     for item in configuration.custom_formats:
         _require(bool(item.name.strip()), f"custom format '{item.id}' needs a name")
         _require(bool(item.content_types), f"custom format '{item.id}' needs a content type")
-        _require(set(item.content_types) <= {"ebook", "audiobook"},
-                 f"custom format '{item.id}' has an invalid content type")
+        _require(
+            set(item.content_types) <= {"ebook", "audiobook"},
+            f"custom format '{item.id}' has an invalid content type",
+        )
         _validate_condition(item.conditions, f"custom_formats.{item.id}.conditions")
 
     for profile in configuration.profiles:
         _require(bool(profile.name.strip()), f"profile '{profile.id}' needs a name")
-        _require(profile.content_type in ("ebook", "audiobook"),
-                 f"profile '{profile.id}' has an invalid content type")
-        _require(profile.minimum_score <= profile.target_score or profile.target_score == 0,
-                 f"profile '{profile.id}': target_score must be 0 or at least minimum_score")
-        _require(profile.minimum_improvement >= 0,
-                 f"profile '{profile.id}': minimum_improvement cannot be negative")
+        _require(
+            profile.content_type in ("ebook", "audiobook"),
+            f"profile '{profile.id}' has an invalid content type",
+        )
+        _require(
+            profile.minimum_score <= profile.target_score or profile.target_score == 0,
+            f"profile '{profile.id}': target_score must be 0 or at least minimum_score",
+        )
+        _require(
+            profile.minimum_improvement >= 0,
+            f"profile '{profile.id}': minimum_improvement cannot be negative",
+        )
         assigned_ids = [item.format_id for item in profile.format_scores]
-        _require(len(assigned_ids) == len(set(assigned_ids)),
-                 f"profile '{profile.id}' assigns a custom format more than once")
+        _require(
+            len(assigned_ids) == len(set(assigned_ids)),
+            f"profile '{profile.id}' assigns a custom format more than once",
+        )
         for assignment in profile.format_scores:
-            _require(assignment.format_id in formats,
-                     f"profile '{profile.id}' references unknown custom format '{assignment.format_id}'")
-            _require(profile.content_type in formats[assignment.format_id].content_types,
-                     f"profile '{profile.id}' uses a custom format unavailable for {profile.content_type}")
+            _require(
+                assignment.format_id in formats,
+                f"profile '{profile.id}' references unknown custom format '{assignment.format_id}'",
+            )
+            _require(
+                profile.content_type in formats[assignment.format_id].content_types,
+                f"profile '{profile.id}' uses a custom format unavailable for {profile.content_type}",
+            )
 
 
 def configuration_to_dict(configuration: ScoringConfiguration) -> dict[str, Any]:

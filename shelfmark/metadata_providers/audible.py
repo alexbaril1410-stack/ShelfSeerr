@@ -634,7 +634,6 @@ class AudibleProvider(MetadataProvider):
         # Audible's catalogue wildcard returns the full searchable catalogue.
         return self._search_once(query, options)
 
-
     def get_search_field_options(self, field_key: str, query: str | None = None) -> list[dict[str, str]]:
         """Return cached Audible series suggestions."""
         normalized_query = (query or "").strip()
@@ -734,7 +733,7 @@ class AudibleProvider(MetadataProvider):
             seen_asins.add(asin.upper())
             try:
                 position: float | str = float(str(relation.get("sequence")).replace(",", "."))
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 # Unknown sequence values must not collapse unrelated editions.
                 position = f"unknown:{asin.upper()}"
             if position not in editions_by_position:

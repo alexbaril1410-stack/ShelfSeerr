@@ -100,5 +100,7 @@ export const translateSettingsField = (
     case 'TagListField':
     case 'ActionButton':
       return base;
+    default:
+      throw new Error(`Unsupported settings field type: ${field.type}`);
   }
 };

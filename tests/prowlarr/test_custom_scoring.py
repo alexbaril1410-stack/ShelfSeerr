@@ -10,19 +10,32 @@ from shelfmark.release_sources.prowlarr.custom_scoring import (
 
 
 def test_release_language_signal_detects_french_markers():
-    for title in ("Dungeon.Crawler.Carl.FR", "Dungeon Crawler Carl [VFF]", "Dungeon Crawler Carl - VFQ"):
-        assert _release_language_signal(Release(source="prowlarr", source_id="1", title=title)) == "fr"
+    for title in (
+        "Dungeon.Crawler.Carl.FR",
+        "Dungeon Crawler Carl [VFF]",
+        "Dungeon Crawler Carl - VFQ",
+    ):
+        assert (
+            _release_language_signal(Release(source="prowlarr", source_id="1", title=title)) == "fr"
+        )
 
 
 def test_release_language_signal_detects_original_language_markers():
-    for title in ("Dungeon Crawler Carl [VO]", "Dungeon Crawler Carl VOSTFR", "Dungeon Crawler Carl ENG"):
-        assert _release_language_signal(Release(source="prowlarr", source_id="1", title=title)) == "vo"
+    for title in (
+        "Dungeon Crawler Carl [VO]",
+        "Dungeon Crawler Carl VOSTFR",
+        "Dungeon Crawler Carl ENG",
+    ):
+        assert (
+            _release_language_signal(Release(source="prowlarr", source_id="1", title=title)) == "vo"
+        )
 
 
 def test_release_language_signal_ignores_words_containing_language_names():
     for title in ("The French Connection", "English Patient"):
-        assert _release_language_signal(Release(source="prowlarr", source_id="1", title=title)) is None
-
+        assert (
+            _release_language_signal(Release(source="prowlarr", source_id="1", title=title)) is None
+        )
 
 
 def _book(title, author=""):
@@ -54,9 +67,7 @@ def test_release_title_matching_avoids_dune_inside_french_contraction():
 def test_release_title_matching_rejects_unrelated_results_for_long_title():
     book = _book("Projet Dernière Chance", "Andy Weir")
 
-    assert release_title_matches_book(
-        _release("Projet.Derniere.Chance.Andy.Weir.FR.epub"), book
-    )
+    assert release_title_matches_book(_release("Projet.Derniere.Chance.Andy.Weir.FR.epub"), book)
     assert not release_title_matches_book(_release("Stephen Markley - Le déluge [FR] epub"), book)
     assert not release_title_matches_book(
         _release("Accepte-Moi Sans Condition C E Ross 2025 FRENCH Epub-Notag"), book
@@ -71,27 +82,23 @@ def test_numeric_title_does_not_match_parenthesized_publication_year():
         _release("Robert Van Gulik - Meurtre sur un bateau de fleurs - (1984) FR epub"), book
     )
 
+
 def test_numeric_one_word_title_requires_matching_author():
     book = _book("1984", "George Orwell")
 
-    assert release_title_matches_book(
-        _release("1984.George.Orwell.2013.FR.[EPUB]"), book
-    )
+    assert release_title_matches_book(_release("1984.George.Orwell.2013.FR.[EPUB]"), book)
     assert not release_title_matches_book(
         _release("1984 (Derrien) - One Shot - Bds - Fr - EPUB"), book
     )
-    assert not release_title_matches_book(
-        _release("1984 - Fido Nesti - BD - FR - PDF"), book
-    )
+    assert not release_title_matches_book(_release("1984 - Fido Nesti - BD - FR - PDF"), book)
 
 
 def test_dune_one_word_title_requires_matching_author():
     book = _book("Dune", "Frank Herbert")
 
     assert release_title_matches_book(
-        _release("Dune.Tome.1.Frank.Herbert.FR.[EPUB]"), book
-    )
-    assert release_title_matches_book(
+    assert release_title_matches_book(_release("Dune.Tome.1.Frank.Herbert.FR.[EPUB]"), book)
+
         _release("Dune, le Roman graphique (T01 à T03) - 2021-2024 [PDF & CBZ] Fr"), book
     )
     assert not release_author_matches_book(
@@ -113,18 +120,12 @@ def test_release_title_matching_uses_enriched_book_title_when_available():
     )
 
 
-
 def test_author_match_works_for_long_titles_and_falls_back_when_missing():
     book = _book("Projet Dernière Chance", "Andy Weir")
 
-    assert release_author_matches_book(
-        _release("Projet Dernière Chance - Andy Weir - EPUB"), book
-    )
-    assert not release_author_matches_book(
-        _release("Projet Dernière Chance.epub"), book
-    )
+    assert release_author_matches_book(_release("Projet Dernière Chance - Andy Weir - EPUB"), book)
+    assert not release_author_matches_book(_release("Projet Dernière Chance.epub"), book)
     assert release_title_matches_book(_release("Projet Dernière Chance.epub"), book)
-
 
 
 def test_release_title_matching_tolerates_missing_apostrophe_in_french_elision():
@@ -157,15 +158,28 @@ def test_release_title_matching_does_not_accept_wrong_series_volume():
     )
 
 
-
 def test_multi_volume_bundle_remains_visible_but_receives_large_penalty(monkeypatch):
     import shelfmark.release_sources.prowlarr.custom_scoring as scoring
 
     values = {
         "CUSTOM_SCORES_EBOOKS_ENABLED": True,
         "CUSTOM_SCORES_EBOOK_RULES": [
-            {"enabled": True, "name": "Tome demandé", "field": "volume", "operator": "equals", "value": "{{requested_volume}}", "score": 300},
-            {"enabled": True, "name": "Compilation de plusieurs tomes", "field": "multi_volume_bundle", "operator": "equals", "value": "true", "score": -500},
+            {
+                "enabled": True,
+                "name": "Tome demandé",
+                "field": "volume",
+                "operator": "equals",
+                "value": "{{requested_volume}}",
+                "score": 300,
+            },
+            {
+                "enabled": True,
+                "name": "Compilation de plusieurs tomes",
+                "field": "multi_volume_bundle",
+                "operator": "equals",
+                "value": "true",
+                "score": -500,
+            },
         ],
     }
     monkeypatch.setattr(scoring.config, "get", lambda key, default=None: values.get(key, default))
@@ -197,7 +211,6 @@ def test_multi_volume_bundle_remains_visible_but_receives_large_penalty(monkeypa
     # still must not receive the +300 points for an individual requested tome.
     values["CUSTOM_SCORES_EBOOK_RULES"][1]["enabled"] = False
     assert score_release(_release("Dungeon.Crawler.Carl.T01.a.T04.FR.EPUB"), book, "ebook") == 0
-
 
 
 def test_disabled_scoring_disables_its_minimum_threshold(monkeypatch):

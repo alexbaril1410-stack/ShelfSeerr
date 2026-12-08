@@ -21,14 +21,8 @@ def test_default_profiles_can_assign_different_scores_to_same_format():
     configuration = store.default_scoring_configuration()
     profiles = {item.id: item for item in configuration.profiles}
 
-    balanced = {
-        item.format_id: item.score
-        for item in profiles["ebook-equilibre"].format_scores
-    }
-    strict = {
-        item.format_id: item.score
-        for item in profiles["ebook-exigeant"].format_scores
-    }
+    balanced = {item.format_id: item.score for item in profiles["ebook-equilibre"].format_scores}
+    strict = {item.format_id: item.score for item in profiles["ebook-exigeant"].format_scores}
 
     assert balanced["language-french"] != strict["language-french"]
     assert balanced["multi-volume-bundle"] < 0
@@ -79,14 +73,16 @@ def test_save_dict_rejects_invalid_configuration_before_persisting(monkeypatch):
     invalid = {
         "schema_version": 1,
         "custom_formats": [],
-        "profiles": [{
-            "id": "ebook",
-            "name": "Ebooks",
-            "content_type": "ebook",
-            "format_scores": [
-                {"format_id": "missing-format", "score": 10},
-            ],
-        }],
+        "profiles": [
+            {
+                "id": "ebook",
+                "name": "Ebooks",
+                "content_type": "ebook",
+                "format_scores": [
+                    {"format_id": "missing-format", "score": 10},
+                ],
+            }
+        ],
     }
 
     with pytest.raises(ValueError, match="unknown custom format"):
@@ -110,7 +106,9 @@ def test_legacy_scoring_values_are_not_modified_by_new_store(monkeypatch):
     monkeypatch.setattr(store, "save_config_file", _save)
 
     assert store.save_scoring_configuration(store.default_scoring_configuration())
-    assert written == {store.CONFIG_KEY: store.configuration_to_dict(store.default_scoring_configuration())}
+    assert written == {
+        store.CONFIG_KEY: store.configuration_to_dict(store.default_scoring_configuration())
+    }
     assert existing == {
         "CUSTOM_SCORES_EBOOKS_ENABLED": True,
         "CUSTOM_SCORES_EBOOK_MINIMUM": 30,

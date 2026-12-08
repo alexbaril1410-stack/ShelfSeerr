@@ -35,7 +35,6 @@ def test_without_the_flag_a_request_linked_failure_goes_back_to_its_request():
     assert message == "Request-linked downloads must be retried from requests"
 
 
-
 def test_metadata_provider_identity_survives_retry_serialization():
     from shelfmark.core.models import DownloadTask
 

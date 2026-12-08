@@ -366,7 +366,11 @@ def _prepare_request_create_arguments(
     if not session.get("is_admin", False):
         provider = normalize_optional_text(book_data.get("provider"))
         provider_id = _normalize_optional_source_id(book_data.get("provider_id"))
-        if provider and provider_id and user_db.get_blocked_book(provider.lower(), provider_id, content_type):
+        if (
+            provider
+            and provider_id
+            and user_db.get_blocked_book(provider.lower(), provider_id, content_type)
+        ):
             raise RequestServiceError(
                 "This book is blocked by an administrator",
                 status_code=403,
@@ -991,7 +995,12 @@ def register_request_routes(
         if not user_db.delete_request(request_id):
             return _error_response("Request not found", 404, code="request_not_found")
         logger.info("Request #%s permanently deleted by admin", request_id)
-        emit_ws_event(ws_manager, event_name="request_deleted", payload={"request_id": request_id}, room="admins")
+        emit_ws_event(
+            ws_manager,
+            event_name="request_deleted",
+            payload={"request_id": request_id},
+            room="admins",
+        )
         return jsonify({"deleted": True, "request_id": request_id})
 
     @app.route("/api/admin/requests", methods=["GET"])

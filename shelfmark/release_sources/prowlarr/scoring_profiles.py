@@ -4,6 +4,7 @@ This module is intentionally separate from the active release-ranking pipeline.
 Unknown format matches are represented as score intervals, not silently treated
 as either matches or failures.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -136,26 +137,30 @@ def score_release(
         configured_score = assignment.score
 
         if not assignment.enabled:
-            breakdown.append(FormatScoreBreakdown(
-                format_id=custom_format.id,
-                format_name=custom_format.name,
-                state=None,
-                configured_score=configured_score,
-                contribution=0,
-                evaluation=None,
-                skipped_reason="assignment_disabled",
-            ))
+            breakdown.append(
+                FormatScoreBreakdown(
+                    format_id=custom_format.id,
+                    format_name=custom_format.name,
+                    state=None,
+                    configured_score=configured_score,
+                    contribution=0,
+                    evaluation=None,
+                    skipped_reason="assignment_disabled",
+                )
+            )
             continue
         if not custom_format.enabled:
-            breakdown.append(FormatScoreBreakdown(
-                format_id=custom_format.id,
-                format_name=custom_format.name,
-                state=None,
-                configured_score=configured_score,
-                contribution=0,
-                evaluation=None,
-                skipped_reason="format_disabled",
-            ))
+            breakdown.append(
+                FormatScoreBreakdown(
+                    format_id=custom_format.id,
+                    format_name=custom_format.name,
+                    state=None,
+                    configured_score=configured_score,
+                    contribution=0,
+                    evaluation=None,
+                    skipped_reason="format_disabled",
+                )
+            )
             continue
 
         evaluation = evaluate_conditions(custom_format.conditions, metadata, context)
@@ -168,14 +173,16 @@ def score_release(
         elif evaluation.state == MatchState.UNKNOWN:
             lower += min(configured_score, 0)
             upper += max(configured_score, 0)
-        breakdown.append(FormatScoreBreakdown(
-            format_id=custom_format.id,
-            format_name=custom_format.name,
-            state=evaluation.state,
-            configured_score=configured_score,
-            contribution=contribution,
-            evaluation=evaluation,
-        ))
+        breakdown.append(
+            FormatScoreBreakdown(
+                format_id=custom_format.id,
+                format_name=custom_format.name,
+                state=evaluation.state,
+                configured_score=configured_score,
+                contribution=contribution,
+                evaluation=evaluation,
+            )
+        )
 
     decision, min_delta, max_delta = _decision(
         lower=lower,

@@ -61,9 +61,10 @@ def test_missing_key_is_unknown_but_explicit_none_is_known_missing():
 
     assert evaluate_conditions(condition, {}).state == MatchState.UNKNOWN
     assert evaluate_conditions(condition, {"author": None}).state == MatchState.NO_MATCH
-    assert evaluate_conditions(
-        Condition(field="author", operator="missing"), {"author": None}
-    ).state == MatchState.MATCH
+    assert (
+        evaluate_conditions(Condition(field="author", operator="missing"), {"author": None}).state
+        == MatchState.MATCH
+    )
 
 
 @pytest.mark.parametrize(
@@ -71,9 +72,7 @@ def test_missing_key_is_unknown_but_explicit_none_is_known_missing():
     [(False, MatchState.UNKNOWN), (True, MatchState.UNKNOWN)],
 )
 def test_negation_preserves_unknown(negate, expected):
-    condition = Condition(
-        field="codec", operator="equals", value="flac", negate=negate
-    )
+    condition = Condition(field="codec", operator="equals", value="flac", negate=negate)
 
     assert evaluate_conditions(condition, {}).state == expected
 
@@ -127,11 +126,14 @@ def test_missing_context_placeholder_is_unknown_and_resolves_when_available():
     condition = Condition(field="author", operator="contains", value="{{book_author}}")
 
     assert evaluate_conditions(condition, {"author": "Ursula Le Guin"}).state == MatchState.UNKNOWN
-    assert evaluate_conditions(
-        condition,
-        {"author": "Ursula Le Guin"},
-        {"book_author": "Ursula"},
-    ).state == MatchState.MATCH
+    assert (
+        evaluate_conditions(
+            condition,
+            {"author": "Ursula Le Guin"},
+            {"book_author": "Ursula"},
+        ).state
+        == MatchState.MATCH
+    )
 
 
 @pytest.mark.parametrize(
@@ -151,18 +153,27 @@ def test_numeric_operators(operator, actual, expected, state):
 
 
 def test_string_operators_are_case_insensitive_and_regex_works():
-    assert evaluate_conditions(
-        Condition(field="codec", operator="equals", value="FLAC"),
-        {"codec": "flac"},
-    ).state == MatchState.MATCH
-    assert evaluate_conditions(
-        Condition(field="title", operator="regex", value=r"tome\s+0?2"),
-        {"title": "Saga - Tome 02"},
-    ).state == MatchState.MATCH
-    assert evaluate_conditions(
-        Condition(field="title", operator="contains", value="dune"),
-        {"title": "DUNE - tome 1"},
-    ).state == MatchState.MATCH
+    assert (
+        evaluate_conditions(
+            Condition(field="codec", operator="equals", value="FLAC"),
+            {"codec": "flac"},
+        ).state
+        == MatchState.MATCH
+    )
+    assert (
+        evaluate_conditions(
+            Condition(field="title", operator="regex", value=r"tome\s+0?2"),
+            {"title": "Saga - Tome 02"},
+        ).state
+        == MatchState.MATCH
+    )
+    assert (
+        evaluate_conditions(
+            Condition(field="title", operator="contains", value="dune"),
+            {"title": "DUNE - tome 1"},
+        ).state
+        == MatchState.MATCH
+    )
 
 
 def test_negation_inverts_known_results():
@@ -189,7 +200,6 @@ def test_condition_tree_keeps_a_detailed_breakdown():
     assert result.tree.children[0].state == MatchState.MATCH
     assert result.tree.children[1].field == "codec"
     assert result.tree.children[1].state == MatchState.UNKNOWN
-
 
 
 def test_release_adapter_maps_only_available_source_metadata():

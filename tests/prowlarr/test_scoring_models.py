@@ -156,9 +156,7 @@ def test_invalid_regular_expression_is_rejected():
 
 def test_empty_condition_group_is_rejected():
     configuration = ScoringConfiguration(
-        custom_formats=(
-            CustomFormat(id="empty", name="Vide", conditions=ConditionGroup()),
-        ),
+        custom_formats=(CustomFormat(id="empty", name="Vide", conditions=ConditionGroup()),),
     )
 
     with pytest.raises(ValueError, match="cannot be empty"):

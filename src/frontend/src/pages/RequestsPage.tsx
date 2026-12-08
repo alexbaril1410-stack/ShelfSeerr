@@ -122,7 +122,7 @@ export const RequestsPage = ({ isAdmin, onApprove, onReject, onReopen, onCancel 
         </label>
         <label className={labelClass}>
           <span className="sr-only">{t('Ordre de tri')}</span>
-          <select aria-label={t('Ordre de tri')} value={sortDirection} onChange={(e) => setSortDirection(e.target.value === 'asc' ? 'asc' : 'desc') className={selectClass}>
+          <select aria-label={t('Ordre de tri')} value={sortDirection} onChange={(e) => setSortDirection(e.target.value === 'asc' ? 'asc' : 'desc')} className={selectClass}>
             <option value="desc">{t('Décroissant')}</option><option value="asc">{t('Croissant')}</option>
           </select>
         </label>

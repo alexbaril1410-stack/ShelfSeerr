@@ -1,4 +1,5 @@
 """Read-only scoring simulator for comparing profiles on one release."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -33,7 +34,6 @@ class ReleaseSimulation:
     content_type: ContentType
     metadata: Mapping[str, Any]
     profiles: tuple[ProfileSimulation, ...]
-
 
 
 def _evaluation_to_dict(evaluation: Any) -> dict[str, Any]:
@@ -87,8 +87,7 @@ def simulation_to_dict(simulation: ReleaseSimulation) -> dict[str, Any]:
                         "contribution": entry.contribution,
                         "skipped_reason": entry.skipped_reason,
                         "evaluation": (
-                            _evaluation_to_dict(entry.evaluation)
-                            if entry.evaluation else None
+                            _evaluation_to_dict(entry.evaluation) if entry.evaluation else None
                         ),
                     }
                     for entry in item.result.breakdown
