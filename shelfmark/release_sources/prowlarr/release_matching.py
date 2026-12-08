@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import TYPE_CHECKING, Any
+from typing import Any, TYPE_CHECKING
 
 
 if TYPE_CHECKING:

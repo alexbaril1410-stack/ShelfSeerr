@@ -1506,8 +1506,8 @@ class ProwlarrSource(ReleaseSource):
             # V2 is the only release-scoring engine; search filters and MAM enrichment stay intact.
             try:
                 results = apply_scoring_v2(results, book, content_type)
-            except (OSError, RuntimeError, TypeError, ValueError) as exc:
-                logger.exception("Prowlarr V2 scoring unavailable; preserving unscored results: %s", exc)
+            except (OSError, RuntimeError, TypeError, ValueError):
+                logger.exception("Prowlarr V2 scoring unavailable; preserving unscored results")
                 for release in results:
                     release.extra["custom_score"] = 0
 
