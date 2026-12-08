@@ -749,6 +749,7 @@ def _prowlarr_result_to_release(
             "grabs": result.get("grabs"),
             "author": result.get("author"),
             "book_title": result.get("bookTitle"),
+            "torrent_title": str(raw_title or ""),
             "indexer_flags": indexer_flags,
             "vip": is_vip,
             "freeleech": is_freeleech,
