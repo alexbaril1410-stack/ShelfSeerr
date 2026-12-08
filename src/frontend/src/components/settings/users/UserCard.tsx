@@ -146,14 +146,17 @@ export const UserRoleControl = ({
   const rawRoleDisabledReason = !user.edit_capabilities.canEditRole
     ? getRoleDisabledReason(user, oidcAdminGroup)
     : undefined;
-  const roleDisabledReason = rawRoleDisabledReason
-    ? oidcAdminGroup && user.edit_capabilities.authSource === 'oidc'
-      ? t('Role is managed by the {group} group in your identity provider.').replace(
-          '{group}',
-          oidcAdminGroup,
-        )
-      : t(rawRoleDisabledReason)
-    : undefined;
+  let roleDisabledReason: string | undefined;
+  if (rawRoleDisabledReason) {
+    if (oidcAdminGroup && user.edit_capabilities.authSource === 'oidc') {
+      roleDisabledReason = t('Role is managed by the {group} group in your identity provider.').replace(
+        '{group}',
+        oidcAdminGroup,
+      );
+    } else {
+      roleDisabledReason = t(rawRoleDisabledReason);
+    }
+  }
 
   if (canEditRole && onUserChange) {
     return (
