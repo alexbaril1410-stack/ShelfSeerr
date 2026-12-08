@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { useState, useCallback, useRef, useMemo, useEffect, lazy, Suspense } from 'react';
+import { useState, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 
 import { AdvancedFilters } from './components/AdvancedFilters';
@@ -10,6 +10,7 @@ import { MetadataConfigSession } from './components/MetadataConfigSession';
 import { ToastContainer } from './components/ToastContainer';
 import { UrlSearchBootstrapMount } from './components/UrlSearchBootstrapMount';
 import { useLanguage } from './contexts/LanguageContext';
+import { useDependencyEffect } from './hooks/useMountEffect';
 import { SearchModeProvider } from './contexts/SearchModeContext';
 import { useSocket } from './contexts/SocketContext';
 import { DEFAULT_LANGUAGES, DEFAULT_SUPPORTED_FORMATS } from './data/languages';
@@ -754,7 +755,7 @@ function App() {
     }
   }, [config, configuredAudiobookMetadataProvider, configuredMetadataProvider, handleResetSearch, handleSearch, navigate, setActiveQueryTarget, setActiveResultsSort, setContentType]);
 
-  useEffect(() => {
+  useDependencyEffect(() => {
     if (!requestRoleIsAdmin || !isAuthenticated) {
       setBlockedBookKeys(new Set());
       return;
@@ -810,7 +811,7 @@ function App() {
         ? 'ebook'
         : null;
 
-  useEffect(() => {
+  useDependencyEffect(() => {
     if (!routeContentType) {
       contentRouteSearchRef.current = null;
       return;
@@ -1063,7 +1064,7 @@ function App() {
         });
   const effectiveMetadataProvider =
     effectiveSearchMode === 'universal' ? defaultMetadataProviderForContentType || null : null;
-  useEffect(() => {
+  useDependencyEffect(() => {
     if (!isAuthenticated || (location.pathname !== '/discover' && location.pathname !== '/') || !isInitialState) {
       setIsDiscoveryLoading(false);
       return;
