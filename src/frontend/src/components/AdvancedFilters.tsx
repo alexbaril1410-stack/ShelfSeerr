@@ -162,8 +162,7 @@ export const AdvancedFilters = ({
         <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <DropdownList
             label={t('Search Mode')}
-            options={SEARCH_MODE_OPTIONS.map((option) => ({
-              ...option,
+            options={SEARCH_MODE_OPTIONS.map((option) => Object.assign({}, option, {
               label: t(option.label),
               description: t(option.description),
             }))}
@@ -207,7 +206,7 @@ export const AdvancedFilters = ({
             />
             <DropdownList
               label={t('Content')}
-              options={CONTENT_OPTIONS.map((option) => ({ ...option, label: t(option.label) }))}
+              options={CONTENT_OPTIONS.map((option) => Object.assign({}, option, { label: t(option.label) }))}
               value={content}
               onChange={handleContentChange}
               placeholder={t('All')}
