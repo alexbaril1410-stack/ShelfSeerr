@@ -12,7 +12,6 @@ from shelfmark.release_sources.prowlarr.scoring_evaluator import (
 from shelfmark.release_sources.prowlarr.scoring_profiles import score_release
 
 if TYPE_CHECKING:
-    if TYPE_CHECKING:
     from shelfmark.release_sources.prowlarr.scoring_models import ContentType, ScoringConfiguration
 def apply_scoring_v2(
     releases: list[Any],
