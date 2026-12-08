@@ -1164,7 +1164,7 @@ const ReleaseModalSession = ({
         (release) => typeof release.extra?.custom_score === 'number',
       );
       if (hasCustomScores) {
-        filtered = [...filtered].sort(
+        filtered = filtered.toSorted(
           (a, b) => Number(b.extra?.custom_score ?? 0) - Number(a.extra?.custom_score ?? 0),
         );
       } else {
