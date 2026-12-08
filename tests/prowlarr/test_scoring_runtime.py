@@ -61,3 +61,42 @@ def test_no_active_v2_profile_keeps_results_visible_without_scoring_them():
     release = _release()
     assert apply_scoring_v2([release], _book(), "ebook", configuration=config) == [release]
     assert release.extra["custom_score"] == 0
+
+def test_scoring_infers_metadata_from_plain_prowlarr_torrent_title():
+    release = Release(
+        source="prowlarr",
+        source_id="plain-indexer-1",
+        title="Dune - Frank Herbert [FR] EPUB",
+        format=None,
+        language=None,
+        extra={"torrent_title": "Dune - Frank Herbert [FR] EPUB"},
+    )
+
+    results = apply_scoring_v2(
+        [release], _book(), "ebook", configuration=default_scoring_configuration()
+    )
+
+    assert results == [release]
+    assert release.extra["custom_score"] == 215
+    assert release.extra["custom_score"] > 0
+
+
+def test_scoring_penalises_an_explicit_multi_volume_bundle():
+    release = Release(
+        source="prowlarr",
+        source_id="bundle-1",
+        title="Dune - Frank Herbert - Intégrale tomes 1 à 3 EPUB FR",
+        format=None,
+        language=None,
+        extra={
+            "torrent_title": "Dune - Frank Herbert - Intégrale tomes 1 à 3 EPUB FR",
+        },
+    )
+
+    results = apply_scoring_v2(
+        [release], _book(), "ebook", configuration=default_scoring_configuration()
+    )
+
+    assert results == []
+    assert release.extra["custom_score"] == -285
+
