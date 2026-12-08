@@ -721,6 +721,7 @@ def test_audible_catalogue_pagination_stops_at_last_page(monkeypatch):
 def test_audible_exposes_catalogue_sort_options_and_maps_them(monkeypatch):
     provider = AudibleProvider(marketplace="fr")
     assert provider.supported_sorts == (
+        SortOrder.TRENDING,
         SortOrder.POPULARITY,
         SortOrder.RATING,
         SortOrder.NEWEST,
@@ -804,9 +805,7 @@ def test_audible_series_suggestions_are_cached_by_marketplace(monkeypatch):
 
     def fake_request(path, params):
         calls.append((path, dict(params)))
-        return {
-            "products": [{"series": [{"asin": "B0SERIES99", "title": "Dungeon Crawler Carl"}]}]
-        }
+        return {"products": [{"series": [{"asin": "B0SERIES99", "title": "Dungeon Crawler Carl"}]}]}
 
     monkeypatch.setattr(provider, "_request", fake_request)
     first = provider.get_search_field_options("series", "Dungeon")

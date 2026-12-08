@@ -216,13 +216,13 @@ def _release_language_signal(release: Release) -> str | None:
     # Check explicit French tags first; VO/ENG/EN markers are not inferred from
     # arbitrary words, only standalone tokens or bracketed release labels.
     if re.search(
-        r"(?:^|[\s._\[\](){}-])(?:VF|VFF|VFQ|FR|FRENCH|FRA)(?:$|[\s._\[\](){}-])",
+        r"(?:^|[\s._\[\](){}-])(?:VF|VFF|VFQ|FR|FRA)(?:$|[\s._\[\](){}-])",
         title,
         re.IGNORECASE,
     ):
         return "fr"
     if re.search(
-        r"(?:^|[\s._\[\](){}-])(?:VO|VOSTFR|VOST|ENG|ENGLISH)(?:$|[\s._\[\](){}-])",
+        r"(?:^|[\s._\[\](){}-])(?:VO|VOSTFR|VOST|ENG)(?:$|[\s._\[\](){}-])",
         title,
         re.IGNORECASE,
     ):

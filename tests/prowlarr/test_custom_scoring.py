@@ -96,9 +96,7 @@ def test_numeric_one_word_title_requires_matching_author():
 def test_dune_one_word_title_requires_matching_author():
     book = _book("Dune", "Frank Herbert")
 
-    assert release_title_matches_book(
-        _release("Dune.Tome.1.Frank.Herbert.FR.[EPUB]"), book
-    )
+    assert release_title_matches_book(_release("Dune.Tome.1.Frank.Herbert.FR.[EPUB]"), book)
     assert release_title_matches_book(
         _release("Dune, le Roman graphique (T01 à T03) - 2021-2024 [PDF & CBZ] Fr"), book
     )

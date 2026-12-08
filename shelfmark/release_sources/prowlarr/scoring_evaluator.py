@@ -4,6 +4,7 @@ This module is deliberately not wired into the active release-ranking pipeline y
 Missing keys mean unavailable metadata (UNKNOWN); an explicit None or empty value
 means the source knows the field is missing.
 """
+
 from __future__ import annotations
 
 import re
@@ -46,7 +47,10 @@ class EvaluationResult:
 
 _PLACEHOLDER = re.compile(r"^{{\s*([a-z_][a-z0-9_]*)\s*}}$", re.IGNORECASE)
 _NUMERIC_OPERATORS = {
-    "greater_than", "greater_or_equal", "less_than", "less_or_equal",
+    "greater_than",
+    "greater_or_equal",
+    "less_than",
+    "less_or_equal",
 }
 
 
@@ -127,14 +131,18 @@ def _evaluate_node(
         states = [child.state for child in children]
         if node.operator == "all":
             state = (
-                MatchState.NO_MATCH if MatchState.NO_MATCH in states
-                else MatchState.UNKNOWN if MatchState.UNKNOWN in states
+                MatchState.NO_MATCH
+                if MatchState.NO_MATCH in states
+                else MatchState.UNKNOWN
+                if MatchState.UNKNOWN in states
                 else MatchState.MATCH
             )
         else:
             state = (
-                MatchState.MATCH if MatchState.MATCH in states
-                else MatchState.UNKNOWN if MatchState.UNKNOWN in states
+                MatchState.MATCH
+                if MatchState.MATCH in states
+                else MatchState.UNKNOWN
+                if MatchState.UNKNOWN in states
                 else MatchState.NO_MATCH
             )
         failures = [path for _, failed, _ in child_results for path in failed]
@@ -197,9 +205,7 @@ def evaluate_conditions(
     is unknown prevents a positive MATCH, but does not override an already-false
     group. Negation never turns UNKNOWN into a known result.
     """
-    tree, failures, unknown = _evaluate_node(
-        conditions, metadata, context or {}, "conditions"
-    )
+    tree, failures, unknown = _evaluate_node(conditions, metadata, context or {}, "conditions")
     return EvaluationResult(
         state=tree.state,
         tree=tree,

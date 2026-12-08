@@ -789,7 +789,8 @@ class UserDB:
             finally:
                 conn.close()
 
-    def list_requests(        self,
+    def list_requests(
+        self,
         *,
         user_id: int | None = None,
         status: str | None = None,
@@ -1231,7 +1232,9 @@ class UserDB:
         """Return the shared book blocklist, newest entries first."""
         conn = self._connect()
         try:
-            rows = conn.execute("SELECT * FROM blocked_books ORDER BY created_at DESC, id DESC").fetchall()
+            rows = conn.execute(
+                "SELECT * FROM blocked_books ORDER BY created_at DESC, id DESC"
+            ).fetchall()
             results = []
             for row in rows:
                 item = dict(row)
@@ -1244,7 +1247,9 @@ class UserDB:
         finally:
             conn.close()
 
-    def get_blocked_book(self, provider: str, provider_id: str, content_type: str) -> dict[str, Any] | None:
+    def get_blocked_book(
+        self, provider: str, provider_id: str, content_type: str
+    ) -> dict[str, Any] | None:
         """Find a blocked metadata book by provider identity and media type."""
         conn = self._connect()
         try:
@@ -1262,7 +1267,12 @@ class UserDB:
         provider_id = str(book.get("provider_id") or "").strip()
         content_type = str(book.get("content_type") or "ebook").strip().lower()
         title = str(book.get("title") or "").strip()
-        if not provider or not provider_id or not title or content_type not in {"ebook", "audiobook"}:
+        if (
+            not provider
+            or not provider_id
+            or not title
+            or content_type not in {"ebook", "audiobook"}
+        ):
             raise ValueError("A valid provider, provider_id, title and content_type are required")
         serialized = json.dumps(book, ensure_ascii=False, separators=(",", ":"))
         with self._lock:
@@ -1272,7 +1282,17 @@ class UserDB:
                     """INSERT INTO blocked_books (provider, provider_id, content_type, title, author, preview, source_url, book_data, blocked_by)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(provider, provider_id, content_type) DO NOTHING""",
-                    (provider, provider_id, content_type, title, book.get("author"), book.get("preview"), book.get("source_url"), serialized, blocked_by),
+                    (
+                        provider,
+                        provider_id,
+                        content_type,
+                        title,
+                        book.get("author"),
+                        book.get("preview"),
+                        book.get("source_url"),
+                        serialized,
+                        blocked_by,
+                    ),
                 )
                 conn.commit()
             finally:

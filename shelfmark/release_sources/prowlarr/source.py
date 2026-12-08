@@ -1487,8 +1487,7 @@ class ProwlarrSource(ReleaseSource):
             # to the already title-filtered results rather than returning nothing.
             if not plan.manual_query and results:
                 author_matched = [
-                    release
-                    for release in results if release_author_matches_book(release, book)
+                    release for release in results if release_author_matches_book(release, book)
                 ]
                 if author_matched:
                     logger.info(
@@ -1516,7 +1515,8 @@ class ProwlarrSource(ReleaseSource):
             if score_threshold > 0:
                 before_threshold = len(results)
                 results = [
-                    release for release in results
+                    release
+                    for release in results
                     if int(release.extra.get("custom_score", 0)) >= score_threshold
                 ]
                 if len(results) != before_threshold:

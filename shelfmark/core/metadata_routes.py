@@ -411,7 +411,6 @@ def register_metadata_routes(
 
             from shelfmark.metadata_providers import MetadataSearchOptions, SortOrder
 
-
             processed = provider.search_paginated(
                 MetadataSearchOptions(
                     query="*",

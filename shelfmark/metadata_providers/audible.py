@@ -50,11 +50,10 @@ _AUDIBLE_MARKETPLACES = [
     {"value": "it", "label": "Italie (audible.it)"},
     {"value": "com.au", "label": "Australie (audible.com.au)"},
 ]
-_RESPONSE_GROUPS = (
-    "contributors,product_desc,product_attrs,product_extended_attrs,media,rating,series,category_ladders,product_details"
-)
+_RESPONSE_GROUPS = "contributors,product_desc,product_attrs,product_extended_attrs,media,rating,series,category_ladders,product_details"
 _TIMEOUT_SECONDS = 20
 _MAX_RESULTS = 50
+
 
 def _text(value: Any) -> str | None:
     if value is None:
@@ -161,7 +160,10 @@ def _contributors(product: dict[str, Any]) -> tuple[list[str], list[str]]:
             # Audible.fr may localize contributor roles. Only explicit author
             # roles belong in the author list; translators must never be used
             # as a fallback author.
-            if any(term in role for term in ("translat", "traduct", "adaptat", "übersetz", "traducc", "traduz")):
+            if any(
+                term in role
+                for term in ("translat", "traduct", "adaptat", "übersetz", "traducc", "traduz")
+            ):
                 continue
             if any(term in role for term in ("author", "auteur", "autor")):
                 # Author-role entries can still contain a combined display
@@ -171,7 +173,10 @@ def _contributors(product: dict[str, Any]) -> tuple[list[str], list[str]]:
                 for author in _names(name):
                     if author not in authors:
                         authors.append(author)
-            if any(term in role for term in ("narrat", "sprecher", "lecteur")) and name not in narrators:
+            if (
+                any(term in role for term in ("narrat", "sprecher", "lecteur"))
+                and name not in narrators
+            ):
                 narrators.append(name)
 
     # Untyped product-level fields are only safe when Audible returned no
@@ -224,10 +229,16 @@ def _series_fields(
             nested_series = entry.get("series")
             series = nested_series if isinstance(nested_series, dict) else entry
             series_id = _text(series.get("asin") or series.get("id") or series.get("series_id"))
-            series_name = _text(series.get("title") or series.get("name") or series.get("series_title"))
+            series_name = _text(
+                series.get("title") or series.get("name") or series.get("series_title")
+            )
             raw_position = (
-                entry.get("sequence") or entry.get("position") or entry.get("sequence_number")
-                or series.get("sequence") or series.get("position") or series.get("sequence_number")
+                entry.get("sequence")
+                or entry.get("position")
+                or entry.get("sequence_number")
+                or series.get("sequence")
+                or series.get("position")
+                or series.get("sequence_number")
             )
             position = None
             with suppress(TypeError, ValueError):
@@ -241,7 +252,8 @@ def _series_fields(
     normalized_title = " ".join((product_title or "").casefold().split())
     if normalized_title:
         matching = [
-            item for item in parsed
+            item
+            for item in parsed
             if item[1] and " ".join(item[1].casefold().split()) in normalized_title
         ]
         if matching:
@@ -365,10 +377,14 @@ def _is_french_language(language: str | None) -> bool:
     if not language:
         return False
     normalized = language.strip().lower().replace("_", "-")
-    return (
-        normalized in {"fr", "fre", "fra", "french", "français", "francais"}
-        or normalized.startswith("fr-")
-    )
+    return normalized in {
+        "fr",
+        "fre",
+        "fra",
+        "french",
+        "français",
+        "francais",
+    } or normalized.startswith("fr-")
 
 
 def _parse_product(product: dict[str, Any], marketplace: str) -> BookMetadata | None:
@@ -390,7 +406,11 @@ def _parse_product(product: dict[str, Any], marketplace: str) -> BookMetadata | 
     rating = product.get("rating") or {}
     rating_value = None
     if isinstance(rating, dict):
-        rating_value = rating.get("average_rating") or rating.get("display_stars") or rating.get("overall_distribution")
+        rating_value = (
+            rating.get("average_rating")
+            or rating.get("display_stars")
+            or rating.get("overall_distribution")
+        )
         if isinstance(rating_value, dict):
             rating_value = rating_value.get("display_stars") or rating_value.get("average_rating")
     else:
@@ -401,9 +421,13 @@ def _parse_product(product: dict[str, Any], marketplace: str) -> BookMetadata | 
     if duration:
         display_fields.append(DisplayField(label="Durée", value=duration, icon="clock"))
     if narrators:
-        display_fields.append(DisplayField(label="Narrateur", value=", ".join(narrators), icon="mic"))
+        display_fields.append(
+            DisplayField(label="Narrateur", value=", ".join(narrators), icon="mic")
+        )
     if rating_value is not None:
-        display_fields.append(DisplayField(label="Note Audible", value=str(rating_value), icon="star"))
+        display_fields.append(
+            DisplayField(label="Note Audible", value=str(rating_value), icon="star")
+        )
 
     return BookMetadata(
         provider="audible",
@@ -459,7 +483,11 @@ class AudibleProvider(MetadataProvider):
     )
 
     def __init__(self, marketplace: str = "fr", french_only: bool = False) -> None:
-        self.marketplace = marketplace if marketplace in {item["value"] for item in _AUDIBLE_MARKETPLACES} else "fr"
+        self.marketplace = (
+            marketplace
+            if marketplace in {item["value"] for item in _AUDIBLE_MARKETPLACES}
+            else "fr"
+        )
         self.french_only = bool(french_only)
         self.base_url = f"https://api.audible.{self.marketplace}/1.0"
 
@@ -596,14 +624,16 @@ class AudibleProvider(MetadataProvider):
         if not asins:
             return SearchResult(books=[], page=safe_page, total_found=0, has_more=False)
 
-        payload = self._request("catalog/products", {
-            "asins": ",".join(asins),
-            "num_results": len(asins),
-            "response_groups": _RESPONSE_GROUPS,
-        })
+        payload = self._request(
+            "catalog/products",
+            {
+                "asins": ",".join(asins),
+                "num_results": len(asins),
+                "response_groups": _RESPONSE_GROUPS,
+            },
+        )
         products_by_asin = {
-            str(product.get("asin") or "").upper(): product
-            for product in _product_items(payload)
+            str(product.get("asin") or "").upper(): product for product in _product_items(payload)
         }
         books: list[BookMetadata] = []
         for asin in asins:
@@ -634,7 +664,9 @@ class AudibleProvider(MetadataProvider):
         # Audible's catalogue wildcard returns the full searchable catalogue.
         return self._search_once(query, options)
 
-    def get_search_field_options(self, field_key: str, query: str | None = None) -> list[dict[str, str]]:
+    def get_search_field_options(
+        self, field_key: str, query: str | None = None
+    ) -> list[dict[str, str]]:
         """Return cached Audible series suggestions."""
         normalized_query = (query or "").strip()
         if field_key != "series" or len(normalized_query) < 2:
@@ -642,15 +674,16 @@ class AudibleProvider(MetadataProvider):
         return self._series_options_cached(self.marketplace, normalized_query)
 
     @cacheable(ttl=120, key_prefix="audible:series:options:v1")
-    def _series_options_cached(
-        self, marketplace: str, query: str
-    ) -> list[dict[str, str]]:
+    def _series_options_cached(self, marketplace: str, query: str) -> list[dict[str, str]]:
         """Cache series typeahead by marketplace and normalized query."""
-        payload = self._request("catalog/products", {
-            "keywords": query,
-            "num_results": 50,
-            "response_groups": "series,product_attrs",
-        })
+        payload = self._request(
+            "catalog/products",
+            {
+                "keywords": query,
+                "num_results": 50,
+                "response_groups": "series,product_attrs",
+            },
+        )
         options: list[dict[str, str]] = []
         seen: set[str] = set()
         for product in _product_items(payload):
@@ -676,7 +709,9 @@ class AudibleProvider(MetadataProvider):
             self.marketplace, self.french_only, series_asin, page, limit
         )
 
-    @cacheable(ttl_key="METADATA_CACHE_SEARCH_TTL", ttl_default=300, key_prefix="audible:series:books:v1")
+    @cacheable(
+        ttl_key="METADATA_CACHE_SEARCH_TTL", ttl_default=300, key_prefix="audible:series:books:v1"
+    )
     def _fetch_series_books_cached(
         self,
         marketplace: str,
@@ -686,9 +721,7 @@ class AudibleProvider(MetadataProvider):
         limit: int,
     ) -> SearchResult:
         """Cache series pages independently for each marketplace and language setting."""
-        return self._fetch_series_books_uncached(
-            marketplace, french_only, series_asin, page, limit
-        )
+        return self._fetch_series_books_uncached(marketplace, french_only, series_asin, page, limit)
 
     def _fetch_series_books_uncached(
         self,
@@ -700,11 +733,14 @@ class AudibleProvider(MetadataProvider):
     ) -> SearchResult:
         """Fetch one French-preferred edition per series volume."""
         empty = SearchResult(books=[], page=page, total_found=0, has_more=False)
-        payload = self._request("catalog/products", {
-            "asins": series_asin,
-            "num_results": 1,
-            "response_groups": "relationships,product_attrs",
-        })
+        payload = self._request(
+            "catalog/products",
+            {
+                "asins": series_asin,
+                "num_results": 1,
+                "response_groups": "relationships,product_attrs",
+            },
+        )
         series_products = _product_items(payload)
         if not series_products:
             return empty
@@ -746,18 +782,22 @@ class AudibleProvider(MetadataProvider):
             return empty
 
         products: dict[str, dict[str, Any]] = {}
-        all_asins = [asin for position in ordered_positions for asin in editions_by_position[position]]
+        all_asins = [
+            asin for position in ordered_positions for asin in editions_by_position[position]
+        ]
         for offset in range(0, len(all_asins), _MAX_RESULTS):
-            batch = all_asins[offset:offset + _MAX_RESULTS]
-            book_payload = self._request("catalog/products", {
-                "asins": ",".join(batch),
-                "num_results": len(batch),
-                "response_groups": _RESPONSE_GROUPS,
-            })
-            products.update({
-                str(item.get("asin") or "").upper(): item
-                for item in _product_items(book_payload)
-            })
+            batch = all_asins[offset : offset + _MAX_RESULTS]
+            book_payload = self._request(
+                "catalog/products",
+                {
+                    "asins": ",".join(batch),
+                    "num_results": len(batch),
+                    "response_groups": _RESPONSE_GROUPS,
+                },
+            )
+            products.update(
+                {str(item.get("asin") or "").upper(): item for item in _product_items(book_payload)}
+            )
 
         selected: list[tuple[float | str, BookMetadata]] = []
         for position in ordered_positions:
@@ -787,7 +827,7 @@ class AudibleProvider(MetadataProvider):
 
         total = len(selected)
         offset = max(page - 1, 0) * max(limit, 1)
-        page_items = selected[offset:offset + max(limit, 1)]
+        page_items = selected[offset : offset + max(limit, 1)]
         series_name = _text(series_product.get("title") or series_product.get("name"))
         books: list[BookMetadata] = []
         for position, book in page_items:
@@ -859,8 +899,10 @@ class AudibleProvider(MetadataProvider):
                         continue
                     collected[book.provider_id] = (release_date, book)
 
-                if not products or len(products) < page_size or (
-                    raw_total and raw_page * page_size >= raw_total
+                if (
+                    not products
+                    or len(products) < page_size
+                    or (raw_total and raw_page * page_size >= raw_total)
                 ):
                     break
                 raw_page += 1
@@ -871,7 +913,7 @@ class AudibleProvider(MetadataProvider):
                 reverse=options.sort == SortOrder.NEWEST,
             )
             start = (options.page - 1) * page_size
-            page_items = ordered[start:start + page_size]
+            page_items = ordered[start : start + page_size]
             has_more = len(ordered) > start + page_size or raw_page > scan_limit
             return SearchResult(
                 books=[book for _, book in page_items],
@@ -956,11 +998,18 @@ def _audible_provider_kwargs() -> dict[str, Any]:
 
 def _test_audible_connection(current_values: dict[str, Any] | None = None) -> dict[str, Any]:
     values = current_values or {}
-    marketplace = str(values.get("AUDIBLE_MARKETPLACE") or app_config.get("AUDIBLE_MARKETPLACE", "fr"))
+    marketplace = str(
+        values.get("AUDIBLE_MARKETPLACE") or app_config.get("AUDIBLE_MARKETPLACE", "fr")
+    )
     provider = AudibleProvider(marketplace=marketplace)
     payload = provider._request(
         "catalog/search",
-        {"keywords": "Harry Potter", "content_type": "Audiobook", "num_results": 1, "response_groups": "product_attrs"},
+        {
+            "keywords": "Harry Potter",
+            "content_type": "Audiobook",
+            "num_results": 1,
+            "response_groups": "product_attrs",
+        },
     )
     if payload is None:
         return {
@@ -968,7 +1017,10 @@ def _test_audible_connection(current_values: dict[str, Any] | None = None) -> di
             "message": "Impossible de joindre le catalogue Audible. Vérifiez la connexion réseau ou le marketplace.",
         }
     if _product_items(payload):
-        return {"success": True, "message": f"Connexion au catalogue Audible ({marketplace}) réussie."}
+        return {
+            "success": True,
+            "message": f"Connexion au catalogue Audible ({marketplace}) réussie.",
+        }
     return {
         "success": False,
         "message": "Audible répond, mais aucun résultat n'a été retourné par le catalogue.",
