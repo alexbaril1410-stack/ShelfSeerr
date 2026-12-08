@@ -66,7 +66,7 @@ def test_overlapping_title_variants_look_each_md5_up_once(monkeypatch):
 def test_cached_count_expires(monkeypatch):
     looked_up, _ = _count_lookups(monkeypatch)
     now = [1_000.0]
-    monkeypatch.setattr("shelfmark.core.cache.time.time", lambda: now[0])
+    monkeypatch.setattr("shelfmark.core.cache.time.monotonic", lambda: now[0])
 
     aa._enrich_search_results_with_downloads(_records("aaa"))
     now[0] += aa._DOWNLOAD_COUNT_TTL - 1
