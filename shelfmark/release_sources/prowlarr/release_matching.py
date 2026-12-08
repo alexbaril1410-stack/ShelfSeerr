@@ -207,8 +207,6 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
     for wanted in wanted_titles:
         if any(_contains_title(offered, wanted) for offered in offered_titles):
             significant = [token for token in wanted if token not in _COMMON_TITLE_WORDS]
-            if len(significant) <= 1:
-                return _release_has_author(release, author_tokens)
             return True
 
         significant = [token for token in wanted if token not in _COMMON_TITLE_WORDS]
