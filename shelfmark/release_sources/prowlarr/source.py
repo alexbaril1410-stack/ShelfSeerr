@@ -612,21 +612,22 @@ def _matches_requested_content_type(result: dict, requested_type: str) -> bool:
     has_audio_format = bool(formats & set(AUDIOBOOK_FORMATS))
     has_ebook_format = bool(formats & set(EBOOK_FORMATS))
 
-    # Explicit category metadata wins over title heuristics.
+    # A concrete file format is more reliable than an indexer category:
+    # some trackers incorrectly file MP3/M4B releases under Books (7000).
     if requested == "audiobook":
-        if has_book_category:
-            return False
-        if has_audio_category:
+        if has_audio_format:
             return True
-        if has_ebook_format and not has_audio_format:
+        if has_ebook_format:
+            return False
+        if has_book_category:
             return False
         return True
 
-    if has_audio_category:
-        return False
-    if has_book_category:
+    if has_ebook_format:
         return True
-    if has_audio_format and not has_ebook_format:
+    if has_audio_format:
+        return False
+    if has_audio_category:
         return False
     return True
 
