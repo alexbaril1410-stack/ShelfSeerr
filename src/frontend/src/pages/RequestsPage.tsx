@@ -76,7 +76,7 @@ export const RequestsPage = ({ isAdmin, onApprove, onReject, onReopen, onCancel 
   const visible = useMemo(() => requests
     .filter((r) => status === 'all' || getStatus(r) === status)
     .filter((r) => type === 'all' || r.content_type === type)
-    .sort((a, b) => {
+    .toSorted((a, b) => {
       const comparison = (a[dateField] || '').localeCompare(b[dateField] || '');
       return sortDirection === 'asc' ? comparison : -comparison;
     }), [requests, status, type, dateField, sortDirection]);
