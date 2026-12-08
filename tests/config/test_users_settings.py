@@ -34,7 +34,7 @@ def test_users_tab_registers_request_policy_fields():
 
 def test_users_heading_contains_auth_mode_specific_descriptions():
     fields = _field_map("users")
-    heading = fields["users_heading"]
+    heading = fields["requests_heading"]
 
     assert heading.description_by_auth_mode["builtin"] == (
         "Create and manage user accounts directly. Passwords are stored locally and users sign in "
@@ -183,7 +183,7 @@ def test_users_tab_serialization_scopes_request_policy_to_bound_fields():
         "REQUEST_POLICY_RULES",
     ]
     assert all(field.get("hiddenInUi") is True for field in bound_fields)
-    assert serialized_fields["users_heading"].get("descriptionByAuthMode", {}).get("builtin")
+    assert serialized_fields["requests_heading"].get("descriptionByAuthMode", {}).get("builtin")
 
 
 def test_request_policy_rules_source_options_are_dynamic(monkeypatch):
