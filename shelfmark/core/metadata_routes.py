@@ -382,7 +382,7 @@ def register_metadata_routes(
             limit = 25
             execute_query = getattr(provider, "_execute_query", None)
             if not callable(execute_query):
-                raise RuntimeError("Hardcover diagnostic requires the Hardcover provider")
+                raise TypeError("Hardcover diagnostic requires the Hardcover provider")
             query_result = execute_query(
                 HARDCOVER_CATALOGUE_BOOKS_QUERY,
                 {"limit": limit, "offset": 0},
