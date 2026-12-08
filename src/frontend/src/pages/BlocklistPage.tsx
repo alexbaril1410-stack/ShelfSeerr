@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { useLanguage } from '../contexts/LanguageContext';
+import { useDependencyEffect } from '../hooks/useMountEffect';
 import { fetchBlockedBooks, removeBlockedBook, type BlockedBook } from '../services/api';
 
 export const BlocklistPage = () => {
@@ -21,7 +22,7 @@ export const BlocklistPage = () => {
     }
   }, [t]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useDependencyEffect(() => { void refresh(); }, [refresh]);
 
   const handleUnblock = async (id: number) => {
     try {
