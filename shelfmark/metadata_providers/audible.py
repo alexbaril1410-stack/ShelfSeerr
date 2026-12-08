@@ -6,7 +6,7 @@ Audible account credentials are required for public catalogue searches.
 
 import re
 from contextlib import suppress
-from datetime import date
+from datetime import UTC, date, datetime
 from html import unescape
 from html.parser import HTMLParser
 from typing import Any
@@ -69,7 +69,7 @@ def _text(value: Any) -> str | None:
 class _DescriptionParser(HTMLParser):
     """Convert Audible HTML descriptions to readable plain text."""
 
-    _BLOCK_TAGS = {"p", "div", "br", "li", "ul", "ol", "h1", "h2", "h3"}
+    _BLOCK_TAGS = frozenset({"p", "div", "br", "li", "ul", "ol", "h1", "h2", "h3"})
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -103,9 +103,7 @@ def _clean_description(value: Any) -> str | None:
 
 
 def _names(value: Any) -> list[str]:
-    if isinstance(value, dict):
-        value = [value]
-    elif isinstance(value, str):
+    if isinstance(value, (dict, str)):
         value = [value]
     if not isinstance(value, list):
         return []
@@ -340,7 +338,7 @@ def _release_date(product: dict[str, Any]) -> date | None:
         return None
     with suppress(TypeError, ValueError, OverflowError):
         if isinstance(raw, (int, float)):
-            return date.fromtimestamp(raw)
+            return datetime.fromtimestamp(raw, UTC).date()
         value = str(raw).strip()
         return date.fromisoformat(value[:10])
     return None
@@ -352,7 +350,7 @@ def _year(product: dict[str, Any]) -> int | None:
         return None
     with suppress(TypeError, ValueError):
         if isinstance(raw, (int, float)):
-            return date.fromtimestamp(raw).year
+            return datetime.fromtimestamp(raw, UTC).year
         return int(str(raw)[:4])
     return None
 
@@ -857,7 +855,7 @@ class AudibleProvider(MetadataProvider):
                     book = _parse_product(product, self.marketplace)
                     if not release_date or not book:
                         continue
-                    if options.sort == SortOrder.NEWEST and release_date > date.today():
+                    if options.sort == SortOrder.NEWEST and release_date > datetime.now(UTC).date():
                         continue
                     if self.french_only and not _is_french_language(book.language):
                         continue
