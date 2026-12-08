@@ -721,7 +721,7 @@ def register_release_routes(
 
             search_info = {}
             for source_name, source_instance in source_instances.items():
-                info: dict[str, str | int | None] = {}
+                info: dict[str, Any] = {}
                 if (
                     hasattr(source_instance, "last_search_type")
                     and source_instance.last_search_type
