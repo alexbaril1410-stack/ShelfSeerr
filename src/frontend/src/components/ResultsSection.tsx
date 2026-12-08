@@ -186,6 +186,11 @@ interface SortControlProps {
 // Default universal mode sort options (fallback if not provided by API)
 const DEFAULT_UNIVERSAL_SORT_OPTIONS: SortOption[] = [
   { value: 'relevance', label: 'Most relevant' },
+  { value: 'trending', label: 'Tendances' },
+  { value: 'popularity', label: 'Les plus populaires' },
+  { value: 'rating', label: 'Les mieux notés' },
+  { value: 'newest', label: 'Les plus récents' },
+  { value: 'oldest', label: 'Les plus anciens' },
 ];
 
 const SortControl = ({ value, onChange, metadataSortOptions }: SortControlProps) => {
