@@ -319,6 +319,8 @@ def _cover_url(product: dict[str, Any]) -> str | None:
 
 def _duration(product: dict[str, Any]) -> str | None:
     raw = product.get("runtime_length_min") or product.get("runtime_length")
+    if raw is None:
+        return None
     with suppress(TypeError, ValueError):
         minutes = int(float(raw))
         if minutes > 0:
@@ -846,8 +848,9 @@ class AudibleProvider(MetadataProvider):
                     response = payload.get("response")
                     metadata = response if isinstance(response, dict) else payload
                     value = metadata.get("total_results") or metadata.get("totalResults")
-                    with suppress(TypeError, ValueError):
-                        raw_total = int(value)
+                    if value is not None:
+                        with suppress(TypeError, ValueError):
+                            raw_total = int(value)
 
                 for product in products:
                     release_date = _release_date(product)
@@ -895,8 +898,9 @@ class AudibleProvider(MetadataProvider):
             response = payload.get("response")
             metadata = response if isinstance(response, dict) else payload
             raw_total = metadata.get("total_results") or metadata.get("totalResults")
-            with suppress(TypeError, ValueError):
-                total_found = int(raw_total)
+            if raw_total is not None:
+                with suppress(TypeError, ValueError):
+                    total_found = int(raw_total)
 
         has_more = (
             options.page * options.limit < total_found
