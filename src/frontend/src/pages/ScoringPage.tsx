@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import * as React from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import {
   getScoringConfigurationV2,
@@ -169,7 +170,6 @@ export const ScoringPage = ({ onShowToast }: ScoringPageProps) => {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       const result = await getScoringConfigurationV2();
       setConfiguration(result);
@@ -184,7 +184,7 @@ export const ScoringPage = ({ onShowToast }: ScoringPageProps) => {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  React.useEffect(() => { void load(); }, [load]);
 
   const hasChanges = useMemo(
     () => configuration !== null && JSON.stringify(configuration) !== original,
@@ -238,7 +238,7 @@ export const ScoringPage = ({ onShowToast }: ScoringPageProps) => {
       if (typeof parsedMetadata !== 'object' || parsedMetadata === null || Array.isArray(parsedMetadata)) {
         throw new Error('Les métadonnées doivent être un objet JSON.');
       }
-      const metadata = parsedMetadata as Record<string, unknown>;
+      const metadata = Object.fromEntries(Object.entries(parsedMetadata));
       const currentScores: Record<string, number> = {};
       if (currentScoreText.trim()) {
         const parsed = Number(currentScoreText);
