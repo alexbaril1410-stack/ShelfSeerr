@@ -1,5 +1,7 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+import { useMountEffect } from './useMountEffect';
 
 import { DEFAULT_SUPPORTED_FORMATS } from '../data/languages';
 import { searchBooks, searchMetadata, AuthenticationError } from '../services/api';
@@ -107,7 +109,7 @@ export function useSearch(options: UseSearchOptions): UseSearchReturn {
   const searchAbortControllerRef = useRef<AbortController | null>(null);
   const loadMoreAbortControllerRef = useRef<AbortController | null>(null);
 
-  useEffect(() => () => {
+  useMountEffect(() => () => {
     searchGenerationRef.current += 1;
     searchAbortControllerRef.current?.abort();
     loadMoreAbortControllerRef.current?.abort();
