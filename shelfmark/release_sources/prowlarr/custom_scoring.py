@@ -12,7 +12,7 @@ from shelfmark.core.config import config
 from shelfmark.release_sources import Release
 
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
-_PLACEHOLDER = re.compile(r"{{\s*([a-z_]+)\s*}}", re.IGNORECASEGNORECASE)
+_PLACEHOLDER = re.compile(r"{{\s*([a-z_]+)\s*}}", re.IGNORECASE)
 
 
 def _text(value: object) -> str:
