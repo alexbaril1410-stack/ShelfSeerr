@@ -39,11 +39,11 @@ export const BlocklistPage = () => {
         <p className="text-sm text-gray-500 dark:text-gray-400">{t('Blocked books are added from their detail page. Users cannot request these titles.')}</p>
       </header>
       {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
-      {loading ? (
-        <p className="py-12 text-center text-sm text-gray-500">{t('Loading')}</p>
-      ) : items.length === 0 ? (
+      {loading && <p className="py-12 text-center text-sm text-gray-500">{t('Loading')}</p>}
+      {!loading && items.length === 0 && (
         <div className="rounded-2xl border border-(--border-muted) bg-(--bg-soft) px-6 py-14 text-center text-sm text-gray-500">{t('No blocked books')}</div>
-      ) : (
+      )}
+      {!loading && items.length > 0 && (
         <div className="grid gap-3">
           {items.map((item) => (
             <article key={item.id} className="flex items-center gap-4 rounded-xl border border-(--border-muted) bg-(--bg-soft) p-3">
