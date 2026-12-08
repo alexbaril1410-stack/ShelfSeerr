@@ -225,7 +225,7 @@ def build_release_metadata(release: Any) -> dict[str, Any]:
     extra = extra if isinstance(extra, Mapping) else {}
 
     direct_fields = {
-        "title": getattr(release, "title", None),
+        "title": extra.get("book_title") or getattr(release, "title", None),
         "format": getattr(release, "format", None),
         "language": getattr(release, "language", None),
         "indexer": getattr(release, "indexer", None),
@@ -263,6 +263,14 @@ def build_book_context(book: Any, requested_volume: Any = None) -> dict[str, Any
         author = ", ".join(str(item) for item in authors if item)
     if author:
         context["book_author"] = author
+    title = getattr(book, "search_title", None) or getattr(book, "title", None)
+    if title:
+        context["book_title"] = title
+    series_name = getattr(book, "series_name", None)
+    if series_name:
+        context["series_name"] = series_name
+    if requested_volume is None:
+        requested_volume = getattr(book, "series_position", None)
     if requested_volume is not None:
         context["requested_volume"] = requested_volume
     return context

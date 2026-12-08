@@ -3,7 +3,7 @@ import pytest
 from shelfmark.release_sources.prowlarr import scoring_config_store as store
 
 
-def test_default_configuration_contains_reusable_formats_and_disabled_profiles():
+def test_default_configuration_contains_reusable_formats_and_active_balanced_profiles():
     configuration = store.default_scoring_configuration()
 
     formats = {item.id: item for item in configuration.custom_formats}
@@ -11,8 +11,8 @@ def test_default_configuration_contains_reusable_formats_and_disabled_profiles()
 
     assert "language-french" in formats
     assert "multi-volume-bundle" in formats
-    assert profiles["ebook-equilibre"].enabled is False
-    assert profiles["audiobook-equilibre"].enabled is False
+    assert profiles["ebook-equilibre"].enabled is True
+    assert profiles["audiobook-equilibre"].enabled is True
     assert profiles["ebook-equilibre"].format_scores[0].format_id == "language-french"
     assert profiles["audiobook-exigeant"].format_scores[0].format_id == "language-french"
 
@@ -91,25 +91,3 @@ def test_save_dict_rejects_invalid_configuration_before_persisting(monkeypatch):
     assert saved == []
 
 
-def test_legacy_scoring_values_are_not_modified_by_new_store(monkeypatch):
-    existing = {
-        "CUSTOM_SCORES_EBOOKS_ENABLED": True,
-        "CUSTOM_SCORES_EBOOK_MINIMUM": 30,
-    }
-    written = {}
-
-    def _save(tab, values):
-        assert tab == "custom_scores"
-        written.update(values)
-        return True
-
-    monkeypatch.setattr(store, "save_config_file", _save)
-
-    assert store.save_scoring_configuration(store.default_scoring_configuration())
-    assert written == {
-        store.CONFIG_KEY: store.configuration_to_dict(store.default_scoring_configuration())
-    }
-    assert existing == {
-        "CUSTOM_SCORES_EBOOKS_ENABLED": True,
-        "CUSTOM_SCORES_EBOOK_MINIMUM": 30,
-    }

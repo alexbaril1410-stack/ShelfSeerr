@@ -1,9 +1,4 @@
-"""Versioned data model for reusable release formats and scoring profiles.
-
-This module is intentionally independent from the active Prowlarr scoring engine.
-It defines and validates the persisted shape for the next scoring architecture;
-evaluation and migration are introduced in later steps.
-"""
+"""Versioned data model for reusable release formats and scoring profiles."""
 
 from __future__ import annotations
 

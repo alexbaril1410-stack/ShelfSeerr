@@ -1,8 +1,4 @@
-"""Persistence helpers for the next-generation scoring configuration.
-
-The new configuration is stored alongside the existing custom scoring settings,
-under its own key. The current scoring engine does not read this key.
-"""
+"""Persistence helpers for the active custom release-scoring configuration."""
 
 from __future__ import annotations
 
@@ -25,7 +21,7 @@ CONFIG_KEY = "SCORING_V2_CONFIG"
 
 
 def default_scoring_configuration() -> ScoringConfiguration:
-    """Return reusable starter formats and disabled profiles for both content types."""
+    """Return reusable starter formats and one active balanced profile per content type."""
     formats = (
         CustomFormat(
             id="language-french",
@@ -54,6 +50,24 @@ def default_scoring_configuration() -> ScoringConfiguration:
                 conditions=(
                     Condition(field="author", operator="contains", value="{{book_author}}"),
                 )
+            ),
+        ),
+        CustomFormat(
+            id="book-title-match",
+            name="Titre correspondant",
+            description="Le titre de la publication correspond au livre recherché.",
+            content_types=("ebook", "audiobook"),
+            conditions=ConditionGroup(
+                conditions=(Condition(field="title", operator="contains", value="{{book_title}}"),)
+            ),
+        ),
+        CustomFormat(
+            id="series-match",
+            name="Série correspondante",
+            description="La publication appartient à la série recherchée.",
+            content_types=("ebook", "audiobook"),
+            conditions=ConditionGroup(
+                conditions=(Condition(field="series", operator="contains", value="{{series_name}}"),)
             ),
         ),
         CustomFormat(
@@ -103,6 +117,8 @@ def default_scoring_configuration() -> ScoringConfiguration:
 
     ebook_formats = (
         "language-french",
+        "book-title-match",
+        "series-match",
         "ebook-epub",
         "ebook-matching-author",
         "requested-volume",
@@ -110,6 +126,8 @@ def default_scoring_configuration() -> ScoringConfiguration:
     )
     audio_formats = (
         "language-french",
+        "book-title-match",
+        "series-match",
         "ebook-matching-author",
         "requested-volume",
         "multi-volume-bundle",
@@ -124,15 +142,17 @@ def default_scoring_configuration() -> ScoringConfiguration:
     for content_type, format_ids in content_profiles:
         label = "ebooks" if content_type == "ebook" else "livres audio"
         for profile_id, profile_name, weights in (
-            ("equilibre", "Équilibré", (40, 25, 60, 120, -500, 25, 20)),
-            ("exigeant", "Exigeant", (80, 40, 80, 250, -800, 60, 40)),
-            ("souple", "Souple", (20, 10, 40, 60, -250, 10, 10)),
-            ("personnalise", "Personnalisé", (0, 0, 0, 0, 0, 0, 0)),
+            ("equilibre", "Équilibré", (40, 90, 15, 25, 60, 120, -500, 25, 20)),
+            ("exigeant", "Exigeant", (80, 120, 25, 40, 80, 250, -800, 60, 40)),
+            ("souple", "Souple", (20, 70, 10, 10, 40, 60, -250, 10, 10)),
+            ("personnalise", "Personnalisé", (0, 0, 0, 0, 0, 0, 0, 0, 0)),
         ):
             score_by_id = dict(
                 zip(
                     (
                         "language-french",
+                        "book-title-match",
+                        "series-match",
                         "ebook-epub",
                         "ebook-matching-author",
                         "requested-volume",
@@ -149,7 +169,7 @@ def default_scoring_configuration() -> ScoringConfiguration:
                     id=f"{content_type}-{profile_id}",
                     name=f"{profile_name} – {label}",
                     content_type=content_type,
-                    enabled=False,
+                    enabled=(profile_id == "equilibre"),
                     format_scores=tuple(
                         ProfileFormatScore(format_id=format_id, score=score_by_id[format_id])
                         for format_id in format_ids

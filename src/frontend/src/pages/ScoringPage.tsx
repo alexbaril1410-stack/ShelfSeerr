@@ -307,19 +307,19 @@ export const ScoringPage = ({ onShowToast }: ScoringPageProps) => {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Notation des publications</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-(--text-muted)">Créez des formats personnalisés, composez vos profils de classement et testez leurs effets sans modifier les téléchargements en cours.</p>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-(--text-muted)">Créez vos formats et profils : le moteur V2 classe directement les résultats Prowlarr, sans modifier les téléchargements en cours.</p>
           </div>
           <button type="button" onClick={() => void handleSave()} disabled={!hasChanges || saving} className="rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-40">{saving ? 'Enregistrement…' : 'Enregistrer les modifications'}</button>
         </div>
         <div className="mt-4 flex flex-wrap gap-2 text-xs">
           <span className="rounded-full bg-amber-500/15 px-3 py-1.5 text-amber-300">Nouveau moteur indépendant</span>
-          <span className="rounded-full bg-(--bg-soft) px-3 py-1.5 text-(--text-muted)">Aucun effet sur le classement actif</span>
+          <span className="rounded-full bg-(--bg-soft) px-3 py-1.5 text-(--text-muted)">Moteur V2 utilisé pour le classement Prowlarr</span>
         </div>
       </header>
 
       <section className="grid gap-3 sm:grid-cols-3">
         <article className="rounded-xl border border-(--border-muted) bg-(--bg-soft) p-4"><p className="text-2xl font-bold">{configuration.custom_formats.length}</p><p className="text-sm text-(--text-muted)">Formats personnalisés</p></article>
-        <article className="rounded-xl border border-(--border-muted) bg-(--bg-soft) p-4"><p className="text-2xl font-bold">{configuration.profiles.filter((item) => item.enabled).length}</p><p className="text-sm text-(--text-muted)">Profils activés pour le futur moteur</p></article>
+        <article className="rounded-xl border border-(--border-muted) bg-(--bg-soft) p-4"><p className="text-2xl font-bold">{configuration.profiles.filter((item) => item.enabled).length}</p><p className="text-sm text-(--text-muted)">Profils actifs</p></article>
         <article className="rounded-xl border border-(--border-muted) bg-(--bg-soft) p-4"><p className="text-2xl font-bold">{configuration.profiles.length}</p><p className="text-sm text-(--text-muted)">Profils disponibles</p></article>
       </section>
 
@@ -381,7 +381,15 @@ export const ScoringPage = ({ onShowToast }: ScoringPageProps) => {
             <div className="space-y-4 rounded-xl border border-(--border-muted) bg-(--bg) p-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1 text-sm"><span className="text-(--text-muted)">Nom du profil</span><input value={activeProfile.name} onChange={(event) => updateProfile(activeProfile.id, (item) => ({ ...item, name: event.target.value }))} className="w-full rounded-lg border border-(--border-muted) bg-(--bg-soft) px-3 py-2" /></label>
-                <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" checked={activeProfile.enabled} onChange={(event) => updateProfile(activeProfile.id, (item) => ({ ...item, enabled: event.target.checked }))} /> Activer ce profil pour une future utilisation</label>
+                <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" checked={activeProfile.enabled} onChange={(event) => {
+                  const enabled = event.target.checked;
+                  setConfiguration((current) => current ? ({
+                    ...current,
+                    profiles: current.profiles.map((item) => item.content_type === activeProfile.content_type
+                      ? { ...item, enabled: enabled && item.id === activeProfile.id }
+                      : item),
+                  }) : current);
+                }} /> Utiliser ce profil pour le classement réel</label>
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 {([['minimum_score', 'Score minimum'], ['target_score', 'Score cible'], ['minimum_improvement', 'Amélioration minimale']] as const).map(([key, label]) => <label key={key} className="space-y-1 text-sm"><span className="text-(--text-muted)">{label}</span><input type="number" value={activeProfile[key]} onChange={(event) => updateProfile(activeProfile.id, (item) => ({ ...item, [key]: Number(event.target.value) }))} className="w-full rounded-lg border border-(--border-muted) bg-(--bg-soft) px-3 py-2" /></label>)}

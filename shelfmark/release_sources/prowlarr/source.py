@@ -44,12 +44,11 @@ from shelfmark.release_sources.prowlarr.api import (
     is_myanonamouse_indexer,
 )
 from shelfmark.release_sources.prowlarr.cache import cache_release
-from shelfmark.release_sources.prowlarr.custom_scoring import (
-    minimum_score,
+from shelfmark.release_sources.prowlarr.release_matching import (
     release_author_matches_book,
     release_title_matches_book,
-    score_release,
 )
+from shelfmark.release_sources.prowlarr.scoring_runtime import apply_scoring_v2
 from shelfmark.release_sources.prowlarr.mam import (
     lookup_torrent_details,
     mam_search_options,
@@ -1504,30 +1503,14 @@ class ProwlarrSource(ReleaseSource):
                         book.search_title or book.title,
                     )
 
-            # Apply the configured custom-format style score after MAM enrichment,
-            # so enriched series/volume/audio metadata can participate in the rules.
-            for release in results:
-                score_release(release, book, content_type)
+            # V2 is the only release-scoring engine; search filters and MAM enrichment stay intact.
+            try:
+                results = apply_scoring_v2(results, book, content_type)
+            except (OSError, RuntimeError, TypeError, ValueError) as exc:
+                logger.error("Prowlarr V2 scoring unavailable; preserving unscored results: %s", exc)
+                for release in results:
+                    release.extra["custom_score"] = 0
 
-            # A minimum of zero deliberately means "do not filter". Positive
-            # thresholds hide only results that fall below the configured score.
-            score_threshold = minimum_score(content_type)
-            if score_threshold > 0:
-                before_threshold = len(results)
-                results = [
-                    release
-                    for release in results
-                    if int(release.extra.get("custom_score", 0)) >= score_threshold
-                ]
-                if len(results) != before_threshold:
-                    logger.info(
-                        "Prowlarr: custom scoring hid %s result(s) below score %s",
-                        before_threshold - len(results),
-                        score_threshold,
-                    )
-
-            # Custom score determines relevance. Prowlarr's indexer priority remains
-            # the first tie-breaker, followed by author affinity and enrichment.
             results.sort(
                 key=lambda r: (
                     -int(r.extra.get("custom_score", 0)),
