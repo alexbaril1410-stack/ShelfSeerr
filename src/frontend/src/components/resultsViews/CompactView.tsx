@@ -122,17 +122,13 @@ export const CompactView = ({
                   // Audiobook artwork must fill the complete square cover slot.
                   // Use block + absolute positioning to eliminate inline-image baseline gaps.
                   objectFit:
-                    contentType === 'audiobook'
+                    contentType === 'audiobook' || book.cover_aspect !== 'square'
                       ? 'cover'
-                      : book.cover_aspect === 'square'
-                        ? 'contain'
-                        : 'cover',
+                      : 'contain',
                   objectPosition:
-                    contentType === 'audiobook'
+                    contentType === 'audiobook' || book.cover_aspect === 'square'
                       ? 'center'
-                      : book.cover_aspect === 'square'
-                        ? 'center'
-                        : 'top',
+                      : 'top',
                   background: 'var(--bg-soft)',
                 }}
                 onLoad={() => setImageLoaded(true)}
