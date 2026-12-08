@@ -325,6 +325,7 @@ class TestHardcoverSeriesSearch:
             limit=2,
             exclude_compilations=True,
             exclude_unreleased=False,
+            french_only=False,
         )
 
         assert "canonical_id: {_is_null: true}" in str(captured["query"])

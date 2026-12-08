@@ -155,6 +155,8 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
         # A four-digit numeric book title is easily confused with a publication
         # year. Do not accept it when it is explicitly formatted as a year.
         if len(wanted) == 1 and wanted[0].isdigit() and len(wanted[0]) == 4:
+            if not release_author_matches_book(release, book):
+                continue
             raw = str(raw_title or "")
             if re.search(
                 rf"(?:\(\s*{re.escape(wanted[0])}\s*\)|"
