@@ -8,7 +8,6 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import TYPE_CHECKING, Any
 
-from shelfmark.release_sources.prowlarr.scoring_models import ContentType
 from shelfmark.release_sources.prowlarr.custom_scoring import (
     minimum_score as legacy_minimum_score,
     release_title_matches_book,
@@ -20,6 +19,7 @@ from shelfmark.release_sources.prowlarr.scoring_evaluator import (
 )
 if TYPE_CHECKING:
     from shelfmark.release_sources import Release
+    from shelfmark.release_sources.prowlarr.scoring_models import ContentType
     from shelfmark.release_sources.prowlarr.scoring_models import ScoringConfiguration
 from shelfmark.release_sources.prowlarr.scoring_simulator import (
     simulate_release,
