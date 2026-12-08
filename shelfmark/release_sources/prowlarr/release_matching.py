@@ -48,11 +48,11 @@ def _volume_from_title(title: str, series_name: str | None = None) -> float | No
     # Common release conventions: "Series Name 2 - Subtitle" and
     # "Series.Name.02.Subtitle". Trackers frequently replace spaces with dots.
     if series_name:
-        series_pattern = r"[\\W_]+".join(
+        series_pattern = r"[\W_]+".join(
             re.escape(token) for token in _text(series_name).split()
         )
         match = re.search(
-            series_pattern + r"[\\W_]+0*(\d{1,2})(?=\\s*(?:[-:–—.]|$))",
+            series_pattern + r"[\W_]+0*(\d{1,2})(?=\s*(?:[-:–—.]|$))",
             title,
             re.IGNORECASE,
         )
