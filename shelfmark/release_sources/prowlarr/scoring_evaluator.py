@@ -242,11 +242,11 @@ def build_release_metadata(release: Any) -> dict[str, Any]:
     if bitrate is not None:
         extra_fields["bitrate"] = bitrate
 
-    for field_name, value in (direct_fields | extra_fields).items():
-        if value is not None and not (isinstance(value, str) and not value.strip()):
-            metadata[field_name] = value
-
-    return metadata
+    return {
+        field_name: value
+        for field_name, value in (direct_fields | extra_fields).items()
+        if value is not None and not (isinstance(value, str) and not value.strip())
+    }
 
 
 def build_book_context(book: Any, requested_volume: Any = None) -> dict[str, Any]:
