@@ -620,7 +620,7 @@ def _matches_requested_content_type(result: dict, requested_type: str) -> bool:
             return True
         if has_ebook_format and not has_audio_format:
             return False
-        return True if has_audio_format else True
+        return True
 
     if has_audio_category:
         return False
