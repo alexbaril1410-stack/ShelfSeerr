@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, TYPE_CHECKING
+from typing import Any, TYPE_CHECKING, TYPE_CHECKING
 
 from shelfmark.release_sources.prowlarr.scoring_config_store import load_scoring_configuration
 from shelfmark.release_sources.prowlarr.scoring_evaluator import (
@@ -12,11 +12,12 @@ from shelfmark.release_sources.prowlarr.scoring_evaluator import (
 from shelfmark.release_sources.prowlarr.scoring_profiles import score_release
 
 if TYPE_CHECKING:
+    if TYPE_CHECKING:
     from shelfmark.release_sources.prowlarr.scoring_models import ContentType, ScoringConfiguration
 def apply_scoring_v2(
     releases: list[Any],
     book: Any,
-    content_type: ContentType,
+    content_type: str,
     *,
     configuration: ScoringConfiguration | None = None,
 ) -> list[Any]:
@@ -26,6 +27,8 @@ def apply_scoring_v2(
     retain their upstream order. Unknown metadata never causes a result to be
     hidden unless even its maximum possible score is below the profile minimum.
     """
+    if content_type not in ("ebook", "audiobook"):
+        return releases
     config = configuration or load_scoring_configuration()
     profile = next(
         (item for item in config.profiles if item.content_type == content_type and item.enabled),
