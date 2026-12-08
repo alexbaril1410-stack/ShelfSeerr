@@ -62,8 +62,10 @@ export const CardView = memo(({
   const { searchMode } = useSearchMode();
   const { t } = useLanguage();
   const isAudiobook = contentType === 'audiobook';
+  const audiobookAuthors = [...(book.authors ?? [])];
+  if (audiobookAuthors.length === 0 && book.author) audiobookAuthors.push(book.author);
   const creatorLabel = isAudiobook
-    ? (book.authors?.length ? book.authors : book.author ? [book.author] : [])
+    ? audiobookAuthors
         .flatMap((author) => author.split(/,\\s*/))
         .map((author) => author.trim())
         .filter(
@@ -222,12 +224,14 @@ export const CardView = memo(({
         </div>
 
         <div
+          role="presentation"
           className="absolute inset-x-2 bottom-2 z-20 transition-opacity duration-200"
           style={{
             opacity: isHovered || showInfoOnTouch ? 1 : 0,
             pointerEvents: isHovered || showInfoOnTouch ? 'auto' : 'none',
           }}
           onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
         >
           <BookActionButton
             book={book}
