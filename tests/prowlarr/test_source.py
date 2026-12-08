@@ -352,7 +352,7 @@ class TestProwlarrLocalizedQueries:
 
         assert fake_client.calls == [("Anything", [3030]), ("my custom", [3030])]
 
-    def test_manual_query_expand_removes_categories(self, monkeypatch):
+    def test_manual_query_expand_keeps_content_type_categories(self, monkeypatch):
         import shelfmark.release_sources.prowlarr.source as prowlarr_source
 
         def fake_get(key: str, default=None):
@@ -380,7 +380,7 @@ class TestProwlarrLocalizedQueries:
         plan = build_release_search_plan(book, languages=["en"], manual_query="my custom")
         source.search(book, plan, expand_search=True, content_type="audiobook")
 
-        assert fake_client.calls == [("Anything", None), ("my custom", None)]
+        assert fake_client.calls == [("Anything", [3030]), ("my custom", [3030])]
 
     def test_search_attaches_configured_seed_time_minutes_to_release(self, monkeypatch):
         import shelfmark.release_sources.prowlarr.source as prowlarr_source
@@ -614,7 +614,7 @@ class TestProwlarrLocalizedQueries:
         assert "A végső birodalom" in fake_client.queries
         assert "Mistborn: The Final Empire" not in fake_client.queries
 
-    def test_auto_expand_logs_query_argument(self, monkeypatch):
+    def test_auto_expand_never_removes_content_type_categories(self, monkeypatch):
         import shelfmark.release_sources.prowlarr.source as prowlarr_source
 
         def fake_get(key: str, default=None):
@@ -650,13 +650,8 @@ class TestProwlarrLocalizedQueries:
         source.search(book, plan, content_type="ebook")
 
         query = fake_client.calls[0][0]
-        assert fake_client.calls == [(query, [7000]), (query, None)]
-        assert info_calls == [
-            (
-                "Prowlarr: no results for query '%s' with category filter, auto-expanding search",
-                (query,),
-            )
-        ]
+        assert fake_client.calls == [(query, [7000])]
+        assert info_calls == []
 
     def test_get_column_config_ignores_indexer_lookup_failure(self, monkeypatch):
         source = ProwlarrSource()
