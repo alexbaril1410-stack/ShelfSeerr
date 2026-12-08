@@ -1000,8 +1000,8 @@ def _looks_like_compilation_title(title: str) -> bool:
         return False
     return bool(
         re.search(
-            r"\\b(?:coffret|intégrale|integrale|omnibus|box\\s*set|complete\\s+collection|"
-            r"complete\\s+series|collector'?s?\\s+set|bundle)\\b",
+            r"\b(?:coffret|intégrale|integrale|omnibus|box\s*set|complete\s+collection|"
+            r"complete\s+series|collector'?s?\s+set|bundle)\b",
             normalized,
             re.IGNORECASE,
         )

@@ -769,7 +769,7 @@ def test_audible_discovery_chart_and_catalogue_are_cached(monkeypatch):
     catalogue_calls = []
 
     class FakeResponse:
-        text = '<div data-asin="B0CACHE0001"></div>'
+        text = '<div data-asin="B0CACHE001"></div>'
 
         def raise_for_status(self):
             return None
@@ -781,7 +781,7 @@ def test_audible_discovery_chart_and_catalogue_are_cached(monkeypatch):
     def fake_request(path, params):
         catalogue_calls.append((path, dict(params)))
         return {
-            "products": [{"asin": "B0CACHE0001", "title": "Livre français", "language": "French"}]
+            "products": [{"asin": "B0CACHE001", "title": "Livre français", "language": "French"}]
         }
 
     monkeypatch.setattr("shelfmark.metadata_providers.audible.requests.get", fake_get)
@@ -790,8 +790,8 @@ def test_audible_discovery_chart_and_catalogue_are_cached(monkeypatch):
     first = provider.discover("popular", limit=1)
     second = provider.discover("popular", limit=1)
 
-    assert [book.provider_id for book in first.books] == ["B0CACHE0001"]
-    assert [book.provider_id for book in second.books] == ["B0CACHE0001"]
+    assert [book.provider_id for book in first.books] == ["B0CACHE001"]
+    assert [book.provider_id for book in second.books] == ["B0CACHE001"]
     assert len(chart_calls) == 1
     assert len(catalogue_calls) == 1
     cache.clear()
