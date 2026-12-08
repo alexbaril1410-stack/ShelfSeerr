@@ -64,7 +64,7 @@ export const TagListField = ({
   const [draft, setDraft] = useState('');
   const normalizeUrls = field.normalizeUrls ?? true;
 
-  const tags = useMemo(() => (value ?? []).map(String).filter((t) => t.trim() !== ''), [value]);
+  const tags = useMemo(() => (value ?? []).map(String).filter((tag) => tag.trim() !== ''), [value]);
   const tagEntries = useMemo(() => createTagEntries(tags), [tags]);
 
   const addFromRaw = (raw: string) => {
