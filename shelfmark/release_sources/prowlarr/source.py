@@ -1498,9 +1498,7 @@ class ProwlarrSource(ReleaseSource):
             max_bytes = _max_release_bytes(content_type)
             oversized = 0
             for raw_result in all_results:
-                if not plan.manual_query and not _matches_requested_content_type(
-                    raw_result, content_type
-                ):
+                if not _matches_requested_content_type(raw_result, content_type):
                     logger.debug(
                         "Prowlarr: hiding '%s' because it does not match requested content type '%s'",
                         raw_result.get("title", "Unknown"),
