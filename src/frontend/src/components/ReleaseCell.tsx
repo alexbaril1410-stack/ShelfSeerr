@@ -12,6 +12,18 @@ import {
 import { getUnrecognizedReleaseFormats } from '../utils/releaseFormats';
 import { Tooltip } from './shared/Tooltip';
 
+interface ScoreBreakdownItem {
+  name?: string;
+  score?: number;
+  matched_value?: string;
+}
+
+const isScoreBreakdownItem = (value: unknown): value is ScoreBreakdownItem =>
+  isRecord(value) &&
+  (value.name === undefined || typeof value.name === 'string') &&
+  (value.score === undefined || typeof value.score === 'number') &&
+  (value.matched_value === undefined || typeof value.matched_value === 'string');
+
 interface ReleaseCellProps {
   column: ColumnSchema;
   release: Release;
@@ -595,26 +607,30 @@ export const ReleaseCell = ({
       }
       const isCustomScore = column.key === 'extra.custom_score';
       const scoreBreakdown = isCustomScore && Array.isArray(release.extra?.custom_score_breakdown)
-        ? release.extra.custom_score_breakdown as Array<{ name?: string; score?: number; matched_value?: string }>
+        ? release.extra.custom_score_breakdown.filter(isScoreBreakdownItem)
         : [];
       const scoreTooltip = isCustomScore ? (
         <div className="flex min-w-36 flex-col gap-1.5">
           <div className="font-semibold">Détail du score</div>
-          {scoreBreakdown.length ? scoreBreakdown.map((rule, index) => (
-            <div key={`${rule.name ?? 'rule'}-${index}`} className="flex items-start justify-between gap-3">
-              <span>{rule.name ?? 'Règle'}</span>
-              <span className="font-semibold tabular-nums">{(Number(rule.score) > 0 ? '+' : '') + Number(rule.score || 0)}</span>
-            </div>
-          )) : <span className="text-gray-500">Aucune règle déclenchée</span>}
+          {scoreBreakdown.length ? scoreBreakdown.map((rule) => {
+            const score = rule.score ?? 0;
+            const key = `${rule.name ?? 'rule'}-${score}-${rule.matched_value ?? ''}`;
+            return (
+              <div key={key} className="flex items-start justify-between gap-3">
+                <span>{rule.name ?? 'Règle'}</span>
+                <span className="font-semibold tabular-nums">{(score > 0 ? '+' : '') + score}</span>
+              </div>
+            );
+          }) : <span className="text-gray-500">Aucune règle déclenchée</span>}
         </div>
       ) : null;
-      const scoreClass = isCustomScore
-        ? Number(cellValue) > 0
-          ? 'font-semibold text-emerald-600 dark:text-emerald-400'
-          : Number(cellValue) < 0
-            ? 'font-semibold text-red-600 dark:text-red-400'
-            : 'text-gray-500 dark:text-gray-400'
-        : 'text-gray-600 dark:text-gray-300';
+      let scoreClass = 'text-gray-600 dark:text-gray-300';
+      if (isCustomScore) {
+        const score = Number(cellValue);
+        if (score > 0) scoreClass = 'font-semibold text-emerald-600 dark:text-emerald-400';
+        else if (score < 0) scoreClass = 'font-semibold text-red-600 dark:text-red-400';
+        else scoreClass = 'text-gray-500 dark:text-gray-400';
+      }
       const scoreContent = (
         <div className={`flex items-center ${alignClass} text-xs ${scoreClass}`}>
           {displayValue}
