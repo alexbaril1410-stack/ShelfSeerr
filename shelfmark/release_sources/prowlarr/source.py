@@ -1512,27 +1512,9 @@ class ProwlarrSource(ReleaseSource):
                     # Enrichment only decorates rows; never let it lose the search.
                     logger.warning("MAM enrichment failed", exc_info=True)
 
-            # Prefer results that identify the requested author for every title,
-            # not only one-word titles. If no indexer provides the author, fall back
-            # to the already title-filtered results rather than returning nothing.
-            if not plan.manual_query and results:
-                author_matched = [
-                    release for release in results if release_author_matches_book(release, book)
-                ]
-                if author_matched:
-                    logger.info(
-                        "Prowlarr: author match retained %s/%s result(s) for '%s'",
-                        len(author_matched),
-                        len(results),
-                        book.search_title or book.title,
-                    )
-                    results = author_matched
-                else:
-                    logger.info(
-                        "Prowlarr: no explicit author match for '%s'; "
-                        "falling back to title-matched results",
-                        book.search_title or book.title,
-                    )
+            # Like Radarr/Sonarr, author/title evidence ranks search reports;
+            # an author missing from the torrent name is not a rejection reason.
+            # Some trackers omit authors entirely or place them in descriptions.
 
             # V2 is the only release-scoring engine; search filters and MAM enrichment stay intact.
             try:
