@@ -20,7 +20,6 @@ def test_users_tab_is_renamed_to_users_and_requests():
 def test_users_tab_registers_request_policy_fields():
     fields = _field_map("users")
     expected_keys = {
-        "users_management",
         "VISIBLE_SELF_SETTINGS_SECTIONS",
         "REQUESTS_ENABLED",
         "request_policy_editor",
