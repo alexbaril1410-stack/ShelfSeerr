@@ -4,6 +4,7 @@ The public catalogue endpoint is unofficial and may change without notice. No
 Audible account credentials are required for public catalogue searches.
 """
 
+import re
 from contextlib import suppress
 from datetime import date
 from html import unescape
@@ -12,7 +13,6 @@ from typing import Any
 from urllib.parse import quote
 
 import requests
-import re
 
 from shelfmark.core.cache import cacheable
 from shelfmark.core.config import config as app_config
