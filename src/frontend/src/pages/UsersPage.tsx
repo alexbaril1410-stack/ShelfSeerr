@@ -11,6 +11,9 @@ interface UsersPageProps {
   onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
+const isSaveHandler = (value: unknown): value is () => void | Promise<void> =>
+  typeof value === 'function';
+
 const usersField = {
   key: 'users_management',
   label: 'Users',
@@ -61,6 +64,7 @@ export const UsersPage = ({ onShowToast }: UsersPageProps) => {
   if (error || !tab) return <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-400">{error || t('Unable to load users')}</div>;
 
   const isOverrides = uiState.routeKind === 'edit-overrides';
+  const saveHandler = isSaveHandler(uiState.onSave) ? uiState.onSave : null;
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10">
       {!isOverrides && (
@@ -78,16 +82,16 @@ export const UsersPage = ({ onShowToast }: UsersPageProps) => {
         tab={tab}
         values={values}
         onChange={() => undefined}
-        onAction={async () => ({ success: false, message: 'Unsupported action' })}
+        onAction={() => ({ success: false, message: 'Unsupported action' })}
         uiState={uiState}
         onUiStateChange={handleUiStateChange}
         isDisabled={false}
         authMode={authMode}
         onShowToast={onShowToast}
       />
-      {isOverrides && typeof uiState.onSave === 'function' && (
+      {isOverrides && saveHandler && (
         <div className="sticky bottom-3 flex justify-end rounded-xl border border-(--border-muted) bg-(--bg) p-3 shadow-xl">
-          <button type="button" onClick={() => { void (uiState.onSave as () => void | Promise<void>)(); }} disabled={Boolean(uiState.isSaving)} className="rounded-lg bg-violet-600 px-5 py-2 text-sm font-semibold text-white disabled:opacity-50">{t(uiState.isSaving ? 'Saving...' : 'Save changes')}</button>
+          <button type="button" onClick={() => { void saveHandler(); }} disabled={Boolean(uiState.isSaving)} className="rounded-lg bg-violet-600 px-5 py-2 text-sm font-semibold text-white disabled:opacity-50">{t(uiState.isSaving ? 'Saving...' : 'Save changes')}</button>
         </div>
       )}
     </div>
