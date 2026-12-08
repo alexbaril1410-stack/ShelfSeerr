@@ -199,8 +199,7 @@ export const RequestPolicyGrid = ({
                     }`}
                   >
                     <DropdownList
-                      options={REQUEST_POLICY_DEFAULT_OPTIONS.map((option) => ({
-                        ...option,
+                      options={REQUEST_POLICY_DEFAULT_OPTIONS.map((option) => Object.assign({}, option, {
                         label: t(option.label),
                         description: t(option.description),
                       }))}
