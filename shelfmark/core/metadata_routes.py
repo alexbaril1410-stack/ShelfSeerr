@@ -282,6 +282,7 @@ def register_metadata_routes(
                 seen_ids = set()
                 page = 1
                 has_more = True
+                page_result: Any = None
                 while len(collected) < limit and has_more and page <= 5:
                     page_result = provider.search_paginated(
                         MetadataSearchOptions(
@@ -302,6 +303,8 @@ def register_metadata_routes(
                             break
                     has_more = page_result.has_more
                     page += 1
+                if page_result is None:
+                    raise RuntimeError("Metadata discovery did not return a result page")
                 result = page_result
                 result.books = collected
             elif (
@@ -380,10 +383,11 @@ def register_metadata_routes(
             execute_query = getattr(provider, "_execute_query", None)
             if not callable(execute_query):
                 raise RuntimeError("Hardcover diagnostic requires the Hardcover provider")
-            raw_result = execute_query(
+            query_result = execute_query(
                 HARDCOVER_CATALOGUE_BOOKS_QUERY,
                 {"limit": limit, "offset": 0},
-            ) or {}
+            )
+            raw_result: dict[str, Any] = query_result if isinstance(query_result, dict) else {}
             raw_books = raw_result.get("books") or []
             aggregate = raw_result.get("books_aggregate") or {}
             raw_summary = []
