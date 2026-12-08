@@ -804,12 +804,12 @@ function App() {
 
   // Direct visits to /books and /audiobooks have no hash to bootstrap from.
   // Start the same provider search that the content selector starts, once per route entry.
-  const routeContentType: ContentType | null =
-    location.pathname === '/audiobooks'
-      ? 'audiobook'
-      : location.pathname === '/books'
-        ? 'ebook'
-        : null;
+  let routeContentType: ContentType | null = null;
+  if (location.pathname === '/audiobooks') {
+    routeContentType = 'audiobook';
+  } else if (location.pathname === '/books') {
+    routeContentType = 'ebook';
+  }
 
   useDependencyEffect(() => {
     if (!routeContentType) {
@@ -1079,10 +1079,10 @@ function App() {
       {
         key: 'ebook-trending',
         load: () => discoverMetadata('trending', 'ebook'),
-        update: (books: Book[]) =>
+        update: (shelfBooks: Book[]) =>
           setDiscoveryShelves((current) => ({
             ...current,
-            ebook: { ...current.ebook, trending: books },
+            ebook: { ...current.ebook, trending: shelfBooks },
           })),
       },
       {
@@ -1091,7 +1091,7 @@ function App() {
         update: (books: Book[]) =>
           setDiscoveryShelves((current) => ({
             ...current,
-            ebook: { ...current.ebook, popular: books },
+            ebook: { ...current.ebook, popular: shelfBooks },
           })),
       },
       {
@@ -2562,7 +2562,7 @@ function App() {
         showToast('Impossible de charger cette série.', 'error');
       }
     },
-    [clearTracking, config, handleSearch, setSearchInput, setContentType, showToast],
+    [clearTracking, config, getBookContentType, handleSearch, setSearchInput, setActiveQueryTarget, setActiveResultsSort, setContentType, showToast],
   );
 
   const canSearchSeriesForBook = useCallback(
