@@ -67,9 +67,7 @@ let settingsCacheLoadPromise: Promise<SettingsResponse> | null = null;
 const hydrateSettingsResponse = (response: SettingsResponse): HydratedSettingsState => {
   const tabs = response.tabs.filter((tab) => tab.name !== 'custom_scores').map((tab) => {
     if (tab.name === 'general') {
-      return {
-        ...Object.assign({}, tab, { fields: [THEME_FIELD, ...tab.fields] }),
-      };
+      return Object.assign({}, tab, { fields: [THEME_FIELD, ...tab.fields] });
     }
     return tab;
   });
