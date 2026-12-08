@@ -200,7 +200,7 @@ const SortControl = ({ value, onChange, metadataSortOptions }: SortControlProps)
         ? metadataSortOptions
         : DEFAULT_UNIVERSAL_SORT_OPTIONS;
   }
-  const localizedSortOptions = sortOptions.map((option) => ({ ...option, label: t(option.label) }));
+  const localizedSortOptions = sortOptions.map((option) => Object.assign({}, option, { label: t(option.label) }));
   const selected =
     localizedSortOptions.find((option) => option.value === value) ?? localizedSortOptions[0];
 
