@@ -146,6 +146,7 @@ class TestHardcoverSeriesSearch:
             *,
             exclude_compilations: bool,
             exclude_unreleased: bool,
+            french_only: bool,
         ) -> SearchResult:
             captured["series_id"] = series_id
             captured["page"] = page
@@ -207,6 +208,7 @@ class TestHardcoverSeriesSearch:
             *,
             exclude_compilations: bool,
             exclude_unreleased: bool,
+            french_only: bool,
         ) -> SearchResult:
             captured["series_id"] = series_id
             captured["exclude_compilations"] = int(exclude_compilations)
