@@ -18,7 +18,7 @@ export const useToast = () => {
 
       if (!persistent) {
         setTimeout(() => {
-          setToasts((prev) => prev.filter((t) => t.id !== id));
+          setToasts((prev) => prev.filter((toast) => toast.id !== id));
         }, 4000);
       }
 
