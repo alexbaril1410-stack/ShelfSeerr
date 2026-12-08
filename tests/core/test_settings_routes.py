@@ -229,6 +229,52 @@ def test_action_reports_an_operational_error(admin):
     assert resp.json == {"error": "boom"}
 
 
+def test_v2_comparison_endpoint_is_read_only_and_returns_both_engines(admin):
+    expected = {
+        "live_engine": "legacy",
+        "v2_is_live": False,
+        "legacy": {"score": 10},
+        "v2": {"profiles": []},
+    }
+    payload = {
+        "configuration": {"schema_version": 1, "custom_formats": [], "profiles": []},
+        "content_type": "ebook",
+        "release": {
+            "source": "prowlarr",
+            "source_id": "release-1",
+            "title": "Titre du livre",
+            "extra": {},
+        },
+        "book": {"search_title": "Titre du livre"},
+    }
+    with patch(
+        "shelfmark.release_sources.prowlarr.scoring_comparison.compare_release_scoring",
+        return_value=expected,
+    ) as compare:
+        resp = admin.post("/api/settings/custom-scores-v2/compare", json=payload)
+
+    assert resp.status_code == 200
+    assert resp.json == expected
+    compare.assert_called_once()
+    assert compare.call_args.args[1].source_id == "release-1"
+    assert compare.call_args.args[2].search_title == "Titre du livre"
+
+
+def test_v2_comparison_endpoint_rejects_invalid_release(admin):
+    resp = admin.post(
+        "/api/settings/custom-scores-v2/compare",
+        json={
+            "configuration": {"schema_version": 1, "custom_formats": [], "profiles": []},
+            "content_type": "ebook",
+            "release": {"title": "Missing source identity"},
+            "book": {},
+        },
+    )
+
+    assert resp.status_code == 400
+    assert "publication" in resp.json["error"]
+
+
 # --------------------------------------------------------------------------- #
 # Auth
 # --------------------------------------------------------------------------- #
@@ -238,6 +284,7 @@ _ROUTES = [
     ("get", "/api/settings/general"),
     ("put", "/api/settings/general"),
     ("post", "/api/settings/general/action/test_it"),
+    ("post", "/api/settings/custom-scores-v2/compare"),
 ]
 
 
