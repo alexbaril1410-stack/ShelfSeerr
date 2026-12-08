@@ -217,7 +217,6 @@ def build_release_metadata(release: Any) -> dict[str, Any]:
     """
     extra = getattr(release, "extra", None)
     extra = extra if isinstance(extra, Mapping) else {}
-    metadata: dict[str, Any] = {}
 
     direct_fields = {
         "title": getattr(release, "title", None),
