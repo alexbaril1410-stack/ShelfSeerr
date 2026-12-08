@@ -155,8 +155,6 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
         # A four-digit numeric book title is easily confused with a publication
         # year. Do not accept it when it is explicitly formatted as a year.
         if len(wanted) == 1 and wanted[0].isdigit() and len(wanted[0]) == 4:
-            if not release_author_matches_book(release, book):
-                continue
             raw = str(raw_title or "")
             if re.search(
                 rf"(?:\(\s*{re.escape(wanted[0])}\s*\)|"
@@ -218,13 +216,13 @@ def _release_language_signal(release: Release) -> str | None:
     # Check explicit French tags first; VO/ENG/EN markers are not inferred from
     # arbitrary words, only standalone tokens or bracketed release labels.
     if re.search(
-        r"(?:^|[\s._\[\](){}-])(?:VF|VFF|VFQ|FR|FRA)(?:$|[\s._\[\](){}-])",
+        r"(?:^|[\s._\[\](){}-])(?:VF|VFF|VFQ|FR|FRENCH|FRA)(?:$|[\s._\[\](){}-])",
         title,
         re.IGNORECASE,
     ):
         return "fr"
     if re.search(
-        r"(?:^|[\s._\[\](){}-])(?:VO|VOSTFR|VOST|ENG)(?:$|[\s._\[\](){}-])",
+        r"(?:^|[\s._\[\](){}-])(?:VO|VOSTFR|VOST|ENG|ENGLISH)(?:$|[\s._\[\](){}-])",
         title,
         re.IGNORECASE,
     ):
