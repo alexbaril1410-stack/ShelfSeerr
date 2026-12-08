@@ -176,9 +176,8 @@ def test_parse_audible_product_extracts_contributors_series_and_html_description
             "contributors": [
                 {"name": "Matt Dinniman", "role": "Author"},
                 {"name": "Jeff Hays", "role": "Narrator"},
-            "series": [{"asin": "B0SERIES99", "title": "Dungeon Crawler Carl", "sequence": "1"}],
-
             ],
+            "series": [{"asin": "B0SERIES99", "title": "Dungeon Crawler Carl", "sequence": "1"}],
             "publisher_summary": "<p>First paragraph.</p><p>Second <strong>paragraph</strong>.</p>",
         },
         "fr",

@@ -1,13 +1,7 @@
-import type {
-  SettingsField,
-  SelectFieldConfig,
-  MultiSelectFieldConfig,
-  OrderableListFieldConfig,
-  TableFieldConfig,
-  CustomComponentFieldConfig,
-} from '../../types/settings';
+import type { SettingsField } from '../../types/settings';
 
 type Translate = (value: string) => string;
+type LabeledSettingsField = Exclude<SettingsField, { type: 'HeadingField' }>;
 
 const translateOption = <T extends { label: string; description?: string; disabledReason?: string }>(
   option: T,
@@ -44,33 +38,40 @@ export const translateSettingsField = (
     };
   }
 
-  const base = {
-    ...field,
-    label: t(field.label),
-    description: field.description ? t(field.description) : undefined,
-    disabledReason: field.disabledReason ? t(field.disabledReason) : undefined,
-    ...('placeholder' in field
-      ? { placeholder: field.placeholder ? t(field.placeholder) : undefined }
+  const translateBase = <T extends LabeledSettingsField>(value: T) => ({
+    ...value,
+    label: t(value.label),
+    description: value.description ? t(value.description) : undefined,
+    disabledReason: value.disabledReason ? t(value.disabledReason) : undefined,
+    ...('placeholder' in value
+      ? { placeholder: value.placeholder ? t(value.placeholder) : undefined }
       : {}),
-  };
+  });
 
   switch (field.type) {
-    case 'SelectField':
+    case 'SelectField': {
+      const base = translateBase(field);
       return {
         ...base,
         options: field.options.map((option) => translateOption(option, t)),
-      } satisfies SelectFieldConfig;
-    case 'MultiSelectField':
+      };
+    }
+    case 'MultiSelectField': {
+      const base = translateBase(field);
       return {
         ...base,
         options: field.options.map((option) => translateOption(option, t)),
-      } satisfies MultiSelectFieldConfig;
-    case 'OrderableListField':
+      };
+    }
+    case 'OrderableListField': {
+      const base = translateBase(field);
       return {
         ...base,
         options: field.options.map((option) => translateOption(option, t)),
-      } satisfies OrderableListFieldConfig;
-    case 'TableField':
+      };
+    }
+    case 'TableField': {
+      const base = translateBase(field);
       return {
         ...base,
         addLabel: field.addLabel ? t(field.addLabel) : undefined,
@@ -85,22 +86,25 @@ export const translateSettingsField = (
             description: option.description ? t(option.description) : undefined,
           })),
         })),
-      } satisfies TableFieldConfig;
-    case 'CustomComponentField':
+      };
+    }
+    case 'CustomComponentField': {
+      const base = translateBase(field);
       return {
         ...base,
         boundFields: field.boundFields?.map((boundField) =>
           translateSettingsField(boundField, t),
         ),
-      } satisfies CustomComponentFieldConfig;
+      };
+    }
     case 'TextField':
     case 'PasswordField':
     case 'NumberField':
     case 'CheckboxField':
     case 'TagListField':
     case 'ActionButton':
-      return base;
+      return translateBase(field);
     default:
-      throw new Error(`Unsupported settings field type: ${field.type}`);
+      throw new Error('Unsupported settings field type');
   }
 };

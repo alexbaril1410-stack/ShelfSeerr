@@ -107,7 +107,7 @@ export const SearchSection = ({
   const [activeDiscoveryCardId, setActiveDiscoveryCardId] = useState<string | null>(null);
 
   useDependencyEffect(() => {
-    if (!showDiscoveryShelves || recentRequests !== null) return;
+    if (!showDiscoveryShelves || recentRequests !== null) return undefined;
     let active = true;
     listRequests(isAdmin)
       .then((records) => {

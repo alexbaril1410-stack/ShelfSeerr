@@ -757,7 +757,7 @@ function App() {
   useDependencyEffect(() => {
     if (!requestRoleIsAdmin || !isAuthenticated) {
       setBlockedBookKeys(new Set());
-      return;
+      return undefined;
     }
     let active = true;
     void fetchBlockedBooks().then((items) => {
@@ -1066,7 +1066,7 @@ function App() {
   useDependencyEffect(() => {
     if (!isAuthenticated || (location.pathname !== '/discover' && location.pathname !== '/') || !isInitialState) {
       setIsDiscoveryLoading(false);
-      return;
+      return undefined;
     }
 
     let isCurrent = true;
@@ -3171,7 +3171,7 @@ function App() {
   const appElement =
     authRequired && !isAuthenticated ? <Navigate to={loginRedirectPath} replace /> : mainAppContent;
 
-  const renderMainContent = () => {
+  function renderMainContent() {
     if (location.pathname === '/users') {
       return requestRoleIsAdmin
         ? <UsersPage onShowToast={showToast} />
@@ -3188,7 +3188,7 @@ function App() {
         <RequestsPage
           isAdmin={requestRoleIsAdmin}
           onApprove={(record) => { void handleRequestApprove(record.id, record); }}
-          onReject={(id) => { void handleRequestReject(id); }}
+          onReject={async (id) => { await handleRequestReject(id); }}
           onReopen={(id) => { void handleRequestReopen(id); }}
           onCancel={(id) => { void handleRequestCancel(id); }}
         />
@@ -3289,8 +3289,7 @@ function App() {
                 />
                 </Suspense>
     );
-  };
-
+  }
 
   return (
     <>

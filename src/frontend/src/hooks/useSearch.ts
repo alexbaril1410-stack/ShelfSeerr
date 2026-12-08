@@ -113,7 +113,7 @@ export function useSearch(options: UseSearchOptions): UseSearchReturn {
     searchGenerationRef.current += 1;
     searchAbortControllerRef.current?.abort();
     loadMoreAbortControllerRef.current?.abort();
-  }, []);
+  });
 
   const getBookIdentity = useCallback((book: Book): string => {
     const provider = book.provider ?? '';

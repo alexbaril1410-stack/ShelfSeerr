@@ -69,13 +69,13 @@ export const ResultsSection = ({
   const onGetReleasesLatest = useLatestCallback(onGetReleases);
 
   useDependencyEffect(() => {
-    if (searchMode !== 'universal' || !hasMore || !onLoadMore || isLoadingMore) return;
+    if (searchMode !== 'universal' || !hasMore || !onLoadMore || isLoadingMore) return undefined;
     const sentinel = loadMoreSentinelRef.current;
-    if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return undefined;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) void onLoadMore();
+        if (entries.some((entry) => entry.isIntersecting)) onLoadMore();
       },
       { rootMargin: '700px 0px' },
     );

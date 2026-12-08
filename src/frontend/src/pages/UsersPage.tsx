@@ -82,7 +82,7 @@ export const UsersPage = ({ onShowToast }: UsersPageProps) => {
         tab={tab}
         values={values}
         onChange={() => undefined}
-        onAction={() => ({ success: false, message: 'Unsupported action' })}
+        onAction={async () => ({ success: false, message: 'Unsupported action' })}
         uiState={uiState}
         onUiStateChange={handleUiStateChange}
         isDisabled={false}
