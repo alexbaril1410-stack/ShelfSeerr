@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useDependencyEffect } from '../hooks/useMountEffect';
 import { useLanguage } from '../contexts/LanguageContext';
 import { deleteAdminRequest, listRequests } from '../services/api';
 import type { RequestRecord } from '../types';
@@ -68,7 +69,7 @@ export const RequestsPage = ({ isAdmin, onApprove, onReject, onReopen, onCancel 
       setError(e instanceof Error ? e.message : t('Unable to load requests'));
     } finally { setLoading(false); }
   }, [isAdmin, t]);
-  useEffect(() => {
+  useDependencyEffect(() => {
     void refresh();
     const timer = window.setInterval(() => void refresh(), 15000);
     return () => window.clearInterval(timer);
