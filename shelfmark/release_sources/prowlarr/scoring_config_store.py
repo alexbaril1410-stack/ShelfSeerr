@@ -127,8 +127,7 @@ def default_scoring_configuration() -> ScoringConfiguration:
                 minimum_improvement=0,
             ))
 
-    configuration = ScoringConfiguration(custom_formats=formats, profiles=tuple(profiles))
-    return configuration
+    return ScoringConfiguration(custom_formats=formats, profiles=tuple(profiles))
 
 
 def load_scoring_configuration() -> ScoringConfiguration:
@@ -138,7 +137,7 @@ def load_scoring_configuration() -> ScoringConfiguration:
     if raw is None:
         return default_scoring_configuration()
     if not isinstance(raw, dict):
-        raise ValueError(f"{CONFIG_KEY} must contain a JSON object")
+        raise TypeError(f"{CONFIG_KEY} must contain a JSON object")
     return configuration_from_dict(raw)
 
 
