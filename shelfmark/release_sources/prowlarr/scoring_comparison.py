@@ -8,11 +8,9 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import TYPE_CHECKING, Any
 
-from shelfmark.release_sources.prowlarr.custom_scoring import (
-    minimum_score as legacy_minimum_score,
-    release_title_matches_book,
-    score_release as legacy_score_release,
-)
+from shelfmark.release_sources.prowlarr.custom_scoring import minimum_score as legacy_minimum_score
+from shelfmark.release_sources.prowlarr.custom_scoring import release_title_matches_book
+from shelfmark.release_sources.prowlarr.custom_scoring import score_release as legacy_score_release
 from shelfmark.release_sources.prowlarr.scoring_evaluator import (
     build_book_context,
     build_release_metadata,
