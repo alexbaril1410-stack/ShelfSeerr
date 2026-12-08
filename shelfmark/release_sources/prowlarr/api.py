@@ -5,6 +5,7 @@ from contextlib import suppress
 from datetime import UTC, datetime
 from http import HTTPStatus
 from typing import Any, TypedDict
+from threading import local
 
 import requests
 
@@ -158,6 +159,7 @@ class ProwlarrClient:
         self.timeout = timeout
         self.indexer_timeout = resolve_indexer_timeout(indexer_timeout)
         self._session = requests.Session()
+        self._thread_local = local()
         self._session.headers.update(
             {
                 "X-Api-Key": api_key,
@@ -430,14 +432,24 @@ class ProwlarrClient:
         logger.debug("Prowlarr API: GET %s (torznab)", url)
 
         try:
-            response = self._session.get(
+            # Release searches are dispatched concurrently (as in Sonarr/Radarr).
+            # requests.Session is not guaranteed thread-safe, so each worker owns
+            # its own persistent session instead of sharing the API session.
+            session = getattr(self._thread_local, "torznab_session", None)
+            if session is None:
+                session = requests.Session()
+                session.headers.update(
+                    {
+                        "X-Api-Key": self.api_key,
+                        "Accept": "application/rss+xml, application/xml;q=0.9, */*;q=0.8",
+                    }
+                )
+                self._thread_local.torznab_session = session
+
+            response = session.get(
                 url=url,
                 params=params,
                 timeout=(_CONNECT_TIMEOUT_SECONDS, self.indexer_timeout),
-                headers={
-                    # Override the session default JSON accept header.
-                    "Accept": "application/rss+xml, application/xml;q=0.9, */*;q=0.8"
-                },
                 proxies=get_proxies(url),
                 verify=get_ssl_verify(url),
             )
