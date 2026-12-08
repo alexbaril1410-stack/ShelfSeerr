@@ -1,10 +1,10 @@
 from shelfmark.release_sources import Release
 from shelfmark.release_sources.prowlarr.custom_scoring import (
     _release_language_signal,
-    release_title_matches_book,
-    release_author_matches_book,
-    score_release,
     minimum_score,
+    release_author_matches_book,
+    release_title_matches_book,
+    score_release,
 )
 from shelfmark.metadata_providers import BookMetadata
 
