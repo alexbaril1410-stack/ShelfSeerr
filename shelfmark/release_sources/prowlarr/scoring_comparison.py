@@ -31,7 +31,7 @@ def compare_release_scoring(
     book: Any,
     content_type: str,
     *,
-    profile_ids: list[str] | None = None,
+    profile_ids: tuple[str, ...] | None = None,
 ) -> dict[str, Any]:
     """Compare both scoring systems against the same immutable release snapshot.
 
