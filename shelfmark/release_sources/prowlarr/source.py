@@ -582,56 +582,6 @@ def _detect_content_type_from_categories(categories: list, fallback: str = "book
     return "other"
 
 
-def _matches_requested_content_type(result: dict, requested_type: str) -> bool:
-    """Keep ebook and audiobook searches isolated despite inconsistent indexer categories.
-
-    Prowlarr can return releases whose category metadata contradicts the search
-    category (or whose indexer has no useful categories at all). Category IDs are
-    the strongest signal; explicit file formats are the fallback. Unknown releases
-    remain visible rather than being discarded solely because an indexer omitted
-    metadata.
-    """
-    requested = "audiobook" if requested_type == "audiobook" else "ebook"
-    categories = result.get("categories") or []
-    category_ids = {
-        category.get("id") if isinstance(category, dict) else category
-        for category in categories
-        if (isinstance(category, dict) and category.get("id") is not None)
-        or isinstance(category, int)
-    }
-    has_audio_category = bool(category_ids & AUDIOBOOK_CATEGORY_IDS)
-    has_book_category = any(category_id in BOOK_CATEGORY_RANGE for category_id in category_ids)
-
-    raw_title = str(result.get("title") or "")
-    declared_formats, _ = _split_mam_formats(raw_title)
-    detected_format = _extract_format(raw_title)
-    formats = set(declared_formats)
-    if detected_format:
-        formats.add(detected_format)
-
-    has_audio_format = bool(formats & set(AUDIOBOOK_FORMATS))
-    has_ebook_format = bool(formats & set(EBOOK_FORMATS))
-
-    # A concrete file format is more reliable than an indexer category:
-    # some trackers incorrectly file MP3/M4B releases under Books (7000).
-    if requested == "audiobook":
-        if has_audio_format:
-            return True
-        if has_ebook_format:
-            return False
-        if has_book_category:
-            return False
-        return True
-
-    if has_ebook_format:
-        return True
-    if has_audio_format:
-        return False
-    if has_audio_category:
-        return False
-    return True
-
-
 def _extract_capability_category_ids(categories: list[dict]) -> set[int]:
     """Flatten capability categories and subcategories into a single ID set."""
     category_ids: set[int] = set()
@@ -1499,13 +1449,6 @@ class ProwlarrSource(ReleaseSource):
             max_bytes = _max_release_bytes(content_type)
             oversized = 0
             for raw_result in all_results:
-                if not _matches_requested_content_type(raw_result, content_type):
-                    logger.debug(
-                        "Prowlarr: hiding '%s' because it does not match requested content type '%s'",
-                        raw_result.get("title", "Unknown"),
-                        content_type,
-                    )
-                    continue
                 if _is_over_size(raw_result, max_bytes):
                     oversized += 1
                     continue
