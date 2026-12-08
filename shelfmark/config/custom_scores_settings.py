@@ -4,8 +4,8 @@ from shelfmark.core.settings_registry import (
     CheckboxField,
     HeadingField,
     NumberField,
-    TableField,
     SettingsField,
+    TableField,
     register_settings,
 )
 
