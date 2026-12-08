@@ -357,7 +357,9 @@ def score_release(release: Release, book: Any, content_type: str) -> int:
                 "score": -300,
                 "matched_value": str(language_signal),
             })
-    for rule in config.get(rules_key, []) or []:
+    raw_rules = config.get(rules_key, [])
+    rules = raw_rules if isinstance(raw_rules, list) else []
+    for rule in rules:
         if not isinstance(rule, dict) or not rule.get("enabled", True):
             continue
         field = str(rule.get("field") or "")
