@@ -2669,6 +2669,7 @@ class HardcoverProvider(MetadataProvider):
         *,
         limit: int = 20,
         user_id: int | None = None,
+        page: int = 1,
     ) -> SearchResult:
         """Browse Hardcover catalogue shelves using native catalogue ordering."""
         if not self.api_key:
@@ -3118,7 +3119,7 @@ class HardcoverProvider(MetadataProvider):
                 app_config.get("HARDCOVER_FRENCH_ONLY", True),
                 default=True,
             )
-            french_titles: dict[int, str] | None = {}
+            french_titles: dict[int, dict[str, Any]] | None = {}
             if french_only:
                 book_ids = tuple(
                     sorted(
