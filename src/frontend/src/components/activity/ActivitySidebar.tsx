@@ -470,12 +470,15 @@ export const ActivitySidebar = ({
     });
 
     return visibleCategoryOrder
-      .map((key) => ({
-        key,
-        label: t(getCategoryLabel(key, isAdmin)),
-        hint: getCategoryHint(key, isAdmin) ? t(getCategoryHint(key, isAdmin)!) : undefined,
-        items: (grouped.get(key) ?? []).toSorted((left, right) => right.timestamp - left.timestamp),
-      }))
+      .map((key) => {
+        const hint = getCategoryHint(key, isAdmin);
+        return {
+          key,
+          label: t(getCategoryLabel(key, isAdmin)),
+          hint: hint ? t(hint) : undefined,
+          items: (grouped.get(key) ?? []).toSorted((left, right) => right.timestamp - left.timestamp),
+        };
+      })
       .filter((group) => group.items.length > 0);
   }, [effectiveActiveTab, isAdmin, t, visibleItems, visibleCategoryOrder]);
 
