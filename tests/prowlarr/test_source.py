@@ -1353,6 +1353,33 @@ class TestFailedIndexerSearchIsNotNoResults:
 
         assert client.calls == [(1, [7000])]
 
+    def test_auto_expand_never_retries_without_content_categories(self, monkeypatch):
+        """The legacy auto-expand setting must never mix ebooks and audiobooks."""
+        client = _FailingIndexerClient(set())
+        self._search(monkeypatch, client, {"PROWLARR_AUTO_EXPAND": True})
+        assert client.calls == [(1, [7000])]
+
+    def test_explicit_expand_search_keeps_content_categories(self, monkeypatch):
+        import shelfmark.release_sources.prowlarr.source as prowlarr_source
+        from shelfmark.core.search_plan import build_release_search_plan
+
+        monkeypatch.setattr(
+            prowlarr_source.config,
+            "get",
+            lambda key, default=None: {"PROWLARR_INDEXERS": ""}.get(key, default),
+        )
+        client = _FailingIndexerClient(set())
+        source = ProwlarrSource()
+        monkeypatch.setattr(source, "_get_client", lambda: client)
+        book = BookMetadata(
+            provider="hardcover", provider_id="123", title="Dune", authors=["Frank Herbert"]
+        )
+        plan = build_release_search_plan(book, languages=["en"])
+
+        source.search(book, plan, expand_search=True, content_type="ebook")
+
+        assert client.calls == [(1, [7000])]
+
     def test_auto_expand_waits_until_all_title_variants_are_searched(self, monkeypatch):
         import shelfmark.release_sources.prowlarr.source as prowlarr_source
         from shelfmark.core.search_plan import build_release_search_plan
