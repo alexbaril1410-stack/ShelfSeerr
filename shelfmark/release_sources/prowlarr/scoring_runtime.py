@@ -24,9 +24,10 @@ def apply_scoring_v2(
 ) -> list[Any]:
     """Score and conservatively filter results using the one active V2 profile.
 
-    If no profile is enabled for this content type, results remain visible and
-    retain their upstream order. Unknown metadata never causes a result to be
-    hidden unless even its maximum possible score is below the profile minimum.
+    The displayed/ranking score is the known subtotal. Possible negative
+    contributions from UNKNOWN metadata must not be applied as real penalties.
+    Unknown metadata never causes a result to be hidden unless even its maximum
+    possible score is below the profile minimum.
     """
     if content_type not in ("ebook", "audiobook"):
         return releases
@@ -44,8 +45,12 @@ def apply_scoring_v2(
     eligible: list[Any] = []
     for release in releases:
         result = score_release(config, profile.id, build_release_metadata(release), context)
-        release.extra["custom_score"] = result.minimum_possible_score
+        # UNKNOWN is not a mismatch: only MATCH/NO_MATCH may affect the
+        # effective score. In particular, an unknown negative criterion such
+        # as "multi-volume bundle" must not apply its -500 penalty.
+        release.extra["custom_score"] = result.known_score
         release.extra["custom_score_known"] = result.known_score
+        release.extra["custom_score_minimum"] = result.minimum_possible_score
         release.extra["custom_score_maximum"] = result.maximum_possible_score
         release.extra["custom_score_profile"] = profile.id
         if result.maximum_possible_score >= profile.minimum_score:
