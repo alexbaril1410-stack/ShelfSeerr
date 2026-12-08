@@ -392,7 +392,7 @@ const buildMetadataSearchCacheKey = (
   query.trim(),
   limit,
   sort,
-  Object.entries(fields).sort(([a], [b]) => a.localeCompare(b)),
+  Object.entries(fields).toSorted(([a], [b]) => a.localeCompare(b)),
   page,
   contentType,
   provider ?? '',
