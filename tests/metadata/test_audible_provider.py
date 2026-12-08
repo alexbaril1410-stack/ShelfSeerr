@@ -321,6 +321,14 @@ def test_audible_series_browse_loads_child_books_in_sequence_order(monkeypatch):
         ]}
 
     monkeypatch.setattr(provider, "_request", fake_request)
+    # Exercise the series selection logic without depending on the shared result cache.
+    monkeypatch.setattr(
+        provider,
+        "_fetch_series_books_cached",
+        lambda marketplace, french_only, asin, page, limit: provider._fetch_series_books_uncached(
+            marketplace, french_only, asin, page, limit
+        ),
+    )
     result = provider.search_paginated(MetadataSearchOptions(
         query="",
         limit=1,
