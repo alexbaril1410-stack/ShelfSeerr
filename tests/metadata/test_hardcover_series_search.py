@@ -545,6 +545,7 @@ class TestHardcoverSeriesSearch:
             limit=20,
             exclude_compilations=False,
             exclude_unreleased=False,
+            french_only=False,
         )
 
         assert [book.title for book in result.books] == [
@@ -760,6 +761,7 @@ class TestHardcoverSeriesSearch:
             limit=10,
             exclude_compilations=False,
             exclude_unreleased=True,
+            french_only=False,
         )
 
         assert result.total_found == 3
