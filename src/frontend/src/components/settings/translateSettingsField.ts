@@ -59,17 +59,17 @@ export const translateSettingsField = (
       return {
         ...base,
         options: field.options.map((option) => translateOption(option, t)),
-      } as SelectFieldConfig;
+      } satisfies SelectFieldConfig;
     case 'MultiSelectField':
       return {
         ...base,
         options: field.options.map((option) => translateOption(option, t)),
-      } as MultiSelectFieldConfig;
+      } satisfies MultiSelectFieldConfig;
     case 'OrderableListField':
       return {
         ...base,
         options: field.options.map((option) => translateOption(option, t)),
-      } as OrderableListFieldConfig;
+      } satisfies OrderableListFieldConfig;
     case 'TableField':
       return {
         ...base,
@@ -85,15 +85,20 @@ export const translateSettingsField = (
             description: option.description ? t(option.description) : undefined,
           })),
         })),
-      } as TableFieldConfig;
+      } satisfies TableFieldConfig;
     case 'CustomComponentField':
       return {
         ...base,
         boundFields: field.boundFields?.map((boundField) =>
           translateSettingsField(boundField, t),
         ),
-      } as CustomComponentFieldConfig;
-    default:
-      return base as SettingsField;
+      } satisfies CustomComponentFieldConfig;
+    case 'TextField':
+    case 'PasswordField':
+    case 'NumberField':
+    case 'CheckboxField':
+    case 'TagListField':
+    case 'ActionButton':
+      return base;
   }
 };
