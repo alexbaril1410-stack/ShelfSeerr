@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, TYPE_CHECKING, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from shelfmark.release_sources.prowlarr.scoring_config_store import load_scoring_configuration
 from shelfmark.release_sources.prowlarr.scoring_evaluator import (
@@ -12,7 +12,7 @@ from shelfmark.release_sources.prowlarr.scoring_evaluator import (
 from shelfmark.release_sources.prowlarr.scoring_profiles import score_release
 
 if TYPE_CHECKING:
-    from shelfmark.release_sources.prowlarr.scoring_models import ContentType, ScoringConfiguration
+    from shelfmark.release_sources.prowlarr.scoring_models import ScoringConfiguration
 def apply_scoring_v2(
     releases: list[Any],
     book: Any,
