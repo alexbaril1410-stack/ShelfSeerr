@@ -17,7 +17,7 @@ describe('isInLibrary', () => {
   it('is true for a book held outright or inside a collection', () => {
     expect(isInLibrary({ ebook: 'owned' })).toBe(true);
     expect(isInLibrary({ ebook: 'collection' })).toBe(true);
-    expect(isInLibrary({ ebook: null, audiobook: 'owned' })).toBe(true);
+    expect(isInLibrary({ ebook: null, audiobook: 'owned' }, 'audiobook')).toBe(true);
   });
 });
 
@@ -29,7 +29,7 @@ describe('isCollectionOnly', () => {
 
   it('is false when any format holds the book on its own', () => {
     expect(isCollectionOnly({ ebook: 'owned' })).toBe(false);
-    expect(isCollectionOnly({ ebook: 'collection', audiobook: 'owned' })).toBe(false);
+    expect(isCollectionOnly({ ebook: 'collection', audiobook: 'owned' }, 'audiobook')).toBe(false);
   });
 
   it('is false when the book is not held at all', () => {
