@@ -92,7 +92,7 @@ _DEFAULT_AUDIOBOOK_RULES = [
 
 
 @register_settings("custom_scores", "Scores personnalisés", icon="sliders", order=16)
-def custom_scores_settings():
+def custom_scores_settings() -> list[HeadingField | CheckboxField | NumberField | TableField]:
     """Configure independent ebook and audiobook release-scoring profiles."""
     return [
         HeadingField(
