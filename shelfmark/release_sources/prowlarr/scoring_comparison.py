@@ -17,14 +17,14 @@ from shelfmark.release_sources.prowlarr.scoring_evaluator import (
     build_book_context,
     build_release_metadata,
 )
-if TYPE_CHECKING:
-    from shelfmark.release_sources import Release
-    from shelfmark.release_sources.prowlarr.scoring_models import ContentType
-    from shelfmark.release_sources.prowlarr.scoring_models import ScoringConfiguration
 from shelfmark.release_sources.prowlarr.scoring_simulator import (
     simulate_release,
     simulation_to_dict,
 )
+
+if TYPE_CHECKING:
+    from shelfmark.release_sources import Release
+    from shelfmark.release_sources.prowlarr.scoring_models import ContentType, ScoringConfiguration
 
 
 def compare_release_scoring(
