@@ -57,8 +57,10 @@ const DiscoveryBookCard = memo(({
   const { t } = useLanguage();
   const selectLatest = useLatestCallback(onSelect);
   const getReleasesLatest = useLatestCallback(onGetReleases);
+  const audiobookAuthors = [...(book.authors ?? [])];
+  if (audiobookAuthors.length === 0 && book.author) audiobookAuthors.push(book.author);
   const creator = isAudiobook
-    ? (book.authors?.length ? book.authors : book.author ? [book.author] : [])
+    ? audiobookAuthors
         .flatMap((author) => author.split(/,\s*/))
         .map((author) => author.trim())
         .filter(
@@ -142,8 +144,10 @@ const DiscoveryBookCard = memo(({
         </div>
       </div>
       <div
+        role="presentation"
         className={'absolute inset-x-2 bottom-2 z-30 opacity-0 pointer-events-none transition-opacity duration-200 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100 ' + (isActive ? 'pointer-events-auto opacity-100' : '')}
         onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
       >
         <BookGetButton
           book={book}
@@ -196,13 +200,13 @@ export const DiscoveryShelf = memo(({
     });
   }, []);
 
-  const fullSelectionPath = shelfKey === 'ebook-trending'
-    ? '/books#content_type=ebook&sort=trending'
-    : shelfKey === 'ebook-popular'
-      ? '/books#content_type=ebook'
-      : shelfKey === 'audiobook-trending'
-        ? '/audiobooks#content_type=audiobook'
-        : '/audiobooks#content_type=audiobook&sort=popularity';
+  const fullSelectionPaths: Record<string, string> = {
+    'ebook-trending': '/books#content_type=ebook&sort=trending',
+    'ebook-popular': '/books#content_type=ebook',
+    'audiobook-trending': '/audiobooks#content_type=audiobook',
+    'audiobook-popular': '/audiobooks#content_type=audiobook&sort=popularity',
+  };
+  const fullSelectionPath = fullSelectionPaths[shelfKey] ?? '/audiobooks#content_type=audiobook&sort=popularity';
 
   return (
     <section className="min-w-0">
