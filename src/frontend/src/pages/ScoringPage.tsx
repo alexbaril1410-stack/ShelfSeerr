@@ -1,5 +1,5 @@
-import * as React from 'react';
 import { useCallback, useMemo, useState } from 'react';
+import { useMountEffect } from '../hooks/useMountEffect';
 
 import {
   getScoringConfigurationV2,
@@ -184,7 +184,7 @@ export const ScoringPage = ({ onShowToast }: ScoringPageProps) => {
     }
   }, []);
 
-  React.useEffect(() => { void load(); }, [load]);
+  useMountEffect(() => { void load(); });
 
   const hasChanges = useMemo(
     () => configuration !== null && JSON.stringify(configuration) !== original,
@@ -380,18 +380,18 @@ export const ScoringPage = ({ onShowToast }: ScoringPageProps) => {
           {activeProfile ? (
             <div className="space-y-4 rounded-xl border border-(--border-muted) bg-(--bg) p-4">
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1 text-sm"><span className="text-(--text-muted)">Nom du profil</span><input value={activeProfile.name} onChange={(event) => updateProfile(selectedProfile.id, (item) => ({ ...item, name: event.target.value }))} className="w-full rounded-lg border border-(--border-muted) bg-(--bg-soft) px-3 py-2" /></label>
-                <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" checked={selectedProfile.enabled} onChange={(event) => updateProfile(selectedProfile.id, (item) => ({ ...item, enabled: event.target.checked }))} /> Activer ce profil pour une future utilisation</label>
+                <label className="space-y-1 text-sm"><span className="text-(--text-muted)">Nom du profil</span><input value={activeProfile.name} onChange={(event) => updateProfile(activeProfile.id, (item) => ({ ...item, name: event.target.value }))} className="w-full rounded-lg border border-(--border-muted) bg-(--bg-soft) px-3 py-2" /></label>
+                <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" checked={activeProfile.enabled} onChange={(event) => updateProfile(activeProfile.id, (item) => ({ ...item, enabled: event.target.checked }))} /> Activer ce profil pour une future utilisation</label>
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
-                {([['minimum_score', 'Score minimum'], ['target_score', 'Score cible'], ['minimum_improvement', 'Amélioration minimale']] as const).map(([key, label]) => <label key={key} className="space-y-1 text-sm"><span className="text-(--text-muted)">{label}</span><input type="number" value={selectedProfile[key]} onChange={(event) => updateProfile(selectedProfile.id, (item) => ({ ...item, [key]: Number(event.target.value) }))} className="w-full rounded-lg border border-(--border-muted) bg-(--bg-soft) px-3 py-2" /></label>)}
+                {([['minimum_score', 'Score minimum'], ['target_score', 'Score cible'], ['minimum_improvement', 'Amélioration minimale']] as const).map(([key, label]) => <label key={key} className="space-y-1 text-sm"><span className="text-(--text-muted)">{label}</span><input type="number" value={selectedProfile[key]} onChange={(event) => updateProfile(activeProfile.id, (item) => ({ ...item, [key]: Number(event.target.value) }))} className="w-full rounded-lg border border-(--border-muted) bg-(--bg-soft) px-3 py-2" /></label>)}
               </div>
-              <div><h3 className="mb-2 text-sm font-semibold">Points attribués aux formats</h3><div className="space-y-2">{selectedProfile.format_scores.map((assignment) => {
+              <div><h3 className="mb-2 text-sm font-semibold">Points attribués aux formats</h3><div className="space-y-2">{activeProfile.format_scores.map((assignment) => {
                 const format = configuration.custom_formats.find((item) => item.id === assignment.format_id);
                 if (!format) return null;
-                return <div key={assignment.format_id} className="grid items-center gap-3 rounded-lg border border-(--border-muted) p-3 sm:grid-cols-[minmax(0,1fr)_100px_auto]"><div><p className="text-sm font-medium">{format.name}</p><p className="text-xs text-(--text-muted)">{format.enabled ? 'Format actif' : 'Format désactivé'}</p></div><input aria-label={`Points pour ${format.name}`} type="number" value={assignment.score} onChange={(event) => updateProfile(selectedProfile.id, (item) => ({ ...item, format_scores: item.format_scores.map((score) => score.format_id === assignment.format_id ? { ...score, score: Number(event.target.value) } : score) }))} className="w-full rounded-lg border border-(--border-muted) bg-(--bg-soft) px-3 py-2 text-sm" /><label className="flex items-center gap-2 text-xs text-(--text-muted)"><input type="checkbox" checked={assignment.enabled} onChange={(event) => updateProfile(selectedProfile.id, (item) => ({ ...item, format_scores: item.format_scores.map((score) => score.format_id === assignment.format_id ? { ...score, enabled: event.target.checked } : score) }))} /> Pris en compte</label></div>;
+                return <div key={assignment.format_id} className="grid items-center gap-3 rounded-lg border border-(--border-muted) p-3 sm:grid-cols-[minmax(0,1fr)_100px_auto]"><div><p className="text-sm font-medium">{format.name}</p><p className="text-xs text-(--text-muted)">{format.enabled ? 'Format actif' : 'Format désactivé'}</p></div><input aria-label={`Points pour ${format.name}`} type="number" value={assignment.score} onChange={(event) => updateProfile(activeProfile.id, (item) => ({ ...item, format_scores: item.format_scores.map((score) => score.format_id === assignment.format_id ? { ...score, score: Number(event.target.value) } : score) }))} className="w-full rounded-lg border border-(--border-muted) bg-(--bg-soft) px-3 py-2 text-sm" /><label className="flex items-center gap-2 text-xs text-(--text-muted)"><input type="checkbox" checked={assignment.enabled} onChange={(event) => updateProfile(activeProfile.id, (item) => ({ ...item, format_scores: item.format_scores.map((score) => score.format_id === assignment.format_id ? { ...score, enabled: event.target.checked } : score) }))} /> Pris en compte</label></div>;
               })}</div></div>
-              <button type="button" onClick={() => { setConfiguration((current) => current ? ({ ...current, profiles: current.profiles.filter((item) => item.id !== selectedProfile.id) }) : current); setSelectedProfileId(null); }} className="text-xs text-red-400">Supprimer ce profil</button>
+              <button type="button" onClick={() => { setConfiguration((current) => current ? ({ ...current, profiles: current.profiles.filter((item) => item.id !== activeProfile.id) }) : current); setSelectedProfileId(null); }} className="text-xs text-red-400">Supprimer ce profil</button>
             </div>
           ) : <div className="rounded-xl border border-dashed border-(--border-muted) p-8 text-center text-sm text-(--text-muted)">Sélectionnez un profil ou créez-en un.</div>}
         </div>
