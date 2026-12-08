@@ -34,21 +34,6 @@ class ReleaseSimulation:
     metadata: Mapping[str, Any]
     profiles: tuple[ProfileSimulation, ...]
 
-    @property
-    def recommended_profile_id(self) -> str | None:
-        """Best enabled profile result that is definitely eligible.
-
-        The simulator does not choose a release or trigger a download. This is
-        only a convenient comparison hint; profile scores are not comparable
-        across different profile policies in production.
-        """
-        candidates = [
-            item.result for item in self.profiles
-            if item.enabled and item.result.is_definitely_eligible
-        ]
-        if not candidates:
-            return None
-        return max(candidates, key=lambda item: item.known_score).profile_id
 
 
 def _evaluation_to_dict(evaluation: Any) -> dict[str, Any]:
@@ -78,7 +63,6 @@ def simulation_to_dict(simulation: ReleaseSimulation) -> dict[str, Any]:
     return {
         "content_type": simulation.content_type,
         "metadata": dict(simulation.metadata),
-        "recommended_profile_id": simulation.recommended_profile_id,
         "profiles": [
             {
                 "profile_id": item.result.profile_id,
