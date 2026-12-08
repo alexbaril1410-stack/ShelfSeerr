@@ -153,6 +153,13 @@ class TestHardcoverSortFallback:
         provider = HardcoverProvider(api_key="test-token")
         calls: list[dict[str, Any]] = []
         monkeypatch.setattr(provider, "_execute_query", _reject_sorted(calls))
+        # The production default filters out works without a French edition.
+        # Keep this test focused on sort fallback while supplying the expected edition.
+        monkeypatch.setattr(
+            provider,
+            "_fetch_french_editions",
+            lambda book_ids: {7: {"title": "Dune"}},
+        )
 
         result = provider.search_paginated(
             MetadataSearchOptions(query="dune sort fallback", page=1, limit=25)
