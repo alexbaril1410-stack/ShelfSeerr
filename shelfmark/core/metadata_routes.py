@@ -282,6 +282,9 @@ def register_metadata_routes(
                 seen_ids = set()
                 page = 1
                 has_more = True
+                result = provider.search_paginated(
+                    MetadataSearchOptions(query="*", limit=limit, page=1, sort=SortOrder.TRENDING, user_id=db_user_id)
+                )
                 while len(collected) < limit and has_more and page <= 5:
                     page_result = provider.search_paginated(
                         MetadataSearchOptions(
@@ -302,7 +305,6 @@ def register_metadata_routes(
                             break
                     has_more = page_result.has_more
                     page += 1
-                result = page_result
                 result.books = collected
             elif (
                 content_type == "audiobook"
@@ -377,6 +379,8 @@ def register_metadata_routes(
                 return jsonify({"error": "Hardcover provider is not available"}), 503
 
             limit = 25
+            if not hasattr(provider, "_execute_query"):
+                raise RuntimeError("Hardcover diagnostic requires the Hardcover provider")
             raw_result = provider._execute_query(
                 HARDCOVER_CATALOGUE_BOOKS_QUERY,
                 {"limit": limit, "offset": 0},
