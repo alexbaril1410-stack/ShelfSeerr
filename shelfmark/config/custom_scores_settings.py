@@ -5,6 +5,7 @@ from shelfmark.core.settings_registry import (
     HeadingField,
     NumberField,
     TableField,
+    SettingsField,
     register_settings,
 )
 
@@ -92,7 +93,7 @@ _DEFAULT_AUDIOBOOK_RULES = [
 
 
 @register_settings("custom_scores", "Scores personnalisés", icon="sliders", order=16)
-def custom_scores_settings() -> list[HeadingField | CheckboxField | NumberField | TableField]:
+def custom_scores_settings() -> list[SettingsField]:
     """Configure independent ebook and audiobook release-scoring profiles."""
     return [
         HeadingField(
