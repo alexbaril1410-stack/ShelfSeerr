@@ -82,6 +82,9 @@ def test_audible_does_not_treat_isbn_as_an_asin():
 
 
 def test_audible_search_uses_catalogue_products_endpoint_and_readmeabook_page_size(monkeypatch):
+    from shelfmark.core.cache import get_metadata_cache
+
+    get_metadata_cache().invalidate("audible:series:books:v1:fr:False:B0SERIES999:1:1")
     provider = AudibleProvider(marketplace="fr")
     calls = []
 
