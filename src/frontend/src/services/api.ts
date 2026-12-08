@@ -125,7 +125,7 @@ export const isApiResponseError = (error: unknown): error is ApiResponseErrorSha
 // the wait rather than guessing at a cause: a search that hits this has told us nothing
 // about the network or the mirrors, and saying it did is what issue #1285 was about.
 export const isTimeoutError = (error: unknown): error is Error => {
-  return error instanceof TimeoutError || (error instanceof Error && error.name === 'AbortError');
+  return error instanceof TimeoutError || (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError'));
 };
 
 const mapApiErrorToActionResult = (error: unknown): ActionResult | null => {
