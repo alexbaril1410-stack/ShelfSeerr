@@ -102,3 +102,38 @@ def test_hardcover_catalogue_rankings_are_cached(monkeypatch):
     assert [book.title for book in second.books] == ["Book One"]
     assert len(calls) == 2
     cache.clear()
+
+def test_books_page_trending_sort_uses_hardcover_rank_order(monkeypatch):
+    provider = HardcoverProvider(api_key="test-token")
+    calls = []
+
+    def fake_execute(query, variables):
+        calls.append((query, variables))
+        if query == HARDCOVER_TRENDING_BOOKS_QUERY:
+            return {"books_trending": {"ids": [3, 1, 2]}}
+        assert query == HARDCOVER_BOOKS_BY_IDS_QUERY
+        return {
+            "books": [
+                _book(1, "Book One"),
+                _book(2, "Book Two"),
+                _book(3, "Book Three"),
+            ]
+        }
+
+    monkeypatch.setattr(provider, "_execute_query", fake_execute)
+    monkeypatch.setattr(
+        "shelfmark.metadata_providers.hardcover.app_config.get",
+        lambda key, default=None: False if key == "HARDCOVER_FRENCH_ONLY" else default,
+    )
+
+    result = provider.search_paginated(
+        MetadataSearchOptions(query="*", limit=3, page=1, sort=SortOrder.TRENDING)
+    )
+
+    assert [book.title for book in result.books] == ["Book Three", "Book One", "Book Two"]
+    assert calls[0] == (
+        HARDCOVER_TRENDING_BOOKS_QUERY,
+        {"duration": "month", "limit": 3, "offset": 0},
+    )
+    assert calls[1] == (HARDCOVER_BOOKS_BY_IDS_QUERY, {"bookIds": [3, 1, 2]})
+
