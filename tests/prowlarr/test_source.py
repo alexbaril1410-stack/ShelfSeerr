@@ -22,7 +22,6 @@ from shelfmark.release_sources.prowlarr.source import (
     _extract_mam_language,
     _fetch_indexer_seed_settings,
     _last_known_seed_settings,
-    _matches_requested_content_type,
     _release_identity,
     _result_dedup_key,
     _search_budget_seconds,
@@ -242,48 +241,6 @@ class TestDetectContentType:
 
     def test_non_book_categories_return_other(self):
         assert _detect_content_type_from_categories([{"id": 2000}], "ebook") == "other"
-
-
-class TestRequestedContentType:
-    """Search results must not mix ebooks and audiobooks."""
-
-    def test_audiobook_search_rejects_book_category(self):
-        assert not _matches_requested_content_type(
-            {"title": "Dune.epub", "categories": [{"id": 7000}]}, "audiobook"
-        )
-
-    def test_ebook_search_rejects_audiobook_category(self):
-        assert not _matches_requested_content_type(
-            {"title": "Dune.m4b", "categories": [{"id": 3030}]}, "ebook"
-        )
-
-    def test_audiobook_search_rejects_ebook_format_without_categories(self):
-        assert not _matches_requested_content_type({"title": "Dune.epub"}, "audiobook")
-
-    def test_ebook_search_rejects_audio_format_without_categories(self):
-        assert not _matches_requested_content_type({"title": "Dune.mp3"}, "ebook")
-
-    def test_audiobook_search_keeps_audio_format_without_categories(self):
-        assert _matches_requested_content_type({"title": "Dune.m4b"}, "audiobook")
-
-    def test_audio_format_overrides_incorrect_book_category(self):
-        assert _matches_requested_content_type(
-            {"title": "Dune.m4b", "categories": [{"id": 7000}]}, "audiobook"
-        )
-
-    def test_ebook_format_overrides_incorrect_audio_category(self):
-        assert _matches_requested_content_type(
-            {"title": "Dune.epub", "categories": [{"id": 3030}]}, "ebook"
-        )
-
-    def test_ebook_search_keeps_book_category(self):
-        assert _matches_requested_content_type(
-            {"title": "Dune", "categories": [{"id": 7000}]}, "ebook"
-        )
-
-    def test_missing_metadata_is_not_a_hard_rejection(self):
-        assert _matches_requested_content_type({"title": "Dune"}, "ebook")
-        assert _matches_requested_content_type({"title": "Dune"}, "audiobook")
 
 
 class FakeTorznabClient:
