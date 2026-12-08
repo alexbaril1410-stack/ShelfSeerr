@@ -1,3 +1,4 @@
+from shelfmark.metadata_providers import BookMetadata
 from shelfmark.release_sources import Release
 from shelfmark.release_sources.prowlarr.custom_scoring import (
     _release_language_signal,
@@ -6,7 +7,6 @@ from shelfmark.release_sources.prowlarr.custom_scoring import (
     release_title_matches_book,
     score_release,
 )
-from shelfmark.metadata_providers import BookMetadata
 
 
 def test_release_language_signal_detects_french_markers():
