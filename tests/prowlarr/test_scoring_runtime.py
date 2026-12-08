@@ -25,21 +25,34 @@ def test_live_scoring_uses_the_enabled_v2_profile_and_attaches_scores():
     results = apply_scoring_v2([release], _book(), "ebook", configuration=default_scoring_configuration())
     assert results == [release]
     assert release.extra["custom_score"] > 0
-    assert release.extra["custom_score_known"] > 0
+    assert release.extra["custom_score"] == release.extra["custom_score_known"]
     assert release.extra["custom_score_profile"] == "ebook-equilibre"
+
+
+def test_unknown_negative_format_does_not_apply_its_penalty_to_live_score():
+    release = _release()
+    results = apply_scoring_v2(
+        [release], _book(), "ebook", configuration=default_scoring_configuration()
+    )
+    assert results == [release]
+    # The default profile assigns -500 to multi-volume bundles. Since the
+    # release does not provide that metadata, the condition is UNKNOWN.
+    assert release.extra["custom_score"] >= 0
+    assert release.extra["custom_score_minimum"] == -500
+    assert release.extra["custom_score_maximum"] >= release.extra["custom_score"]
 
 
 def test_live_scoring_keeps_uncertain_results_that_may_meet_minimum():
     config = default_scoring_configuration()
     config = replace(config, profiles=tuple(
-        replace(item, minimum_score=100) if item.id == "ebook-equilibre" else item
+        replace(item, minimum_score=300) if item.id == "ebook-equilibre" else item
         for item in config.profiles
     ))
     release = _release()
     results = apply_scoring_v2([release], _book(), "ebook", configuration=config)
     assert results == [release]
-    assert release.extra["custom_score"] < 100
-    assert release.extra["custom_score_maximum"] >= 100
+    assert release.extra["custom_score"] < 300
+    assert release.extra["custom_score_maximum"] >= 300
 
 
 def test_no_active_v2_profile_keeps_results_visible_without_scoring_them():
