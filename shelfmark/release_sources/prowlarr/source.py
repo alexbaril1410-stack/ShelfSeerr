@@ -1152,6 +1152,36 @@ class ProwlarrSource(ReleaseSource):
                 for isbn in plan.isbn_candidates
             ]
 
+        # Some trackers index a series volume by its series name and volume
+        # number, not by the localized standalone book title. Add this targeted
+        # query as a fallback so those releases can be discovered at all.
+        if not plan.manual_query:
+            series_name = getattr(book, "series_name", None)
+            series_position = getattr(book, "series_position", None)
+            if series_name and series_position is not None:
+                try:
+                    numeric_volume = float(series_position)
+                    volume_label = (
+                        str(int(numeric_volume))
+                        if numeric_volume.is_integer()
+                        else str(numeric_volume).rstrip("0").rstrip(".")
+                    )
+                    if numeric_volume.is_integer():
+                        volume_label = volume_label.zfill(2)
+                except (TypeError, ValueError):
+                    volume_label = ""
+                if volume_label:
+                    series_query = f"{series_name} T{volume_label}"
+                    existing_queries = {variant.title.casefold() for variant in variants}
+                    if series_query.casefold() not in existing_queries:
+                        variants.append(
+                            ReleaseSearchVariant(
+                                title=series_query,
+                                author="",
+                                languages=None,
+                            )
+                        )
+
         if not variants:
             logger.warning("No search query available for book")
             return []
