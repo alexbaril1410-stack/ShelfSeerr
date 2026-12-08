@@ -49,10 +49,7 @@ from shelfmark.release_sources.prowlarr.mam import (
     mam_search_options,
     mam_torrent_id,
 )
-from shelfmark.release_sources.prowlarr.release_matching import (
-    release_author_matches_book,
-    release_title_matches_book,
-)
+from shelfmark.release_sources.prowlarr.release_matching import release_title_matches_book
 from shelfmark.release_sources.prowlarr.scoring_runtime import apply_scoring_v2
 from shelfmark.release_sources.prowlarr.utils import (
     build_source_id,
