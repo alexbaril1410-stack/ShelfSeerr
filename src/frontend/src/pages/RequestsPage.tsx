@@ -60,6 +60,7 @@ export const RequestsPage = ({ isAdmin, onApprove, onReject, onReopen, onCancel 
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const refresh = useCallback(async () => {
     try {
       setError('');
@@ -69,6 +70,15 @@ export const RequestsPage = ({ isAdmin, onApprove, onReject, onReopen, onCancel 
       setError(e instanceof Error ? e.message : t('Unable to load requests'));
     } finally { setLoading(false); }
   }, [isAdmin, t]);
+  const deleteRequest = useCallback(async (id: number) => {
+    try {
+      await deleteAdminRequest(id);
+      setConfirmDeleteId(null);
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('Unable to delete request'));
+    }
+  }, [refresh, t]);
   useDependencyEffect(() => {
     void refresh();
     const timer = window.setInterval(() => void refresh(), 15000);
@@ -94,25 +104,25 @@ export const RequestsPage = ({ isAdmin, onApprove, onReject, onReopen, onCancel 
       <div className="flex flex-wrap items-center gap-2">
         <label className={labelClass}>
           <span className="sr-only">{t('Type de contenu')}</span>
-          <select aria-label={t('Type de contenu')} value={type} onChange={(e) => setType(e.target.value as TypeFilter)} className={selectClass}>
+          <select aria-label={t('Type de contenu')} value={type} onChange={(e) => setType(e.target.value === 'ebook' || e.target.value === 'audiobook' ? e.target.value : 'all')} className={selectClass}>
             <option value="all">{t('Tous')}</option><option value="ebook">{t('Livres')}</option><option value="audiobook">{t('Livres audio')}</option>
           </select>
         </label>
         <label className={labelClass}>
           <span className="sr-only">{t('Statut')}</span>
-          <select aria-label={t('Statut')} value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} className={selectClass}>
+          <select aria-label={t('Statut')} value={status} onChange={(e) => setStatus(STATUS_FILTERS.find((option) => option.id === e.target.value)?.id ?? 'all')} className={selectClass}>
             {STATUS_FILTERS.map((s) => <option key={s.id} value={s.id}>{t(s.label)}</option>)}
           </select>
         </label>
         <label className={labelClass}>
           <span className="sr-only">{t('Chronologie')}</span>
-          <select aria-label={t('Chronologie')} value={dateField} onChange={(e) => setDateField(e.target.value as DateField)} className={selectClass}>
+          <select aria-label={t('Chronologie')} value={dateField} onChange={(e) => setDateField(e.target.value === 'updated_at' ? 'updated_at' : 'created_at')} className={selectClass}>
             <option value="created_at">{t('Date de demande')}</option><option value="updated_at">{t('Date de modification')}</option>
           </select>
         </label>
         <label className={labelClass}>
           <span className="sr-only">{t('Ordre de tri')}</span>
-          <select aria-label={t('Ordre de tri')} value={sortDirection} onChange={(e) => setSortDirection(e.target.value as SortDirection)} className={selectClass}>
+          <select aria-label={t('Ordre de tri')} value={sortDirection} onChange={(e) => setSortDirection(e.target.value === 'asc' ? 'asc' : 'desc') className={selectClass}>
             <option value="desc">{t('Décroissant')}</option><option value="asc">{t('Croissant')}</option>
           </select>
         </label>
@@ -125,8 +135,11 @@ export const RequestsPage = ({ isAdmin, onApprove, onReject, onReopen, onCancel 
     </div>
 
     {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">{error}</div>}
-    {loading ? <div className="py-16 text-center text-sm text-(--text-muted)">{t('Chargement des demandes…')}</div> : visible.length === 0 ?
-      <div className="rounded-xl border border-(--border-muted) py-16 text-center text-sm text-(--text-muted)">{t('Aucune demande dans cette catégorie')}</div> :
+    {loading && <div className="py-16 text-center text-sm text-(--text-muted)">{t('Chargement des demandes…')}</div>}
+    {!loading && visible.length === 0 && (
+      <div className="rounded-xl border border-(--border-muted) py-16 text-center text-sm text-(--text-muted)">{t('Aucune demande dans cette catégorie')}</div>
+    )}
+    {!loading && visible.length > 0 && (
       <div className="space-y-3">
         {visible.map((r) => {
           const title = field(r, 'title') || t('Titre inconnu');
@@ -162,15 +175,25 @@ export const RequestsPage = ({ isAdmin, onApprove, onReject, onReopen, onCancel 
             <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-2 sm:col-start-auto sm:flex-col sm:items-stretch sm:justify-center">
               {isAdmin && current === 'pending' && <>
                 <button type="button" onClick={() => onApprove(r)} className="rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-violet-500">{t('Examiner / approuver')}</button>
-                <button type="button" onClick={async () => { await onReject(r.id); await refresh(); }} className="rounded-lg border border-(--border-muted) bg-(--card-background)/80 px-4 py-2.5 text-sm font-medium text-(--text-primary) transition-colors hover:border-red-500/60 hover:text-red-400">{t('Refuser')}</button>
+                <button type="button" onClick={() => { void onReject(r.id).then(() => refresh()); }} className="rounded-lg border border-(--border-muted) bg-(--card-background)/80 px-4 py-2.5 text-sm font-medium text-(--text-primary) transition-colors hover:border-red-500/60 hover:text-red-400">{t('Refuser')}</button>
               </>}
               {isAdmin && current === 'problem' && <button type="button" onClick={() => onApprove(r)} className="rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-violet-500">{t('Relancer le téléchargement')}</button>}
               {isAdmin && current === 'rejected' && <button type="button" onClick={() => onReopen(r.id)} className="rounded-lg border border-(--border-muted) bg-(--card-background)/80 px-4 py-2.5 text-sm font-medium text-(--text-primary) transition-colors hover:border-violet-500/60">{t('Rouvrir la demande')}</button>}
-              {isAdmin && current !== 'pending' && <button type="button" onClick={async () => { if (!window.confirm(t('Supprimer définitivement cette demande ?'))) return; try { await deleteAdminRequest(r.id); await refresh(); } catch (e) { setError(e instanceof Error ? e.message : t('Unable to delete request')); } }} className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-sm font-medium text-red-400 transition-colors hover:bg-red-500/20">{t('Supprimer la demande')}</button>}
+              {isAdmin && current !== 'pending' && (
+                confirmDeleteId === r.id ? (
+                  <>
+                    <button type="button" onClick={() => { void deleteRequest(r.id); }} className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white">{t('Confirmer la suppression')}</button>
+                    <button type="button" onClick={() => setConfirmDeleteId(null)} className="rounded-lg border border-(--border-muted) px-4 py-2.5 text-sm">{t('Annuler')}</button>
+                  </>
+                ) : (
+                  <button type="button" onClick={() => setConfirmDeleteId(r.id)} className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-sm font-medium text-red-400 transition-colors hover:bg-red-500/20">{t('Supprimer la demande')}</button>
+                )
+              )}
               {!isAdmin && current === 'pending' && <button type="button" onClick={() => onCancel(r.id)} className="rounded-lg border border-(--border-muted) bg-(--card-background)/80 px-4 py-2.5 text-sm font-medium text-(--text-primary) hover:border-red-500/60">{t('Annuler la demande')}</button>}
             </div>
           </article>;
         })}
-      </div>}
+      </div>
+    )}
   </section>;
 };
