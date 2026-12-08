@@ -177,7 +177,7 @@ def _condition_from_dict(raw: dict[str, Any]) -> Condition | ConditionGroup:
 def _condition_group_from_dict(raw: dict[str, Any]) -> ConditionGroup:
     node = _condition_from_dict(raw)
     if not isinstance(node, ConditionGroup):
-        raise ValueError("custom format conditions must start with a condition group")
+        raise TypeError("custom format conditions must start with a condition group")
     return node
 
 
