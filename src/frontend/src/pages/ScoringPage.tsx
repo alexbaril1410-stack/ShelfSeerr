@@ -51,8 +51,6 @@ const OPERATORS = [
 const isGroup = (node: ConditionNode): node is ScoringConditionGroup =>
   'conditions' in node;
 
-const clone = <T,>(value: T): T => structuredClone(value);
-
 const updateNodeAtPath = (
   root: ScoringConditionGroup,
   path: number[],
