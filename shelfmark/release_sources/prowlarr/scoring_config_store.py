@@ -187,7 +187,7 @@ def default_scoring_configuration() -> ScoringConfiguration:
 
 def load_scoring_configuration() -> ScoringConfiguration:
     """Load and validate the saved configuration, or return safe starter defaults."""
-    settings = load_config_file("custom_scores")
+    settings = load_config_file("custom_scores_v2")
     raw = settings.get(CONFIG_KEY)
     if raw is None:
         return default_scoring_configuration()
@@ -197,9 +197,9 @@ def load_scoring_configuration() -> ScoringConfiguration:
 
 
 def save_scoring_configuration(configuration: ScoringConfiguration) -> bool:
-    """Validate and persist the new configuration without changing legacy settings."""
+    """Validate and persist the V2 configuration in its dedicated settings file."""
     serialized: dict[str, Any] = configuration_to_dict(configuration)
-    return save_config_file("custom_scores", {CONFIG_KEY: serialized})
+    return save_config_file("custom_scores_v2", {CONFIG_KEY: serialized})
 
 
 def save_scoring_configuration_dict(raw: dict[str, Any]) -> bool:
