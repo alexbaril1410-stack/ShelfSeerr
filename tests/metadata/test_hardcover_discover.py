@@ -6,7 +6,6 @@ from shelfmark.metadata_providers.hardcover import (
     HardcoverProvider,
 )
 
-
 def _book(book_id: int, title: str) -> dict:
     return {
         "id": book_id,
@@ -22,7 +21,6 @@ def _book(book_id: int, title: str) -> dict:
         "contributions": [],
         "featured_book_series": [],
     }
-
 
 def test_discover_trending_uses_hardcover_trending_endpoint_and_preserves_order(monkeypatch):
     provider = HardcoverProvider(api_key="test-token")
@@ -54,7 +52,6 @@ def test_discover_trending_uses_hardcover_trending_endpoint_and_preserves_order(
     assert calls[0][1] == {"duration": "month", "limit": 3, "offset": 0}
     assert calls[1][1] == {"bookIds": [3, 1, 2]}
 
-
 def test_discover_popular_uses_hardcover_users_count_sort(monkeypatch):
     provider = HardcoverProvider(api_key="test-token")
     captured = {}
@@ -74,7 +71,6 @@ def test_discover_popular_uses_hardcover_users_count_sort(monkeypatch):
         "sort": SortOrder.POPULARITY,
         "limit": 40,
     }
-
 
 def test_hardcover_catalogue_rankings_are_cached(monkeypatch):
     provider = HardcoverProvider(api_key="test-token")
