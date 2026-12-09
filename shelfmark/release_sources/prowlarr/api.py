@@ -4,8 +4,8 @@ from collections.abc import Mapping
 from contextlib import suppress
 from datetime import UTC, datetime
 from http import HTTPStatus
-from typing import Any, TypedDict
 from threading import local
+from typing import Any, TypedDict
 
 import requests
 
