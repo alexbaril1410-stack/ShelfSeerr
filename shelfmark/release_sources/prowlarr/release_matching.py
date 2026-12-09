@@ -256,7 +256,10 @@ def _normalized_isbn(value: object) -> str | None:
     if len(digits) == 10:
         # ISBN-10 and its 978-prefixed ISBN-13 identify the same edition.
         prefix = "978" + digits[:9]
-        checksum = sum(int(char) * (1 if index % 2 == 0 else 3) for index, char in enumerate(prefix))
+        checksum = sum(
+            int(char) * (1 if index % 2 == 0 else 3)
+            for index, char in enumerate(prefix)
+        )
         return prefix + str((10 - checksum % 10) % 10)
     return digits if len(digits) == 13 else None
 
@@ -288,13 +291,6 @@ def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
             )
         return ReleaseIdentity(IdentityStatus.IDENTIFIED)
 
-    title_matches = release_title_matches_book(release, book)
-    if not title_matches:
-        return ReleaseIdentity(
-            IdentityStatus.REJECTED,
-            "Le titre ne correspond pas suffisamment à l’ouvrage recherché",
-        )
-
     requested_volume = getattr(book, "series_position", None)
     expected_volume = _num(requested_volume) if requested_volume is not None else None
     series_name = str(getattr(book, "series_name", None) or "")
@@ -308,10 +304,21 @@ def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
     )
     actual_volume = _volume_from_title(candidate_titles, series_name)
 
-    if expected_volume is not None and actual_volume is not None and actual_volume != expected_volume:
+    if (
+        expected_volume is not None
+        and actual_volume is not None
+        and actual_volume != expected_volume
+    ):
         return ReleaseIdentity(
             IdentityStatus.REJECTED,
             f"Tome {actual_volume:g} détecté, tome {expected_volume:g} recherché",
+        )
+
+    title_matches = release_title_matches_book(release, book)
+    if not title_matches:
+        return ReleaseIdentity(
+            IdentityStatus.REJECTED,
+            "Ouvrage non identifié : le titre ne correspond pas suffisamment",
         )
 
     requested_author = _first(
