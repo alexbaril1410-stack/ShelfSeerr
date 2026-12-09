@@ -430,3 +430,16 @@ def test_exact_series_and_explicit_volume_can_identify_without_author_tag():
     )
 
     assert verdict.status == IdentityStatus.IDENTIFIED
+
+def test_dune_cycle_collection_is_kept_uncertain_not_misidentified_as_volume_one():
+    book = _book("Dune", "Frank Herbert")
+    book.series_name = "Dune"
+    book.series_position = 1
+
+    verdict = classify_release_identity(
+        _release("Frank.Herbert.Cycle.De.Dune.1965-1985.FRENCH.EPUB"),
+        book,
+    )
+
+    assert verdict.status == IdentityStatus.UNCERTAIN
+    assert "tome 1 non vérifié" in verdict.message.lower()
