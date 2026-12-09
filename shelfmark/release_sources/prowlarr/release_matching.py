@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
+from shelfmark.core.author_match import AUTHOR_MISMATCH, author_affinity
+
 if TYPE_CHECKING:
     from shelfmark.release_sources import Release
 
@@ -498,7 +500,7 @@ def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
     if (
         requested_author
         and detected_author
-        and not _author_matches_text(detected_author, _text(requested_author).split())
+        and author_affinity(requested_author, detected_author) == AUTHOR_MISMATCH
     ):
         if _is_bundle_title(candidate_titles) or re.search(
             r"(?i)roman[ ._-]+graphique|graphic[ ._-]+novel|adaptation|bande[ ._-]+dessinée",
