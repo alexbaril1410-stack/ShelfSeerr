@@ -6,10 +6,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
-
-if TYPE_CHECKING:
-    from shelfmark.release_sources import Release
+from typing import Any
 
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 _PLACEHOLDER = re.compile(r"{{\s*([a-z_]+)\s*}}", re.IGNORECASE)
@@ -160,7 +157,7 @@ def _author_matches_text(value: object, author_tokens: list[str]) -> bool:
     return bool(wanted and (wanted in compact or reversed_wanted in compact))
 
 
-def release_author_matches_book(release: Release, book: Any) -> bool:
+def release_author_matches_book(release: Any, book: Any) -> bool:
     """Return whether the requested author is present in release metadata or filename."""
     author_tokens = _author_tokens(book)
     return any(
