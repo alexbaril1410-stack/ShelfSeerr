@@ -217,7 +217,7 @@ def _filename_author_after_title(release: Release, book: Any) -> str | None:
     """Infer an explicit trailing author only when it follows the matched title."""
 
     def tokens_with_display(value: object) -> tuple[list[str], list[str]]:
-        display = re.findall(r"\\w+", str(value or ""), flags=re.UNICODE)
+        display = re.findall(r"\w+", str(value or ""), flags=re.UNICODE)
         normalized = [_text(token) for token in display]
         index = 0
         while index < len(normalized):
@@ -284,7 +284,7 @@ def _filename_author_after_title(release: Release, book: Any) -> str | None:
                 while suffix and (
                     suffix[-1] in ignored
                     or suffix[-1].isdigit()
-                    or re.fullmatch(r"\\d{4}", suffix[-1])
+                    or re.fullmatch(r"\d{4}", suffix[-1])
                 ):
                     suffix.pop()
                     display_suffix.pop()
