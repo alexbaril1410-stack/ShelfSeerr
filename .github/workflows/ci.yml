@@ -99,8 +99,6 @@ jobs:
   frontend-quality:
     name: Frontend Quality
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
@@ -114,19 +112,6 @@ jobs:
 
       - name: Install dependencies
         run: make install-ci
-
-      # Temporary repair: run the repository's own formatter and commit only the reported file.
-      - name: Apply Oxfmt to ReleaseCell
-        run: |
-          npx oxfmt src/components/ReleaseCell.tsx
-          if ! git diff --quiet -- src/components/ReleaseCell.tsx; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add src/components/ReleaseCell.tsx
-            git commit -m "Format ReleaseCell with Oxfmt"
-            git push origin HEAD:${GITHUB_REF_NAME}
-          fi
-        working-directory: src/frontend
 
       - name: Lint
         run: make frontend-lint
