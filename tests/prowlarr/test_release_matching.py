@@ -494,3 +494,10 @@ def test_dune_cycle_collection_is_kept_uncertain_not_misidentified_as_volume_one
 
     assert verdict.status == IdentityStatus.UNCERTAIN
     assert "tome 1 non vérifié" in verdict.message.lower()
+
+def test_book_title_saga_is_not_mistaken_for_a_bundle():
+    from shelfmark.release_sources.prowlarr.release_matching import _is_bundle_title
+
+    assert not _is_bundle_title("Saga - Tome 02")
+    assert _is_bundle_title("Saga complète - Tomes 1 à 3")
+
