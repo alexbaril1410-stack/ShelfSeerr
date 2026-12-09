@@ -121,13 +121,13 @@ class TestDisabledIndexersAreSkipped:
 
         assert "1 of 2 indexer searches failed" in str(excinfo.value)
 
-    def test_auto_expand_skips_the_disabled_indexer_on_the_retry_too(self, monkeypatch):
+    def test_legacy_auto_expand_keeps_the_book_category_filter(self, monkeypatch):
         client = _Client({1: [], 2: []}, disabled={1: "2026-09-09T15:00:34Z"})
 
         assert _search(monkeypatch, client, {"PROWLARR_AUTO_EXPAND": True}) == []
-        assert client.calls == [(2, [7000]), (2, None)]
+        assert client.calls == [(2, [7000])]
 
-    def test_auto_expand_does_not_retry_when_nothing_was_asked(self, monkeypatch):
+    def test_legacy_auto_expand_does_not_bypass_disabled_indexers(self, monkeypatch):
         client = _Client({1: []}, disabled={1: "2026-09-09T15:00:34Z"})
 
         with pytest.raises(SourceUnavailableError):
