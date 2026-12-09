@@ -30,11 +30,35 @@ def test_default_profiles_can_assign_different_scores_to_same_format():
 
 
 def test_load_returns_defaults_when_new_configuration_is_not_saved(monkeypatch):
-    monkeypatch.setattr(store, "load_config_file", lambda _tab: {})
+    requested_tabs = []
+    monkeypatch.setattr(
+        store,
+        "load_config_file",
+        lambda tab: requested_tabs.append(tab) or {},
+    )
 
     configuration = store.load_scoring_configuration()
 
     assert configuration == store.default_scoring_configuration()
+    assert requested_tabs == ["custom_scores_v2"]
+
+
+def test_load_ignores_legacy_v1_scoring_settings(monkeypatch):
+    requested_tabs = []
+
+    def load(tab):
+        requested_tabs.append(tab)
+        if tab == "custom_scores":
+            return {
+                "CUSTOM_SCORES_EBOOKS_ENABLED": False,
+                "CUSTOM_SCORES_EBOOK_RULES": [{"name": "ancienne règle"}],
+            }
+        return {}
+
+    monkeypatch.setattr(store, "load_config_file", load)
+
+    assert store.load_scoring_configuration() == store.default_scoring_configuration()
+    assert requested_tabs == ["custom_scores_v2"]
 
 
 def test_load_parses_saved_configuration(monkeypatch):
@@ -58,7 +82,7 @@ def test_save_writes_only_the_new_configuration_key(monkeypatch):
     )
 
     assert store.save_scoring_configuration(configuration) is True
-    assert saved[0][0] == "custom_scores"
+    assert saved[0][0] == "custom_scores_v2"
     assert set(saved[0][1]) == {store.CONFIG_KEY}
     assert saved[0][1][store.CONFIG_KEY]["schema_version"] == 1
 
