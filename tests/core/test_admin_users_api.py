@@ -1248,6 +1248,7 @@ class TestAdminDownloadDefaults:
         assert "DESTINATION" in data
         assert "DESTINATION_AUDIOBOOK" in data
 
+
 class TestAdminBookloreOptions:
     """Tests for GET /api/admin/booklore-options."""
 
@@ -1282,6 +1283,7 @@ class TestAdminBookloreOptions:
         data = resp.json
         assert data["libraries"] == []
         assert data["paths"] == []
+
 
 # ---------------------------------------------------------------------------
 # GET /api/admin/users/<id>/delivery-preferences
@@ -1362,6 +1364,7 @@ class TestAdminDeliveryPreferences:
     def test_returns_404_for_unknown_user(self, admin_client):
         resp = admin_client.get("/api/admin/users/9999/delivery-preferences")
         assert resp.status_code == 404
+
 
 # ---------------------------------------------------------------------------
 # GET /api/admin/users/<id>/search-preferences
@@ -1467,6 +1470,7 @@ class TestAdminSearchPreferences:
         resp = admin_client.get("/api/admin/users/9999/search-preferences")
         assert resp.status_code == 404
 
+
 # ---------------------------------------------------------------------------
 # GET /api/admin/users/<id>/notification-preferences
 # ---------------------------------------------------------------------------
@@ -1535,6 +1539,7 @@ class TestAdminNotificationPreferences:
     def test_returns_404_for_unknown_user(self, admin_client):
         resp = admin_client.get("/api/admin/users/9999/notification-preferences")
         assert resp.status_code == 404
+
 
 # ---------------------------------------------------------------------------
 # POST /api/admin/users/<id>/notification-preferences/test
@@ -1682,6 +1687,7 @@ class TestAdminOverridesSummary:
         resp = admin_client.get("/api/admin/settings/overrides-summary?tab=does-not-exist")
         assert resp.status_code == 404
 
+
 # ---------------------------------------------------------------------------
 # GET /api/admin/users/<id>/effective-settings
 # ---------------------------------------------------------------------------
@@ -1740,6 +1746,7 @@ class TestAdminEffectiveSettings:
     def test_returns_404_for_unknown_user(self, admin_client):
         resp = admin_client.get("/api/admin/users/9999/effective-settings")
         assert resp.status_code == 404
+
 
 # ---------------------------------------------------------------------------
 # DELETE /api/admin/users/<id>
