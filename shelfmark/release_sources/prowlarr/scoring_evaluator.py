@@ -258,9 +258,12 @@ def build_release_metadata(
     # to return structured author or series fields for ordinary Torznab indexers.
     context = context or {}
     author = extra.get("author")
-    if not author and context.get("book_author"):
-        if _author_present_in_title(context["book_author"], torrent_title):
-            author = str(context["book_author"])
+    if (
+        not author
+        and context.get("book_author")
+        and _author_present_in_title(context["book_author"], torrent_title)
+    ):
+        author = str(context["book_author"])
     if author:
         metadata["author"] = author
 
