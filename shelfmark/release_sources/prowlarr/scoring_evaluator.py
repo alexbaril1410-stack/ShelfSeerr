@@ -315,7 +315,7 @@ def build_release_metadata(
             )
 
     range_match = re.search(
-        r"(?i)\b(?:tomes?|t|volumes?|vol)\s*[-_.# ]?0*(\d{1,3})\s*(?:à|a|-|–|—)\s*(?:tomes?|t|volumes?|vol)?\s*[-_.# ]?0*(\d{1,3})\b",
+        r"(?i)\b(?:tomes?|t|volumes?|vol)\s*[-_.# ]?0*(\d{1,3})[\s._]*(?:à|a|-|–|—)[\s._]*(?:tomes?|t|volumes?|vol)?\s*[-_.# ]?0*(\d{1,3})\b",
         torrent_title,
     )
     if range_match:
