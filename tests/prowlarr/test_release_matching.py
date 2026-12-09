@@ -418,3 +418,15 @@ def test_ca_tome_suffix_matches_release_with_abbreviated_volume_marker():
     )
 
     assert verdict.status == IdentityStatus.IDENTIFIED
+
+def test_exact_series_and_explicit_volume_can_identify_without_author_tag():
+    book = _book("Dungeon Crawler Carl", "Matt Dinniman")
+    book.series_name = "Dungeon Crawler Carl"
+    book.series_position = 1
+
+    verdict = classify_release_identity(
+        _release("Dungeon.Crawler.Carl.Tome.01.FR.EPUB"),
+        book,
+    )
+
+    assert verdict.status == IdentityStatus.IDENTIFIED
