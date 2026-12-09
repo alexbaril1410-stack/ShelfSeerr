@@ -409,3 +409,17 @@ def test_assassin_du_roi_second_volume_accepts_split_edition_number_as_uncertain
 
     assert verdict.status == IdentityStatus.UNCERTAIN
     assert "numérotation d’édition" in verdict.message.lower()
+
+
+
+def test_ca_tome_suffix_matches_release_with_abbreviated_volume_marker():
+    book = _book("Ça, Tome 1", "Stephen King")
+    book.series_name = "Ça"
+    book.series_position = 1
+
+    verdict = classify_release_identity(
+        _release("Ca.T01.Stephen.King.2010.FR.EPUB"),
+        book,
+    )
+
+    assert verdict.status == IdentityStatus.IDENTIFIED
