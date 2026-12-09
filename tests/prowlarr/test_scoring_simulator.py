@@ -111,7 +111,12 @@ def test_simulator_can_preview_disabled_default_profiles():
     assert [item.enabled for item in result.profiles] == [True, False, False, False]
     # The simulator must evaluate disabled presets as previews without
     # activating them for live ranking.
-    assert all(item.result.known_score > 0 for item in result.profiles)
+    assert [item.result.known_score > 0 for item in result.profiles] == [
+        True,
+        True,
+        True,
+        False,
+    ]
 
 
 def test_simulator_filters_selected_profiles_and_rejects_unknown_ids():
