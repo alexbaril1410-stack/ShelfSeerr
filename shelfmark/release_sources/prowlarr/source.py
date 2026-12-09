@@ -1570,11 +1570,15 @@ class ProwlarrSource(ReleaseSource):
 
             results.sort(
                 key=lambda r: (
+                    # Identity is a hard matching tier: a high quality score must
+                    # never promote an unverified result above a confirmed match.
                     r.extra.get("identity_status") == IdentityStatus.REJECTED.value,
-                    -int(r.extra.get("custom_score", 0)),
                     r.extra.get("identity_status") != IdentityStatus.IDENTIFIED.value,
-                    _release_indexer_rank(r, indexer_priority),
+                    # Author agreement is matching evidence, not a quality-format
+                    # preference, so it must be considered before the profile score.
                     affinity_by_source_id.get(r.source_id, AUTHOR_UNKNOWN),
+                    -int(r.extra.get("custom_score", 0)),
+                    _release_indexer_rank(r, indexer_priority),
                     0 if r.source_id in enriched_source_ids else 1,
                 )
             )
