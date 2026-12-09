@@ -1385,7 +1385,8 @@ class TestFailedIndexerSearchIsNotNoResults:
 
         class _VariantAwareClient(_FailingIndexerClient):
             def __init__(self):
-                super().__init__(set())
+                # Expose one enabled indexer; its query results are controlled below.
+                super().__init__(set(), {1: []})
                 self.queries = []
 
             def torznab_search(self, *, indexer_id, query, categories=None, **kwargs):
