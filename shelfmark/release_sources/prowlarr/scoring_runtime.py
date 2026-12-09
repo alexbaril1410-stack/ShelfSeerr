@@ -39,7 +39,13 @@ def apply_scoring_v2(
     if profile is None:
         for release in releases:
             if release.extra.get("identity_status") == "rejected":
-                for key in ("custom_score", "custom_score_known", "custom_score_minimum", "custom_score_maximum", "custom_score_profile"):
+                for key in (
+                    "custom_score",
+                    "custom_score_known",
+                    "custom_score_minimum",
+                    "custom_score_maximum",
+                    "custom_score_profile",
+                ):
                     release.extra.pop(key, None)
                 continue
             release.extra["custom_score"] = 0
@@ -51,7 +57,13 @@ def apply_scoring_v2(
         if release.extra.get("identity_status") == "rejected":
             # Keep rejected releases visible for transparency, but never assign
             # them a misleading quality score.
-            for key in ("custom_score", "custom_score_known", "custom_score_minimum", "custom_score_maximum", "custom_score_profile"):
+            for key in (
+                "custom_score",
+                "custom_score_known",
+                "custom_score_minimum",
+                "custom_score_maximum",
+                "custom_score_profile",
+            ):
                 release.extra.pop(key, None)
             eligible.append(release)
             continue
