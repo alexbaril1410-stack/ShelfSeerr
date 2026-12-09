@@ -16,13 +16,97 @@ interface ScoreBreakdownItem {
   name?: string;
   score?: number;
   matched_value?: string;
+  configured_score?: number;
+  state?: string | null;
+  skipped_reason?: string | null;
+  evaluation?: Record<string, unknown> | null;
 }
 
 const isScoreBreakdownItem = (value: unknown): value is ScoreBreakdownItem =>
   isRecord(value) &&
   (value.name === undefined || typeof value.name === 'string') &&
   (value.score === undefined || typeof value.score === 'number') &&
-  (value.matched_value === undefined || typeof value.matched_value === 'string');
+  (value.matched_value === undefined || typeof value.matched_value === 'string') &&
+  (value.configured_score === undefined || typeof value.configured_score === 'number') &&
+  (value.state === undefined || value.state === null || typeof value.state === 'string') &&
+  (value.skipped_reason === undefined ||
+    value.skipped_reason === null ||
+    typeof value.skipped_reason === 'string') &&
+  (value.evaluation === undefined || value.evaluation === null || isRecord(value.evaluation));
+
+const SCORE_STATE_LABELS: Record<string, string> = {
+  match: 'Correspondance',
+  no_match: 'Non correspondant',
+  unknown: 'Données insuffisantes',
+  assignment_disabled: 'Affectation désactivée',
+  format_disabled: 'Format désactivé',
+};
+
+const SCORE_OPERATOR_LABELS: Record<string, string> = {
+  equals: 'est égal à',
+  not_equals: 'est différent de',
+  contains: 'contient',
+  not_contains: 'ne contient pas',
+  greater_than: 'est supérieur à',
+  greater_or_equal: 'est supérieur ou égal à',
+  less_than: 'est inférieur à',
+  less_or_equal: 'est inférieur ou égal à',
+  exists: 'est renseigné',
+  missing: 'est absent',
+  regex: 'correspond à l’expression',
+};
+
+const formatConditionValue = (value: unknown): string => {
+  if (value === null || value === undefined || value === '') return 'Non renseigné';
+  if (typeof value === 'boolean') return value ? 'Oui' : 'Non';
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
+};
+
+const ScoreConditionDetails = ({
+  node,
+  depth = 0,
+}: {
+  node: Record<string, unknown>;
+  depth?: number;
+}) => {
+  const children = Array.isArray(node.children)
+    ? node.children.filter(isRecord)
+    : [];
+  const field = typeof node.field === 'string' ? node.field : null;
+  const operator = typeof node.operator === 'string' ? node.operator : null;
+  const state = typeof node.state === 'string' ? node.state : 'unknown';
+
+  return (
+    <div className={depth === 0 ? 'space-y-1.5' : 'mt-1.5 space-y-1.5 border-l border-(--border-muted) pl-2'}>
+      <div className="flex min-w-0 items-start justify-between gap-2 text-[11px]">
+        <span className="min-w-0 break-words text-(--text-muted)">
+          {field || (children.length ? 'Groupe de conditions' : 'Condition')}
+          {node.required === true && <span className="ml-1 text-amber-500">· obligatoire</span>}
+        </span>
+        <span className="shrink-0 font-medium">
+          {SCORE_STATE_LABELS[state] ?? state}
+        </span>
+      </div>
+      {field && (
+        <p className="break-words text-[11px] text-(--text-muted)">
+          {operator ? SCORE_OPERATOR_LABELS[operator] ?? operator : 'Valeur'}{' '}
+          {formatConditionValue(node.expected)}
+          <span className="block opacity-75">
+            Valeur trouvée : {formatConditionValue(node.actual)}
+          </span>
+        </p>
+      )}
+      {children.length > 0 && (
+        <div className="space-y-1.5">
+          {children.map((child, index) => (
+            <ScoreConditionDetails key={String(child.path ?? index)} node={child} depth={depth + 1} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 interface ReleaseCellProps {
   column: ColumnSchema;
@@ -615,25 +699,91 @@ export const ReleaseCell = ({
         isCustomScore && Array.isArray(release.extra?.custom_score_breakdown)
           ? release.extra.custom_score_breakdown.filter(isScoreBreakdownItem)
           : [];
+      const profileName = toStringValue(release.extra?.custom_score_profile_name);
+      const minimumScore = toNumberValue(release.extra?.custom_score_minimum_required);
+      const targetScore = toNumberValue(release.extra?.custom_score_target);
+      const minimumPossible = toNumberValue(release.extra?.custom_score_minimum);
+      const maximumPossible = toNumberValue(release.extra?.custom_score_maximum);
+      const scoreDecision = toStringValue(release.extra?.custom_score_decision);
+      const decisionLabels: Record<string, string> = {
+        below_minimum: 'Sous le minimum requis',
+        acceptable: 'Acceptable',
+        target_reached: 'Objectif atteint',
+        improvement_too_small: 'Amélioration insuffisante',
+        unknown: 'Résultat incertain',
+      };
       const scoreTooltip = isCustomScore ? (
-        <div className="flex min-w-36 flex-col gap-1.5">
-          <div className="font-semibold">Détail du score</div>
-          {scoreBreakdown.length ? (
-            scoreBreakdown.map((rule) => {
-              const score = rule.score ?? 0;
-              const key = `${rule.name ?? 'rule'}-${score}-${rule.matched_value ?? ''}`;
-              return (
-                <div key={key} className="flex items-start justify-between gap-3">
-                  <span>{rule.name ?? 'Règle'}</span>
-                  <span className="font-semibold tabular-nums">
-                    {(score > 0 ? '+' : '') + score}
-                  </span>
-                </div>
-              );
-            })
-          ) : (
-            <span className="text-gray-500">Aucune règle déclenchée</span>
+        <div className="flex max-h-80 flex-col gap-2 overflow-y-auto">
+          <div className="flex items-start justify-between gap-3 border-b border-(--border-muted) pb-2">
+            <div className="min-w-0">
+              <div className="font-semibold">Détail du score</div>
+              {profileName && <div className="mt-0.5 text-[11px] text-(--text-muted)">{profileName}</div>}
+            </div>
+            <strong className="shrink-0 text-base tabular-nums">{displayValue} pts</strong>
+          </div>
+          {(minimumPossible !== undefined || maximumPossible !== undefined) && (
+            <div className="text-[11px] text-(--text-muted)">
+              Fourchette possible : {minimumPossible ?? '—'} à {maximumPossible ?? '—'} pts
+            </div>
           )}
+          {(minimumScore !== undefined || targetScore !== undefined || scoreDecision) && (
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
+              {minimumScore !== undefined && <span>Minimum : {minimumScore} pts</span>}
+              {targetScore !== undefined && targetScore > 0 && <span>Objectif : {targetScore} pts</span>}
+              {scoreDecision && <span className="font-medium">{decisionLabels[scoreDecision] ?? scoreDecision}</span>}
+            </div>
+          )}
+          <div className="space-y-2">
+            {scoreBreakdown.length ? (
+              scoreBreakdown.map((rule, index) => {
+                const score = rule.score ?? 0;
+                const configuredScore = rule.configured_score ?? score;
+                const state = rule.state ?? (score !== 0 ? 'match' : 'unknown');
+                const key = `${rule.name ?? 'rule'}-${index}`;
+                const evaluation = rule.evaluation;
+                const tree = evaluation && isRecord(evaluation.tree) ? evaluation.tree : null;
+                return (
+                  <div key={key} className="min-w-0 rounded-md bg-(--bg-soft) p-2">
+                    <div className="flex min-w-0 items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="break-words text-[11px] font-medium">{rule.name ?? 'Règle'}</div>
+                        <div className="mt-0.5 text-[10px] text-(--text-muted)">
+                          {rule.skipped_reason
+                            ? SCORE_STATE_LABELS[rule.skipped_reason] ?? rule.skipped_reason
+                            : SCORE_STATE_LABELS[state] ?? state}
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <div className={`text-xs font-semibold tabular-nums ${score > 0 ? 'text-emerald-500' : score < 0 ? 'text-red-400' : 'text-(--text-muted)'}`}>
+                          {score > 0 ? '+' : ''}{score} pts
+                        </div>
+                        {configuredScore !== score && (
+                          <div className="text-[10px] text-(--text-muted)">Barème : {configuredScore > 0 ? '+' : ''}{configuredScore}</div>
+                        )}
+                      </div>
+                    </div>
+                    {tree && (
+                      <div className="mt-2 border-t border-(--border-muted) pt-2">
+                        <ScoreConditionDetails node={tree} />
+                      </div>
+                    )}
+                    {evaluation && Array.isArray(evaluation.required_failures) && evaluation.required_failures.length > 0 && (
+                      <p className="mt-1 text-[10px] text-red-400">
+                        Critères obligatoires non satisfaits : {evaluation.required_failures.length}
+                      </p>
+                    )}
+                    {evaluation && Array.isArray(evaluation.required_unknown) && evaluation.required_unknown.length > 0 && (
+                      <p className="mt-1 text-[10px] text-amber-400">
+                        Critères obligatoires à vérifier : {evaluation.required_unknown.length}
+                      </p>
+                    )}
+                  </div>
+                );
+              })
+            ) : (
+              <span className="text-[11px] text-(--text-muted)">Aucun détail de règle disponible pour cette version.</span>
+            )}
+          </div>
         </div>
       ) : null;
       let scoreClass = 'text-gray-600 dark:text-gray-300';
@@ -649,7 +799,11 @@ export const ReleaseCell = ({
         </div>
       );
       return scoreTooltip ? (
-        <Tooltip content={scoreTooltip} position="top">
+        <Tooltip
+          content={scoreTooltip}
+          position="top"
+          className="w-80 max-w-[calc(100vw-2rem)]"
+        >
           {scoreContent}
         </Tooltip>
       ) : (
