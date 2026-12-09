@@ -85,8 +85,8 @@ def _is_bundle_title(title: str) -> bool:
     markers = _volume_markers(title)
     return any(end is not None for _start, end in markers) or len(markers) > 1 or bool(
         re.search(
-            r"\b(?:integrale|intégrale|omnibus|coffret|bundle|trilogie|trilogy|"
-            r"complete\s+collection|collection\s+complete|pack|volumes?\s+complets?)\b",
+            r"\b(?:integrale|intégrale|omnibus|coffret|bundle|trilogie|trilogy|cycle|saga|"
+            r"collection|complete\s+collection|collection\s+complete|pack|volumes?\s+complets?)\b",
             _text(title),
         )
     )
@@ -298,7 +298,7 @@ def _numeric_title_matches(wanted: list[str], offered: list[str], author_matches
         index = offered.index(wanted[0])
     except ValueError:
         return False
-    return index == 0 or (author_matches and index <= 3)
+    return index == 0 or (author_matches and index <= 3) or (_is_bundle_title(" ".join(offered)) and index <= 4)
 
 
 def release_title_matches_book(release: Release, book: Any) -> bool:
