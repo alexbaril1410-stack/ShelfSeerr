@@ -45,10 +45,12 @@ def test_unknown_negative_format_does_not_apply_its_penalty_to_live_score():
         [release], _book(), "ebook", configuration=default_scoring_configuration()
     )
     assert results == [release]
-    # The default profile assigns -500 to multi-volume bundles. Since the
-    # release does not provide that metadata, the condition is UNKNOWN.
-    assert release.extra["custom_score"] >= 0
-    assert release.extra["custom_score_minimum"] == -500
+    # The release earns 215 known points for its language and EPUB format.
+    # The unknown multi-volume condition may still contribute -500, so the
+    # conservative lower bound is 215 - 500 = -285. That possible penalty
+    # must not be applied to the live/known score.
+    assert release.extra["custom_score"] == 215
+    assert release.extra["custom_score_minimum"] == -285
     assert release.extra["custom_score_maximum"] >= release.extra["custom_score"]
 
 
