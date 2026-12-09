@@ -82,7 +82,7 @@ class TestTorznabSearchFailures:
                 raise response_or_error
             return response_or_error
 
-        monkeypatch.setattr(client._session, "get", fake_get)
+        monkeypatch.setattr(requests.Session, "get", fake_get)
         return client, captured
 
     def test_read_timeout_raises_instead_of_returning_empty(self, monkeypatch):
