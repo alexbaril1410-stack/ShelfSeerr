@@ -200,6 +200,16 @@ def test_identity_rejects_an_explicitly_different_author():
     assert "John Smith" in verdict.message
 
 
+def test_identity_accepts_author_with_abbreviated_given_name():
+    book = _book("The Tao of Seneca", "Timothy Ferriss")
+    release = _release("The Tao of Seneca - FR EPUB")
+    release.extra["author"] = "Tim Ferriss"
+
+    verdict = classify_release_identity(release, book)
+
+    assert verdict.status != IdentityStatus.REJECTED
+
+
 def test_identity_keeps_missing_volume_as_uncertain():
     book = _book("Le Passage", "Justin Cronin")
     book.series_name = "Le Passage"
