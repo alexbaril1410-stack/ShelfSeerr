@@ -233,7 +233,7 @@ def _single_token_title_matches(
         index = offered.index(wanted[0])
     except ValueError:
         return False
-    return index == 0 or (author_matches and index <= 3)
+    return author_matches and index <= 3
 
 
 def _numeric_title_matches(wanted: list[str], offered: list[str], author_matches: bool) -> bool:
@@ -451,7 +451,7 @@ def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
     if missing:
         return ReleaseIdentity(IdentityStatus.UNCERTAIN, " ; ".join(missing).capitalize())
     if re.search(
-        r"(?i)roman graphique|graphic novel|adaptation|bande dessinée",
+        r"(?i)roman graphique|graphic novel|adaptation|bande dessin[eé]e",
         _text(candidate_titles),
     ):
         return ReleaseIdentity(
