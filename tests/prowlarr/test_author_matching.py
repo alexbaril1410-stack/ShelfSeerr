@@ -130,6 +130,9 @@ class _EnrichedIndexerClient:
         del restrict_to
         return {}
 
+    def get_disabled_indexers(self):
+        return {}
+
 
 def _mam_result(guid: str, author: str | None) -> dict:
     return {
