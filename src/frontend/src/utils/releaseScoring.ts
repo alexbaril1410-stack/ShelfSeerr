@@ -193,3 +193,25 @@ export function sortReleasesByBookMatch(
     })
     .map(({ release }) => release);
 }
+
+/**
+ * Keep Prowlarr's server-side order: it already includes identity, author,
+ * quality score, indexer priority and enrichment as separate ranking tiers.
+ * Other sources still use the local title/author fallback.
+ */
+export function sortReleasesForDisplay(
+  releases: Release[],
+  titleCandidates: string[],
+  authorCandidates: string[],
+): Release[] {
+  const serverRanked = releases.some(
+    (release) =>
+      release.source === 'prowlarr' ||
+      typeof release.extra?.identity_status === 'string' ||
+      typeof release.extra?.custom_score === 'number',
+  );
+  if (serverRanked) {
+    return releases;
+  }
+  return sortReleasesByBookMatch(releases, titleCandidates, authorCandidates);
+}

@@ -44,7 +44,7 @@ import { buildReleaseDownloadPayload, type ReleaseDownloadOptions } from '../uti
 import {
   getBookTitleCandidates,
   getBookAuthorCandidates,
-  sortReleasesByBookMatch,
+  sortReleasesForDisplay,
 } from '../utils/releaseScoring';
 import type { SortState } from '../utils/releaseSort';
 import {
@@ -1157,22 +1157,12 @@ const ReleaseModalSession = ({
     } else if (currentSort && allSortOptions.length > 0) {
       filtered = sortReleases(filtered, currentSort.key, currentSort.direction);
     } else {
-      // Prowlarr already ranks results with the server-side configurable score.
-      // Do not run the generic client title matcher afterwards: it can undo the
-      // volume-aware order (e.g. place every "Season 2/3" above the requested book).
-      const hasCustomScores = filtered.some(
-        (release) => typeof release.extra?.custom_score === 'number',
-      );
-      if (hasCustomScores) {
-        filtered = filtered.toSorted(
-          (a, b) => Number(b.extra?.custom_score ?? 0) - Number(a.extra?.custom_score ?? 0),
-        );
-      } else {
-        const responseBook = releasesBySource[activeTab]?.book;
-        const titleCandidates = getBookTitleCandidates(book, responseBook);
-        const authorCandidates = getBookAuthorCandidates(book, responseBook);
-        filtered = sortReleasesByBookMatch(filtered, titleCandidates, authorCandidates);
-      }
+      // Preserve the full server ranking for Prowlarr. Sorting again by the
+      // quality score alone would undo its identity and author priority tiers.
+      const responseBook = releasesBySource[activeTab]?.book;
+      const titleCandidates = getBookTitleCandidates(book, responseBook);
+      const authorCandidates = getBookAuthorCandidates(book, responseBook);
+      filtered = sortReleasesForDisplay(filtered, titleCandidates, authorCandidates);
     }
 
     return filtered;
