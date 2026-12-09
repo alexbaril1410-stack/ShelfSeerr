@@ -366,9 +366,15 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
         if any(_contains_title(offered, wanted) for offered in offered_titles):
             if len(wanted) == 1:
                 if wanted[0].isdigit():
-                    if any(_numeric_title_matches(wanted, offered, author_matches) for offered in offered_titles):
+                    if any(
+                        _numeric_title_matches(wanted, offered, author_matches)
+                        for offered in offered_titles
+                    ):
                         return True
-                elif any(_single_token_title_matches(wanted, offered, author_matches) for offered in offered_titles):
+                elif any(
+                    _single_token_title_matches(wanted, offered, author_matches)
+                    for offered in offered_titles
+                ):
                     return True
                 continue
             return True
@@ -504,7 +510,11 @@ def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
         series_tokens
         and any(
             _contains_title(_title_tokens(value), series_tokens)
-            for value in (release.title, release.extra.get("torrent_title"), release.extra.get("book_title"))
+            for value in (
+                release.title,
+                release.extra.get("torrent_title"),
+                release.extra.get("book_title"),
+            )
         )
     )
     series_volume_confirmed = bool(
