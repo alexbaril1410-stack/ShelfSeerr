@@ -67,7 +67,9 @@ def apply_scoring_v2(
                 release.extra.pop(key, None)
             eligible.append(release)
             continue
-        result = score_release(config, profile.id, build_release_metadata(release, context), context)
+        result = score_release(
+            config, profile.id, build_release_metadata(release, context), context
+        )
         # UNKNOWN is not a mismatch: only MATCH/NO_MATCH may affect the
         # effective score. In particular, an unknown negative criterion such
         # as "multi-volume bundle" must not apply its -500 penalty.
