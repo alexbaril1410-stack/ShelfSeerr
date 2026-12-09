@@ -864,8 +864,7 @@ def get_setting_value(field: FieldBase, tab_name: str) -> object:
     # 2. Check config file
     config = load_config_file(tab_name)
     if field.key in config:
-        configured_value = config[field.key]
-        return configured_value
+        return config[field.key]
 
     # 3. Return default
     return field.default
