@@ -343,7 +343,10 @@ def build_release_metadata(
             requested_number = float(requested_volume) if requested_volume is not None else None
         except (TypeError, ValueError):
             requested_number = None
-        if requested_number is not None and requested_number in marker_numbers:
+        if (
+            requested_number is not None
+            and min(marker_numbers) <= requested_number <= max(marker_numbers)
+        ):
             volume = requested_number
         elif volume is None:
             volume = marker_numbers[0]
