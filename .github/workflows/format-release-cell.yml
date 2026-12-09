@@ -1,6 +1,11 @@
 name: Format ReleaseCell
 
 on:
+  push:
+    branches:
+      - feature/seerr-ui
+    paths:
+      - .github/workflows/format-release-cell.yml
   workflow_dispatch:
 
 permissions:
