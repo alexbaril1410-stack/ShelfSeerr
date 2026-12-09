@@ -61,7 +61,8 @@ def test_prowlarr_torznab_search_passes_configured_http_proxy(monkeypatch, http_
         captured.update(kwargs)
         return _Response(_TORZNAB_EMPTY)
 
-    monkeypatch.setattr(client._session, "get", fake_get)
+    # Torznab searches use a dedicated thread-local Session, not the API session.
+    monkeypatch.setattr(requests.Session, "get", fake_get)
 
     assert client.torznab_search(indexer_id=1, query="Dune") == []
     assert captured.get("proxies") == http_proxy
