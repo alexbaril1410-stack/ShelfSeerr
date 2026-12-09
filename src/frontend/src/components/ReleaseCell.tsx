@@ -768,12 +768,12 @@ export const ReleaseCell = ({
                 const key = `${rule.name ?? 'rule'}-${index}`;
                 const evaluation = rule.evaluation;
                 const tree = evaluation && isRecord(evaluation.tree) ? evaluation.tree : null;
-                const scoreTone =
-                  score > 0
-                    ? 'text-emerald-500'
-                    : score < 0
-                      ? 'text-red-400'
-                      : 'text-(--text-muted)';
+                let scoreTone = 'text-(--text-muted)';
+                if (score > 0) {
+                  scoreTone = 'text-emerald-500';
+                } else if (score < 0) {
+                  scoreTone = 'text-red-400';
+                }
                 return (
                   <div key={key} className="min-w-0 rounded-md bg-(--bg-soft) p-2">
                     <div className="flex min-w-0 items-start justify-between gap-3">
