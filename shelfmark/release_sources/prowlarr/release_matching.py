@@ -34,69 +34,75 @@ def _first(*values: object) -> object | None:
     return next((v for v in values if v is not None and str(v).strip()), None)
 
 
-def _volume_from_title(title: str, series_name: str | None = None) -> float | None:
-    """Extract explicit volume markers without mistaking publication years/bitrates."""
+def _volume_markers(title: str) -> list[tuple[float, float | None]]:
+    """Return explicit volume markers and optional inclusive bundle endpoints."""
+    markers: list[tuple[float, float | None]] = []
     patterns = (
-        r"\b(?:tome|tom[eé]|t)\.?\s*0*(\d+(?:\.\d+)?)\b",
-        r"\b(?:vol(?:ume)?)\.?\s*0*(\d+(?:\.\d+)?)\b",
-        r"\b(?:season|saison)\s*0*(\d+(?:\.\d+)?)\b",
-        r"\b#\s*0*(\d+(?:\.\d+)?)\b",
+        r"\b(?:tome|tom[eé]|t)\.?\s*0*(\d+(?:\.\d{1,2})?)(?:\s*(?:à|a|[-–—])\s*(?:tome|tom[eé]|t)?\.?\s*0*(\d+))?\b",
+        r"\b(?:vol(?:ume)?)\.?\s*0*(\d+(?:\.\d{1,2})?)\b",
+        r"\b(?:season|saison)\s*0*(\d+(?:\.\d{1,2})?)\b",
+        r"\b#\s*0*(\d+(?:\.\d{1,2})?)\b",
     )
     for pattern in patterns:
-        match = re.search(pattern, title, re.IGNORECASE)
-        if match:
-            return _num(match.group(1))
+        for match in re.finditer(pattern, title, re.IGNORECASE):
+            start = _num(match.group(1))
+            end = _num(match.group(2)) if match.lastindex and match.lastindex >= 2 else None
+            if start is not None:
+                markers.append((start, end))
+    return markers
 
-    # Common release conventions: "Series Name 2 - Subtitle" and
-    # "Series.Name.02.Subtitle". Trackers frequently replace spaces with dots.
+
+def _volume_from_title(title: str, series_name: str | None = None) -> float | None:
+    """Extract a volume without swallowing the following four-digit year."""
+    markers = _volume_markers(title)
+    if markers:
+        return markers[0][0]
+
     if series_name:
-        series_pattern = r"[\W_]+".join(
-            re.escape(token) for token in _text(series_name).split()
-        )
-        match = re.search(
-            series_pattern + r"[\W_]+0*(\d{1,2})(?=\s*(?:[-:–—.]|$))",
-            title,
-            re.IGNORECASE,
-        )
-        if match:
-            return _num(match.group(1))
+        series_tokens = _text(series_name).split()
+        if series_tokens:
+            series_pattern = r"[\W_]+".join(re.escape(token) for token in series_tokens)
+            match = re.search(
+                series_pattern + r"[\W_]+[\[(]?0*(\d{1,2})(?:[\])])?(?=\s*(?:[-:–—.]|$))",
+                title,
+                re.IGNORECASE,
+            )
+            if match:
+                return _num(match.group(1))
     return None
 
 
-def release_author_matches_book(release: Release, book: Any) -> bool:
-    """Return whether the requested author is present in release metadata or title."""
-    requested = _first(
-        getattr(book, "search_author", None),
-        ", ".join(getattr(book, "authors", []) or []),
-    )
-    if not requested:
-        return False
-
-    author = _text(requested).split()
-    if not author:
-        return False
-
-    candidates = [
-        _text(release.extra.get("author")),
-        _text(release.title),
-    ]
-    for candidate in candidates:
-        tokens = candidate.split()
-        if any(
-            tokens[index : index + len(author)] == author
-            for index in range(len(tokens) - len(author) + 1)
-        ):
+def _volume_contains_requested(title: str, series_name: str, requested: float) -> bool:
+    for start, end in _volume_markers(title):
+        if end is not None and start <= requested <= end:
             return True
-    return False
+    detected = _volume_from_title(title, series_name)
+    return detected is not None and detected == requested
 
+
+def _is_bundle_title(title: str) -> bool:
+    return bool(re.search(
+        r"\b(?:integrale|intégrale|omnibus|coffret|bundle|complete\s+collection|"
+        r"collection\s+complete|pack|volumes?\s+complets?)\b",
+        _text(title),
+    ))
+
+
+def _volume_relation(title: str, series_name: str, expected: float) -> str:
+    """Return exact, included, split-edition, missing or different."""
+    if _volume_contains_requested(title, series_name, expected):
+        detected = _volume_from_title(title, series_name)
+        return "exact" if detected == expected else "included"
+    detected = _volume_from_title(title, series_name)
+    if detected is None:
+        return "missing"
+    # Hardcover can number a translated split volume 2.1 while trackers use T002.
+    if expected % 1 and int(expected) == int(detected):
+        return "split-edition"
+    return "different"
 
 def _title_tokens(value: object) -> list[str]:
-    """Normalize a title while tolerating a dropped French elision apostrophe.
-
-    Trackers often flatten "L'Ogive" to "Logive". Treat "l ogive" and
-    "logive" as equivalent, without merging "d une" into "dune" (which would
-    create the well-known Dune / d'une false positive).
-    """
+    """Normalize a title while tolerating a dropped French elision apostrophe."""
     tokens = _text(value).split()
     normalized: list[str] = []
     index = 0
@@ -114,9 +120,7 @@ def _contains_title(offered: list[str], wanted: list[str]) -> bool:
     if not wanted or len(wanted) > len(offered):
         return False
     width = len(wanted)
-    return any(
-        offered[index : index + width] == wanted for index in range(len(offered) - width + 1)
-    )
+    return any(offered[index:index + width] == wanted for index in range(len(offered) - width + 1))
 
 
 _COMMON_TITLE_WORDS = {
@@ -142,27 +146,54 @@ def _author_tokens(book: Any) -> list[str]:
     return _text(requested).split() if requested else []
 
 
-def _release_has_author(release: Release, author_tokens: list[str]) -> bool:
+def _author_matches_text(value: object, author_tokens: list[str]) -> bool:
     if not author_tokens:
         return False
-    for value in (release.extra.get("author"), release.title, release.extra.get("torrent_title")):
-        tokens = _text(value).split()
-        if any(
-            tokens[index : index + len(author_tokens)] == author_tokens
-            for index in range(len(tokens) - len(author_tokens) + 1)
-        ):
-            return True
-    return False
+    tokens = _text(value).split()
+    width = len(author_tokens)
+    if any(tokens[index:index + width] == author_tokens for index in range(len(tokens) - width + 1)):
+        return True
+    # Tracker filenames often collapse names (KingStephen) or reverse them
+    # (OrwellGeorge). Compare compact full-name forms, not isolated surnames.
+    compact = "".join(tokens)
+    wanted = "".join(author_tokens)
+    reversed_wanted = "".join(reversed(author_tokens))
+    return bool(wanted and (wanted in compact or reversed_wanted in compact))
+
+
+def release_author_matches_book(release: Release, book: Any) -> bool:
+    """Return whether the requested author is present in release metadata or filename."""
+    author_tokens = _author_tokens(book)
+    return any(
+        _author_matches_text(value, author_tokens)
+        for value in (
+            release.extra.get("author"),
+            release.title,
+            release.extra.get("torrent_title"),
+            release.extra.get("book_title"),
+        )
+    )
+
+
+def _numeric_title_matches(wanted: list[str], offered: list[str], author_matches: bool) -> bool:
+    """Numeric titles (e.g. 1984) must be at the start, not a trailing year."""
+    if len(wanted) != 1 or not wanted[0].isdigit():
+        return False
+    try:
+        index = offered.index(wanted[0])
+    except ValueError:
+        return False
+    return index == 0 or (author_matches and index <= 3)
 
 
 def release_title_matches_book(release: Release, book: Any) -> bool:
-    """Match tracker titles tolerantly, without dropping plausible releases too early."""
+    """Match tracker titles while separating title evidence from publication years."""
     requested_titles = [
         getattr(book, "search_title", None),
         getattr(book, "title", None),
         *list((getattr(book, "titles_by_language", {}) or {}).values()),
     ]
-    wanted_titles = []
+    wanted_titles: list[list[str]] = []
     seen_titles: set[tuple[str, ...]] = set()
     for value in requested_titles:
         tokens = _title_tokens(value)
@@ -170,12 +201,9 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
         if tokens and key not in seen_titles:
             wanted_titles.append(tokens)
             seen_titles.add(key)
-
     if not wanted_titles:
         return True
 
-    # Enriched book_title may describe another edition/language. Always inspect
-    # the original torrent title as well.
     candidate_titles = [
         str(release.title or ""),
         str(release.extra.get("torrent_title") or ""),
@@ -187,52 +215,46 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
     if not offered_titles:
         return False
 
-    series_name = getattr(book, "series_name", None)
+    series_name = str(getattr(book, "series_name", None) or "")
     requested_volume = getattr(book, "series_position", None)
     expected_volume = _num(requested_volume) if requested_volume is not None else None
-    actual_volume = _volume_from_title(" ".join(candidate_titles), str(series_name or ""))
-
-    # A clearly different numbered volume is never a substitute.
-    if expected_volume is not None and actual_volume is not None and actual_volume != expected_volume:
-        return False
-
+    joined_title = " ".join(candidate_titles)
     series_tokens = _title_tokens(series_name) if series_name else []
-    if (
-        series_tokens
-        and expected_volume is not None
-        and actual_volume == expected_volume
-        and any(_contains_title(offered, series_tokens) for offered in offered_titles)
-    ):
-        return True
+    author_matches = release_author_matches_book(release, book)
 
-    author_tokens = _author_tokens(book)
+    if series_tokens and expected_volume is not None:
+        has_series = any(_contains_title(offered, series_tokens) for offered in offered_titles)
+        if has_series:
+            relation = _volume_relation(joined_title, series_name, expected_volume)
+            if relation in {"exact", "included", "split-edition"}:
+                return True
+            if relation == "missing" and _is_bundle_title(joined_title):
+                return True
+            if relation == "different":
+                return False
+
     for wanted in wanted_titles:
         if any(_contains_title(offered, wanted) for offered in offered_titles):
-            significant = [token for token in wanted if token not in _COMMON_TITLE_WORDS]
-            return True
-
-        significant = [token for token in wanted if token not in _COMMON_TITLE_WORDS]
-        if not significant:
-            significant = wanted
-        if not significant:
-            continue
-
-        best_overlap = max(_title_match_strength(offered, wanted) for offered in offered_titles)
-        # Sonarr/Radarr-style token matching: allow punctuation and word-order
-        # differences, but require multiple meaningful title words.
-        required = 1 if len(significant) == 1 else max(2, (len(significant) + 1) // 2)
-        if best_overlap >= required:
-            if len(significant) == 1 and not _release_has_author(release, author_tokens):
+            if len(wanted) == 1 and wanted[0].isdigit():
+                if any(_numeric_title_matches(wanted, offered, author_matches) for offered in offered_titles):
+                    return True
                 continue
             return True
+        significant = [token for token in wanted if token not in _COMMON_TITLE_WORDS] or wanted
+        if not significant:
+            continue
+        best_overlap = max(_title_match_strength(offered, wanted) for offered in offered_titles)
+        required = 1 if len(significant) == 1 else max(2, (len(significant) + 1) // 2)
+        if best_overlap >= required and (len(significant) != 1 or author_matches):
+            return True
 
-    # A series title alone is not enough: only the requested numbered volume is.
-    if series_tokens and requested_volume is not None:
-        if any(_contains_title(offered, series_tokens) for offered in offered_titles):
-            return actual_volume is not None and actual_volume == expected_volume
-
+    if series_tokens and any(_contains_title(offered, series_tokens) for offered in offered_titles):
+        if expected_volume is None:
+            return True
+        return _volume_relation(joined_title, series_name, expected_volume) in {
+            "exact", "included", "split-edition", "missing"
+        } and _is_bundle_title(joined_title)
     return False
-
 
 
 class IdentityStatus(StrEnum):
@@ -303,12 +325,13 @@ def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
         )
     )
     actual_volume = _volume_from_title(candidate_titles, series_name)
+    volume_relation = (
+        _volume_relation(candidate_titles, series_name, expected_volume)
+        if expected_volume is not None
+        else "missing"
+    )
 
-    if (
-        expected_volume is not None
-        and actual_volume is not None
-        and actual_volume != expected_volume
-    ):
+    if expected_volume is not None and volume_relation == "different":
         return ReleaseIdentity(
             IdentityStatus.REJECTED,
             f"Tome {actual_volume:g} détecté, tome {expected_volume:g} recherché",
@@ -342,10 +365,19 @@ def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
         # No explicit conflicting author: absence of author evidence is not a
         # rejection. The quality profile may still score other known fields.
         missing.append("auteur non vérifié")
-    if expected_volume is not None and actual_volume is None:
+    if expected_volume is not None and volume_relation == "missing":
         missing.append(f"tome {expected_volume:g} non vérifié")
+    elif expected_volume is not None and volume_relation == "split-edition":
+        missing.append(
+            f"numérotation d’édition à confirmer ({actual_volume:g} au lieu de {expected_volume:g})"
+        )
 
     if missing:
         return ReleaseIdentity(IdentityStatus.UNCERTAIN, " ; ".join(missing).capitalize())
+    if re.search(r"(?i)roman graphique|graphic novel|adaptation|bande dessinée", candidate_titles):
+        return ReleaseIdentity(
+            IdentityStatus.UNCERTAIN,
+            "Adaptation ou édition graphique à vérifier",
+        )
 
     return ReleaseIdentity(IdentityStatus.IDENTIFIED)
