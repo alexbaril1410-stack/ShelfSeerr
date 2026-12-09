@@ -1576,7 +1576,7 @@ class ProwlarrSource(ReleaseSource):
                     r.extra.get("identity_status") != IdentityStatus.IDENTIFIED.value,
                     # Author agreement is matching evidence, not a quality-format
                     # preference, so it must be considered before the profile score.
-                    affinity_by_source_id.get(r.source_id, AUTHOR_UNKNOWN),
+                    author_affinity(wanted_author, r.extra.get("author")),
                     -int(r.extra.get("custom_score", 0)),
                     _release_indexer_rank(r, indexer_priority),
                     0 if r.source_id in enriched_source_ids else 1,
