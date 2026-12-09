@@ -305,11 +305,21 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
     wanted_titles: list[list[str]] = []
     seen_titles: set[tuple[str, ...]] = set()
     for value in requested_titles:
-        tokens = _title_tokens(value)
-        key = tuple(tokens)
-        if tokens and key not in seen_titles:
-            wanted_titles.append(tokens)
-            seen_titles.add(key)
+        title_values = [value]
+        base_title = re.sub(
+            r"(?:[\\s._-]+)(?:tome|tom[eé]|t|vol(?:ume)?)\\.?[\\s._-]*0*\\d+(?:\\.\\d+)?\\s*$",
+            "",
+            str(value or ""),
+            flags=re.IGNORECASE,
+        )
+        if base_title and base_title != str(value):
+            title_values.append(base_title)
+        for title_value in title_values:
+            tokens = _title_tokens(title_value)
+            key = tuple(tokens)
+            if tokens and key not in seen_titles:
+                wanted_titles.append(tokens)
+                seen_titles.add(key)
     if not wanted_titles:
         return True
 
