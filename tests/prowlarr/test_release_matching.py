@@ -234,5 +234,4 @@ def test_matching_isbn_can_confirm_identity_even_when_release_title_is_localized
 
     verdict = classify_release_identity(release, book)
 
-    # Invalid ISBN strings are ignored; title+author evidence remains sufficient.
     assert verdict.status == IdentityStatus.IDENTIFIED
