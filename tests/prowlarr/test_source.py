@@ -1790,3 +1790,48 @@ def test_search_adds_series_volume_query_as_a_discovery_fallback(monkeypatch):
     source.search(book, plan, content_type="ebook")
 
     assert "Dungeon Crawler Carl T01" in fake_client.queries
+
+
+
+def test_search_keeps_rejected_identity_visible_without_score(monkeypatch):
+    import shelfmark.release_sources.prowlarr.source as prowlarr_source
+    from shelfmark.core.search_plan import build_release_search_plan
+
+    values = {
+        "PROWLARR_INDEXERS": "",
+        "PROWLARR_AUTO_EXPAND": False,
+        "PROWLARR_USE_SEED_PREFERENCES": False,
+        "PROWLARR_COLLAPSE_DUPLICATES": True,
+        "PROWLARR_HIDE_UNSUPPORTED_FORMATS": False,
+    }
+    monkeypatch.setattr(
+        prowlarr_source.config, "get", lambda key, default=None: values.get(key, default)
+    )
+    fake_client = FakeTorznabClient(
+        search_results=[
+            {
+                "guid": "unrelated-release",
+                "protocol": "torrent",
+                "title": "A completely different title",
+                "magnetUrl": "magnet:?xt=urn:btih:unrelated",
+                "indexerId": 1,
+                "indexer": "Test indexer",
+            }
+        ]
+    )
+    source = ProwlarrSource()
+    monkeypatch.setattr(source, "_get_client", lambda: fake_client)
+    book = BookMetadata(
+        provider="hardcover",
+        provider_id="test-book",
+        title="The requested book",
+        authors=["Requested Author"],
+    )
+    plan = build_release_search_plan(book, languages=["en"])
+
+    releases = source.search(book, plan, content_type="ebook")
+
+    assert len(releases) == 1
+    assert releases[0].extra["identity_status"] == "rejected"
+    assert releases[0].extra["identity_warnings"][0].startswith("Rejeté ·")
+    assert "custom_score" not in releases[0].extra
