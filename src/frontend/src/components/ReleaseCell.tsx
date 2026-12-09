@@ -79,25 +79,19 @@ const ScoreConditionDetails = ({
   return (
     <div
       className={
-        depth === 0
-          ? 'space-y-1.5'
-          : 'mt-1.5 space-y-1.5 border-l border-(--border-muted) pl-2'
+        depth === 0 ? 'space-y-1.5' : 'mt-1.5 space-y-1.5 border-l border-(--border-muted) pl-2'
       }
     >
       <div className="flex min-w-0 items-start justify-between gap-2 text-[11px]">
         <span className="min-w-0 break-words text-(--text-muted)">
           {field || (children.length ? 'Groupe de conditions' : 'Condition')}
-          {node.required === true && (
-            <span className="ml-1 text-amber-500">· obligatoire</span>
-          )}
+          {node.required === true && <span className="ml-1 text-amber-500">· obligatoire</span>}
         </span>
-        <span className="shrink-0 font-medium">
-          {SCORE_STATE_LABELS[state] ?? state}
-        </span>
+        <span className="shrink-0 font-medium">{SCORE_STATE_LABELS[state] ?? state}</span>
       </div>
       {field && (
-        <p className="break-words text-[11px] text-(--text-muted)">
-          {operator ? SCORE_OPERATOR_LABELS[operator] ?? operator : 'Valeur'}{' '}
+        <p className="text-[11px] break-words text-(--text-muted)">
+          {operator ? (SCORE_OPERATOR_LABELS[operator] ?? operator) : 'Valeur'}{' '}
           {formatConditionValue(node.expected)}
           <span className="block opacity-75">
             Valeur trouvée : {formatConditionValue(node.actual)}
@@ -312,7 +306,7 @@ export const ReleaseCell = ({
             return (
               <span
                 key={tagKey}
-                className={`${colorStyle.bg} ${colorStyle.text} max-w-full rounded-lg px-1.5 py-0.5 text-[10px] font-semibold tracking-wide sm:px-2 sm:text-[11px] ${isIdentityWarningColumn ? 'whitespace-normal break-words text-left leading-snug' : 'whitespace-nowrap'}`}
+                className={`${colorStyle.bg} ${colorStyle.text} max-w-full rounded-lg px-1.5 py-0.5 text-[10px] font-semibold tracking-wide sm:px-2 sm:text-[11px] ${isIdentityWarningColumn ? 'text-left leading-snug break-words whitespace-normal' : 'whitespace-nowrap'}`}
               >
                 {displayTag}
               </span>
@@ -734,9 +728,7 @@ export const ReleaseCell = ({
             <div className="min-w-0">
               <div className="font-semibold">Détail du score</div>
               {profileName && (
-                <div className="mt-0.5 text-[11px] text-(--text-muted)">
-                  {profileName}
-                </div>
+                <div className="mt-0.5 text-[11px] text-(--text-muted)">{profileName}</div>
               )}
             </div>
             <strong className="shrink-0 text-base tabular-nums">{displayValue} pts</strong>
@@ -778,13 +770,13 @@ export const ReleaseCell = ({
                   <div key={key} className="min-w-0 rounded-md bg-(--bg-soft) p-2">
                     <div className="flex min-w-0 items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="break-words text-[11px] font-medium">
+                        <div className="text-[11px] font-medium break-words">
                           {rule.name ?? 'Règle'}
                         </div>
                         <div className="mt-0.5 text-[10px] text-(--text-muted)">
                           {rule.skipped_reason
-                            ? SCORE_STATE_LABELS[rule.skipped_reason] ?? rule.skipped_reason
-                            : SCORE_STATE_LABELS[state] ?? state}
+                            ? (SCORE_STATE_LABELS[rule.skipped_reason] ?? rule.skipped_reason)
+                            : (SCORE_STATE_LABELS[state] ?? state)}
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
@@ -809,7 +801,8 @@ export const ReleaseCell = ({
                       Array.isArray(evaluation.required_failures) &&
                       evaluation.required_failures.length > 0 && (
                         <p className="mt-1 text-[10px] text-red-400">
-                          Critères obligatoires non satisfaits : {evaluation.required_failures.length}
+                          Critères obligatoires non satisfaits :{' '}
+                          {evaluation.required_failures.length}
                         </p>
                       )}
                     {evaluation &&
@@ -843,11 +836,7 @@ export const ReleaseCell = ({
         </div>
       );
       return scoreTooltip ? (
-        <Tooltip
-          content={scoreTooltip}
-          position="top"
-          className="w-80 max-w-[calc(100vw-2rem)]"
-        >
+        <Tooltip content={scoreTooltip} position="top" className="w-80 max-w-[calc(100vw-2rem)]">
           {scoreContent}
         </Tooltip>
       ) : (
@@ -894,4 +883,3 @@ export const ReleaseCell = ({
     }
   }
 };
-
