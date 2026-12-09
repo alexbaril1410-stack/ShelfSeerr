@@ -633,7 +633,7 @@ class TestColumnConfig:
         assert "extra.narrator" not in keys
         assert "extra.series" not in keys
         assert config.grid_template == (
-            "minmax(0,2fr) 64px minmax(160px,1.5fr) minmax(140px,1fr) 50px 50px 90px 80px"
+            "minmax(0,2fr) minmax(140px,1fr) 64px minmax(160px,1.5fr) 50px 50px 90px 80px"
         )
 
     def test_audiobook_shows_all_enabled_mam_columns(self, monkeypatch):
@@ -650,8 +650,8 @@ class TestColumnConfig:
         ]
         assert "extra.bitrate" in [c.key for c in config.columns]
         assert config.grid_template == (
-            "minmax(0,2fr) minmax(90px,1fr) minmax(90px,1fr) 64px "
-            "minmax(160px,1.5fr) minmax(140px,1fr) 50px 50px 90px 72px 80px"
+            "minmax(0,2fr) minmax(90px,1fr) minmax(90px,1fr) minmax(140px,1fr) 64px "
+            "minmax(160px,1.5fr) 50px 50px 90px 72px 80px"
         )
 
     def test_ebook_keeps_series_only(self, monkeypatch):
@@ -666,8 +666,8 @@ class TestColumnConfig:
         assert "extra.narrator" not in keys
         assert "extra.bitrate" not in keys
         assert config.grid_template == (
-            "minmax(0,2fr) minmax(90px,1fr) 64px minmax(160px,1.5fr) "
-            "minmax(140px,1fr) 50px 50px 90px 80px"
+            "minmax(0,2fr) minmax(90px,1fr) minmax(140px,1fr) 64px minmax(160px,1.5fr) "
+            "50px 50px 90px 80px"
         )
 
     def test_toggles_hide_columns(self, monkeypatch):
