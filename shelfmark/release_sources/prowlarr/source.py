@@ -948,7 +948,7 @@ class ProwlarrSource(ReleaseSource):
                     label="Vérification",
                     render_type=ColumnRenderType.TAGS,
                     align=ColumnAlign.LEFT,
-                    width="minmax(120px,1.3fr)",
+                    width="minmax(160px,1.5fr)",
                     hide_mobile=False,
                     fallback="",
                 ),
@@ -1015,7 +1015,7 @@ class ProwlarrSource(ReleaseSource):
                 ),
             ],
             grid_template=(
-                f"minmax(0,2fr){mam_tracks} 64px minmax(120px,1.3fr) minmax(140px,1fr) 50px 50px 90px"
+                f"minmax(0,2fr){mam_tracks} 64px minmax(160px,1.5fr) minmax(140px,1fr) 50px 50px 90px"
                 f"{mam_bitrate_track} 80px"
             ),
             leading_cell=LeadingCellConfig(
@@ -1550,7 +1550,13 @@ class ProwlarrSource(ReleaseSource):
                 logger.exception("Prowlarr V2 scoring unavailable; preserving unscored results")
                 for release in results:
                     if release.extra.get("identity_status") == IdentityStatus.REJECTED.value:
-                        for key in ("custom_score", "custom_score_known", "custom_score_minimum", "custom_score_maximum", "custom_score_profile"):
+                        for key in (
+                            "custom_score",
+                            "custom_score_known",
+                            "custom_score_minimum",
+                            "custom_score_maximum",
+                            "custom_score_profile",
+                        ):
                             release.extra.pop(key, None)
                     else:
                         release.extra["custom_score"] = 0
