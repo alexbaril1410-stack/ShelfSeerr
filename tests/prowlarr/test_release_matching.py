@@ -362,3 +362,59 @@ def test_identity_keeps_graphic_adaptation_as_uncertain():
 
     assert verdict.status == IdentityStatus.UNCERTAIN
     assert "adaptation" in verdict.message.lower()
+
+
+
+def test_single_word_title_is_not_matched_inside_a_dune_contraction_or_subtitle():
+    book = _book("Dune", "Frank Herbert")
+
+    assert not release_title_matches_book(
+        _release("Chronique.dune.mort.annoncee.Garcia.Marquez.Gabriel.FR.EPUB"),
+        book,
+    )
+    assert not release_title_matches_book(
+        _release("Frank.Herbert.Les.Heretiques.De.Dune.2001.FR.EPUB"),
+        book,
+    )
+    assert release_title_matches_book(
+        _release("Frank.Herbert.Dune.1965.FR.EPUB"),
+        book,
+    )
+
+
+def test_first_series_volume_is_identified_when_title_and_author_are_exact():
+    book = _book("Dune", "Frank Herbert")
+    book.series_name = "Dune"
+    book.series_position = 1
+
+    verdict = classify_release_identity(
+        _release("Frank.Herbert.Dune.1965.FR.EPUB"),
+        book,
+    )
+
+    assert verdict.status == IdentityStatus.IDENTIFIED
+
+
+def test_passage_trilogy_detects_each_contained_volume():
+    from shelfmark.release_sources.prowlarr.release_matching import _volume_relation
+
+    book = _book("Le Passage", "Justin Cronin")
+    book.series_name = "Le Passage"
+    book.series_position = 1
+    release = _release("Trilogie.le.passage.T1.T2.T3.Justin.Cronin.FR.EPUB")
+
+    assert release_title_matches_book(release, book)
+    assert classify_release_identity(release, book).status == IdentityStatus.IDENTIFIED
+    assert _volume_relation(release.title, "Le Passage", 2) == "included"
+
+
+def test_passage_title_collision_with_another_author_is_rejected():
+    book = _book("Le Passage", "Justin Cronin")
+
+    verdict = classify_release_identity(
+        _release("Le.Passage.De.La.Nuit.Haruki.Murakami.FR.EPUB"),
+        book,
+    )
+
+    assert verdict.status == IdentityStatus.REJECTED
+    assert "Haruki Murakami" in verdict.message
