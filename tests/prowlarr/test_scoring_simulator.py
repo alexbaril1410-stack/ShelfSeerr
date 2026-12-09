@@ -225,6 +225,16 @@ def test_simulation_does_not_mutate_configuration_or_release_metadata():
 
 
 def test_no_profiles_for_content_type_returns_empty_comparison():
-    result = simulate_release(_configuration(), "audiobook", {})
+    configuration = _configuration()
+    configuration = ScoringConfiguration(
+        custom_formats=configuration.custom_formats,
+        profiles=tuple(
+            profile
+            for profile in configuration.profiles
+            if profile.content_type == "ebook"
+        ),
+    )
+
+    result = simulate_release(configuration, "audiobook", {})
 
     assert result.profiles == ()
