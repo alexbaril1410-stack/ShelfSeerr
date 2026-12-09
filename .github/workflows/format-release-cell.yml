@@ -6,6 +6,7 @@ on:
       - feature/seerr-ui
     paths:
       - .github/workflows/format-release-cell.yml
+      - src/frontend/src/components/ReleaseCell.tsx
   workflow_dispatch:
 
 permissions:
