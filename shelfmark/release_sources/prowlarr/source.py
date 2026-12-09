@@ -1015,8 +1015,12 @@ class ProwlarrSource(ReleaseSource):
                     default_direction="asc",
                 ),
             ],
+            # Keep this order aligned with the columns above: title, optional MAM
+            # metadata, indexer, score, identity warning, flags, language, format,
+            # optional bitrate, and file size. The previous order assigned score/status
+            # widths to the wrong cells and caused visible overlap.
             grid_template=(
-                f"minmax(0,2fr){mam_tracks} 64px minmax(160px,1.5fr) minmax(140px,1fr) 50px 50px 90px"
+                f"minmax(0,2fr){mam_tracks} minmax(140px,1fr) 64px minmax(160px,1.5fr) 50px 50px 90px"
                 f"{mam_bitrate_track} 80px"
             ),
             leading_cell=LeadingCellConfig(
