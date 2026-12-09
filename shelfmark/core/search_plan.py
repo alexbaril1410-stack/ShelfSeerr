@@ -239,9 +239,7 @@ def build_release_search_plan(
     # search_title is a cleaned/shortened variant. Radarr similarly searches
     # multiple scene/translated titles because trackers do not index one
     # canonical spelling consistently.
-    if book.title and book.title.casefold() not in {
-        title.casefold() for title in expanded_titles
-    }:
+    if book.title and book.title.casefold() not in {title.casefold() for title in expanded_titles}:
         expanded_titles.append(book.title)
 
     title_variants: list[ReleaseSearchVariant] = [
