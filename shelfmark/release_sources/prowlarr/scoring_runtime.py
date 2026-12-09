@@ -71,23 +71,23 @@ def apply_scoring_v2(
         None,
     )
     if profile is None:
+        score_fields = (
+            "custom_score",
+            "custom_score_known",
+            "custom_score_minimum",
+            "custom_score_maximum",
+            "custom_score_profile",
+            "custom_score_breakdown",
+            "custom_score_profile_name",
+            "custom_score_minimum_required",
+            "custom_score_target",
+            "custom_score_decision",
+        )
         for release in releases:
-            if release.extra.get("identity_status") == "rejected":
-                for key in (
-                    "custom_score",
-                    "custom_score_known",
-                    "custom_score_minimum",
-                    "custom_score_maximum",
-                    "custom_score_profile",
-                    "custom_score_breakdown",
-                    "custom_score_profile_name",
-                    "custom_score_minimum_required",
-                    "custom_score_target",
-                    "custom_score_decision",
-                ):
-                    release.extra.pop(key, None)
-                continue
-            release.extra["custom_score"] = 0
+            for key in score_fields:
+                release.extra.pop(key, None)
+            if release.extra.get("identity_status") != "rejected":
+                release.extra["custom_score"] = 0
         return releases
 
     context = build_book_context(book)
