@@ -16,6 +16,7 @@ def test_default_configuration_contains_reusable_formats_and_active_balanced_pro
     assert profiles["ebook-equilibre"].format_scores[0].format_id == "language-french"
     assert profiles["audiobook-exigeant"].format_scores[0].format_id == "language-french"
 
+
 def test_default_profiles_can_assign_different_scores_to_same_format():
     configuration = store.default_scoring_configuration()
     profiles = {item.id: item for item in configuration.profiles}
@@ -27,12 +28,14 @@ def test_default_profiles_can_assign_different_scores_to_same_format():
     assert balanced["multi-volume-bundle"] < 0
     assert strict["multi-volume-bundle"] < balanced["multi-volume-bundle"]
 
+
 def test_load_returns_defaults_when_new_configuration_is_not_saved(monkeypatch):
     monkeypatch.setattr(store, "load_config_file", lambda _tab: {})
 
     configuration = store.load_scoring_configuration()
 
     assert configuration == store.default_scoring_configuration()
+
 
 def test_load_parses_saved_configuration(monkeypatch):
     expected = store.default_scoring_configuration()
@@ -43,6 +46,7 @@ def test_load_parses_saved_configuration(monkeypatch):
     )
 
     assert store.load_scoring_configuration() == expected
+
 
 def test_save_writes_only_the_new_configuration_key(monkeypatch):
     configuration = store.default_scoring_configuration()
@@ -57,6 +61,7 @@ def test_save_writes_only_the_new_configuration_key(monkeypatch):
     assert saved[0][0] == "custom_scores"
     assert set(saved[0][1]) == {store.CONFIG_KEY}
     assert saved[0][1][store.CONFIG_KEY]["schema_version"] == 1
+
 
 def test_save_dict_rejects_invalid_configuration_before_persisting(monkeypatch):
     saved = []
@@ -84,5 +89,3 @@ def test_save_dict_rejects_invalid_configuration_before_persisting(monkeypatch):
         store.save_scoring_configuration_dict(invalid)
 
     assert saved == []
-
-

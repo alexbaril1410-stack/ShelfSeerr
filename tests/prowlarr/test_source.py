@@ -830,6 +830,7 @@ class _MultiIndexerClient:
         del restrict_to
         return {}
 
+
 def _mam_result(indexer_id: int, indexer: str, guid: str, *, freeleech: bool = False) -> dict:
     return {
         "guid": guid,
@@ -1756,6 +1757,7 @@ class TestEbookMaxSize:
 
         assert len(releases) == 2
 
+
 def test_search_adds_series_volume_query_as_a_discovery_fallback(monkeypatch):
     import shelfmark.release_sources.prowlarr.source as prowlarr_source
     from shelfmark.core.search_plan import build_release_search_plan
@@ -1789,6 +1791,7 @@ def test_search_adds_series_volume_query_as_a_discovery_fallback(monkeypatch):
     source.search(book, plan, content_type="ebook")
 
     assert "Dungeon Crawler Carl T01" in fake_client.queries
+
 
 def test_search_keeps_rejected_identity_visible_without_score(monkeypatch):
     import shelfmark.release_sources.prowlarr.source as prowlarr_source

@@ -16,6 +16,7 @@ def _book():
         series_position=None,
     )
 
+
 def _release(title="Dune - Frank Herbert"):
     return Release(
         source="prowlarr",
@@ -26,6 +27,7 @@ def _release(title="Dune - Frank Herbert"):
         extra={"author": "Frank Herbert"},
     )
 
+
 def test_live_scoring_uses_the_enabled_v2_profile_and_attaches_scores():
     release = _release()
     results = apply_scoring_v2(
@@ -35,6 +37,7 @@ def test_live_scoring_uses_the_enabled_v2_profile_and_attaches_scores():
     assert release.extra["custom_score"] > 0
     assert release.extra["custom_score"] == release.extra["custom_score_known"]
     assert release.extra["custom_score_profile"] == "ebook-equilibre"
+
 
 def test_unknown_negative_format_does_not_apply_its_penalty_to_live_score():
     release = _release()
@@ -47,6 +50,7 @@ def test_unknown_negative_format_does_not_apply_its_penalty_to_live_score():
     assert release.extra["custom_score"] >= 0
     assert release.extra["custom_score_minimum"] == -500
     assert release.extra["custom_score_maximum"] >= release.extra["custom_score"]
+
 
 def test_live_scoring_keeps_uncertain_results_that_may_meet_minimum():
     config = default_scoring_configuration()
@@ -63,6 +67,7 @@ def test_live_scoring_keeps_uncertain_results_that_may_meet_minimum():
     assert release.extra["custom_score"] < 300
     assert release.extra["custom_score_maximum"] >= 300
 
+
 def test_no_active_v2_profile_keeps_results_visible_without_scoring_them():
     config = default_scoring_configuration()
     config = replace(
@@ -71,6 +76,7 @@ def test_no_active_v2_profile_keeps_results_visible_without_scoring_them():
     release = _release()
     assert apply_scoring_v2([release], _book(), "ebook", configuration=config) == [release]
     assert release.extra["custom_score"] == 0
+
 
 def test_scoring_infers_metadata_from_plain_prowlarr_torrent_title():
     release = Release(
@@ -89,6 +95,7 @@ def test_scoring_infers_metadata_from_plain_prowlarr_torrent_title():
     assert results == [release]
     assert release.extra["custom_score"] == 215
     assert release.extra["custom_score"] > 0
+
 
 def test_scoring_penalises_an_explicit_multi_volume_bundle():
     release = Release(
@@ -109,6 +116,7 @@ def test_scoring_penalises_an_explicit_multi_volume_bundle():
     assert results == []
     assert release.extra["custom_score"] == -285
 
+
 def test_rejected_identity_stays_visible_without_any_score():
     config = default_scoring_configuration()
     release = _release()
@@ -120,6 +128,7 @@ def test_rejected_identity_stays_visible_without_any_score():
     assert results == [release]
     assert "custom_score" not in release.extra
     assert "custom_score_known" not in release.extra
+
 
 def test_uncertain_identity_receives_normal_quality_score():
     config = default_scoring_configuration()

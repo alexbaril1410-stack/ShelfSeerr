@@ -237,6 +237,7 @@ def _author_present_in_title(author: object, title: str) -> bool:
         candidate in compact for candidate in ("".join(requested), "".join(reversed(requested)))
     )
 
+
 def build_release_metadata(
     release: Any,
     context: Mapping[str, Any] | None = None,
@@ -324,7 +325,7 @@ def build_release_metadata(
         requested_volume = context.get("requested_volume")
         try:
             requested_number = float(requested_volume) if requested_volume is not None else None
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             requested_number = None
         if requested_number is not None and first_volume <= requested_number <= last_volume:
             volume = requested_number
@@ -341,11 +342,10 @@ def build_release_metadata(
         requested_volume = context.get("requested_volume")
         try:
             requested_number = float(requested_volume) if requested_volume is not None else None
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             requested_number = None
-        if (
-            requested_number is not None
-            and min(marker_numbers) <= requested_number <= max(marker_numbers)
+        if requested_number is not None and min(marker_numbers) <= requested_number <= max(
+            marker_numbers
         ):
             volume = requested_number
         elif volume is None:

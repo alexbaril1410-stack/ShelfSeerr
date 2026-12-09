@@ -23,6 +23,7 @@ def _book(book_id: int, title: str) -> dict:
         "featured_book_series": [],
     }
 
+
 def test_discover_trending_uses_hardcover_trending_endpoint_and_preserves_order(monkeypatch):
     provider = HardcoverProvider(api_key="test-token")
     calls = []
@@ -53,6 +54,7 @@ def test_discover_trending_uses_hardcover_trending_endpoint_and_preserves_order(
     assert calls[0][1] == {"duration": "month", "limit": 3, "offset": 0}
     assert calls[1][1] == {"bookIds": [3, 1, 2]}
 
+
 def test_discover_popular_uses_hardcover_users_count_sort(monkeypatch):
     provider = HardcoverProvider(api_key="test-token")
     captured = {}
@@ -72,6 +74,7 @@ def test_discover_popular_uses_hardcover_users_count_sort(monkeypatch):
         "sort": SortOrder.POPULARITY,
         "limit": 40,
     }
+
 
 def test_hardcover_catalogue_rankings_are_cached(monkeypatch):
     provider = HardcoverProvider(api_key="test-token")
@@ -99,6 +102,7 @@ def test_hardcover_catalogue_rankings_are_cached(monkeypatch):
     assert [book.title for book in second.books] == ["Book One"]
     assert len(calls) == 2
     cache.clear()
+
 
 def test_books_page_trending_sort_uses_hardcover_rank_order(monkeypatch):
     provider = HardcoverProvider(api_key="test-token")
@@ -133,4 +137,3 @@ def test_books_page_trending_sort_uses_hardcover_rank_order(monkeypatch):
         {"duration": "month", "limit": 3, "offset": 0},
     )
     assert calls[1] == (HARDCOVER_BOOKS_BY_IDS_QUERY, {"bookIds": [3, 1, 2]})
-

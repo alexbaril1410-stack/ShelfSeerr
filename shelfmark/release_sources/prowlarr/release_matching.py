@@ -86,11 +86,15 @@ def _volume_contains_requested(title: str, series_name: str, requested: float) -
 
 def _is_bundle_title(title: str) -> bool:
     markers = _volume_markers(title)
-    return any(end is not None for _start, end in markers) or len(markers) > 1 or bool(
-        re.search(
-            r"\b(?:integrale|intégrale|omnibus|coffret|bundle|trilogie|trilogy|cycle|saga|"
-            r"collection|complete\s+collection|collection\s+complete|pack|volumes?\s+complets?)\b",
-            _text(title),
+    return (
+        any(end is not None for _start, end in markers)
+        or len(markers) > 1
+        or bool(
+            re.search(
+                r"\b(?:integrale|intégrale|omnibus|coffret|bundle|trilogie|trilogy|cycle|saga|"
+                r"collection|complete\s+collection|collection\s+complete|pack|volumes?\s+complets?)\b",
+                _text(title),
+            )
         )
     )
 
@@ -107,6 +111,7 @@ def _volume_relation(title: str, series_name: str, expected: float) -> str:
     if expected % 1 and int(expected) == int(detected):
         return "split-edition"
     return "different"
+
 
 def _title_tokens(value: object) -> list[str]:
     """Normalize a title while tolerating a dropped French elision apostrophe."""
@@ -269,9 +274,7 @@ def _filename_author_after_title(release: Release, book: Any) -> str | None:
                     continue
                 candidate = suffix[-2:]
                 if all(
-                    len(token) >= 3
-                    and token not in ignored
-                    and token.isalpha()
+                    len(token) >= 3 and token not in ignored and token.isalpha()
                     for token in candidate
                 ):
                     return " ".join(candidate)
@@ -393,7 +396,10 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
         if expected_volume is None:
             return True
         return _volume_relation(joined_title, series_name, expected_volume) in {
-            "exact", "included", "split-edition", "missing"
+            "exact",
+            "included",
+            "split-edition",
+            "missing",
         } and _is_bundle_title(joined_title)
     return False
 
@@ -420,8 +426,7 @@ def _normalized_isbn(value: object) -> str | None:
         # ISBN-10 and its 978-prefixed ISBN-13 identify the same edition.
         prefix = "978" + digits[:9]
         checksum = sum(
-            int(char) * (1 if index % 2 == 0 else 3)
-            for index, char in enumerate(prefix)
+            int(char) * (1 if index % 2 == 0 else 3) for index, char in enumerate(prefix)
         )
         return prefix + str((10 - checksum % 10) % 10)
     return digits if len(digits) == 13 and digits.isdigit() else None
@@ -443,9 +448,7 @@ def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
         release.extra.get("isbn"),
         torznab_attrs.get("isbn") if isinstance(torznab_attrs, dict) else None,
     ]
-    release_isbns = {
-        isbn for value in release_isbn_values if (isbn := _normalized_isbn(value))
-    }
+    release_isbns = {isbn for value in release_isbn_values if (isbn := _normalized_isbn(value))}
     if requested_isbns and release_isbns:
         if requested_isbns.isdisjoint(release_isbns):
             return ReleaseIdentity(
@@ -492,8 +495,10 @@ def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
     explicit_author = _first(release.extra.get("author"))
     filename_author = _filename_author_after_title(release, book)
     detected_author = explicit_author or filename_author
-    if requested_author and detected_author and not _author_matches_text(
-        detected_author, _text(requested_author).split()
+    if (
+        requested_author
+        and detected_author
+        and not _author_matches_text(detected_author, _text(requested_author).split())
     ):
         if _is_bundle_title(candidate_titles) or re.search(
             r"(?i)roman[ ._-]+graphique|graphic[ ._-]+novel|adaptation|bande[ ._-]+dessinée",
@@ -537,8 +542,7 @@ def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
         # otherwise missing author evidence remains a warning, not a rejection.
         missing.append("auteur non vérifié")
     title_equals_series = bool(
-        series_name
-        and _title_tokens(getattr(book, "title", None)) == _title_tokens(series_name)
+        series_name and _title_tokens(getattr(book, "title", None)) == _title_tokens(series_name)
     )
     if expected_volume is not None and volume_relation == "missing":
         if not (
