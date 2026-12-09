@@ -235,3 +235,15 @@ def test_matching_isbn_can_confirm_identity_even_when_release_title_is_localized
     verdict = classify_release_identity(release, book)
 
     assert verdict.status == IdentityStatus.IDENTIFIED
+
+
+
+def test_isbn_10_and_equivalent_isbn_13_confirm_the_same_edition():
+    book = _book("The Passage", "Justin Cronin")
+    book.isbn_10 = "0340921238"
+    release = _release("Le Passage - Justin Cronin EPUB")
+    release.extra["isbn"] = "9780340921234"
+
+    verdict = classify_release_identity(release, book)
+
+    assert verdict.status == IdentityStatus.IDENTIFIED
