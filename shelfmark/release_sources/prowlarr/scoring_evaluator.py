@@ -222,6 +222,21 @@ def _normalise_release_text(value: Any) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text.casefold()).strip()
 
 
+
+def _author_present_in_title(author: object, title: str) -> bool:
+    requested = _normalise_release_text(author).split()
+    if not requested:
+        return False
+    offered = _normalise_release_text(title).split()
+    width = len(requested)
+    if any(offered[index:index + width] == requested for index in range(len(offered) - width + 1)):
+        return True
+    compact = "".join(offered)
+    return any(
+        candidate in compact
+        for candidate in ("".join(requested), "".join(reversed(requested)))
+    )
+
 def build_release_metadata(
     release: Any,
     context: Mapping[str, Any] | None = None,
@@ -244,8 +259,7 @@ def build_release_metadata(
     context = context or {}
     author = extra.get("author")
     if not author and context.get("book_author"):
-        requested_author = _normalise_release_text(context["book_author"])
-        if requested_author and requested_author in title_normalised:
+        if _author_present_in_title(context["book_author"], torrent_title):
             author = str(context["book_author"])
     if author:
         metadata["author"] = author
@@ -281,29 +295,45 @@ def build_release_metadata(
         metadata["language"] = str(language).lower()
 
     volume = extra.get("volume") or extra.get("series_position")
+    bundle = extra.get("multi_volume_bundle")
     if volume is None:
-        match = re.search(
-            r"(?i)(?:\b(?:tome|t|vol(?:ume)?|book|livre)\s*[-_.# ]?)(\d{1,3})(?!\d)",
+        volume_match = re.search(
+            r"(?i)\b(?:tome|tom[eé]|t|vol(?:ume)?|book|livre)\s*[-_.# ]?0*(\d{1,3})(?:\.(\d{1,2}))?(?!\d)",
             torrent_title,
         )
-        if match:
-            volume = int(match.group(1))
+        if volume_match:
+            volume = float(
+                f"{int(volume_match.group(1))}.{volume_match.group(2)}"
+            ) if volume_match.group(2) else int(volume_match.group(1))
+
+    range_match = re.search(
+        r"(?i)\b(?:tomes?|volumes?)\s*[-_.# ]?0*(\d{1,3})\s*(?:à|a|-|–|—)\s*(?:tomes?|volumes?)?\s*[-_.# ]?0*(\d{1,3})\b",
+        torrent_title,
+    )
+    if range_match:
+        first_volume, last_volume = int(range_match.group(1)), int(range_match.group(2))
+        bundle = True
+        requested_volume = context.get("requested_volume")
+        try:
+            requested_number = float(requested_volume) if requested_volume is not None else None
+        except (TypeError, ValueError):
+            requested_number = None
+        if requested_number is not None and first_volume <= requested_number <= last_volume:
+            volume = requested_number
+        elif volume is None:
+            volume = first_volume
+
     if volume is not None:
         metadata["volume"] = volume
 
-    bundle = extra.get("multi_volume_bundle")
     if bundle is None:
         bundle = bool(
             re.search(
                 r"(?i)(?:\bint[eé]grale\b|\bomnibus\b|\bcomplete\s+collection\b|"
-                r"\bcollection\s+compl[eè]te\b|\bpack\s+(?:tomes?|volumes?)\b|"
-                r"\b(?:tomes?|volumes?)\s*\d+\s*[-àa]\s*\d+\b)",
+                r"\bcollection\s+compl[eè]te\b|\bcoffret\b|\bbundle\b|\bpack\s+(?:tomes?|volumes?)\b)",
                 torrent_title,
             )
         )
-        # A detected standalone volume is not itself a multi-volume bundle.
-        if not bundle and not re.search(r"(?i)\b(?:tome|vol(?:ume)?)\s*\d+\s*[-àa]\s*\d+", torrent_title):
-            bundle = None
     if bundle is not None:
         metadata["multi_volume_bundle"] = bool(bundle)
 
