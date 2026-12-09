@@ -501,4 +501,3 @@ def test_book_title_saga_is_not_mistaken_for_a_bundle():
 
     assert not _is_bundle_title("Saga - Tome 02")
     assert _is_bundle_title("Saga complète - Tomes 1 à 3")
-
