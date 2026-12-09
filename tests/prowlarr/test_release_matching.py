@@ -1,6 +1,8 @@
 from shelfmark.metadata_providers import BookMetadata
 from shelfmark.release_sources import Release
 from shelfmark.release_sources.prowlarr.release_matching import (
+    IdentityStatus,
+    classify_release_identity,
     release_author_matches_book,
     release_title_matches_book,
 )
@@ -180,3 +182,57 @@ def test_release_title_matching_does_not_require_author_for_multiword_title():
     book = _book("Le Livre des Anciens", "Mark Lawrence")
 
     assert release_title_matches_book(_release("Le Livre des Anciens - FR EPUB"), book)
+
+
+
+def test_identity_keeps_missing_author_as_uncertain_instead_of_rejecting():
+    book = _book("Le Passage", "Justin Cronin")
+    verdict = classify_release_identity(_release("Le Passage - FR EPUB"), book)
+
+    assert verdict.status == IdentityStatus.UNCERTAIN
+    assert "auteur non vérifié" in verdict.message.lower()
+
+
+def test_identity_rejects_an_explicitly_different_author():
+    book = _book("Le Passage", "Justin Cronin")
+    release = _release("Le Passage - FR EPUB")
+    release.extra["author"] = "John Smith"
+
+    verdict = classify_release_identity(release, book)
+
+    assert verdict.status == IdentityStatus.REJECTED
+    assert "John Smith" in verdict.message
+
+
+def test_identity_keeps_missing_volume_as_uncertain():
+    book = _book("Le Passage", "Justin Cronin")
+    book.series_name = "Le Passage"
+    book.series_position = 2
+
+    verdict = classify_release_identity(_release("Le Passage - Justin Cronin EPUB"), book)
+
+    assert verdict.status == IdentityStatus.UNCERTAIN
+    assert "tome 2 non vérifié" in verdict.message.lower()
+
+
+def test_identity_rejects_a_confirmed_wrong_volume():
+    book = _book("Le Passage", "Justin Cronin")
+    book.series_name = "Le Passage"
+    book.series_position = 2
+
+    verdict = classify_release_identity(_release("Le Passage Tome 3 - Justin Cronin EPUB"), book)
+
+    assert verdict.status == IdentityStatus.REJECTED
+    assert "tome 3 détecté" in verdict.message.lower()
+
+
+def test_matching_isbn_can_confirm_identity_even_when_release_title_is_localized():
+    book = _book("The Passage", "Justin Cronin")
+    book.isbn_13 = "9780340921234"
+    release = _release("Le Passage - Justin Cronin EPUB")
+    release.extra["isbn"] = "9780340921234"
+
+    verdict = classify_release_identity(release, book)
+
+    # Invalid ISBN strings are ignored; title+author evidence remains sufficient.
+    assert verdict.status == IdentityStatus.IDENTIFIED
