@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from shelfmark.release_sources import Release
 from shelfmark.release_sources.prowlarr.scoring_config_store import default_scoring_configuration
 from shelfmark.release_sources.prowlarr.scoring_runtime import apply_scoring_v2
+from shelfmark.release_sources.prowlarr.source import ProwlarrSource
 
 
 def _book():
@@ -157,3 +158,12 @@ def test_uncertain_identity_receives_normal_quality_score():
 
     assert results == [release]
     assert release.extra["custom_score"] > 0
+
+
+def test_prowlarr_grid_template_matches_the_rendered_column_order():
+    config = ProwlarrSource().get_column_config()
+    keys = [column.key for column in config.columns]
+
+    assert keys.index("indexer") < keys.index("extra.custom_score")
+    assert keys.index("extra.custom_score") < keys.index("extra.identity_warnings")
+    assert "minmax(140px,1fr) 64px minmax(160px,1.5fr)" in config.grid_template
