@@ -74,6 +74,37 @@ def no_session_auth_client(app):
         yield client
 
 
+@pytest.mark.parametrize(
+    ("method", "path", "needs_user", "payload"),
+    [
+        ("get", "/api/admin/download-defaults", False, None),
+        ("get", "/api/admin/booklore-options", False, None),
+        ("get", "/api/admin/users/{user_id}/delivery-preferences", True, None),
+        ("get", "/api/admin/users/{user_id}/search-preferences", True, None),
+        ("get", "/api/admin/users/{user_id}/notification-preferences", True, None),
+        (
+            "post",
+            "/api/admin/users/{user_id}/notification-preferences/test",
+            True,
+            {"USER_NOTIFICATION_ROUTES": []},
+        ),
+        ("get", "/api/admin/settings/overrides-summary?tab=downloads", False, None),
+        ("get", "/api/admin/users/{user_id}/effective-settings", True, None),
+    ],
+)
+def test_admin_endpoints_reject_non_admin_users(
+    regular_client, user_db, method, path, needs_user, payload
+):
+    if needs_user:
+        user = user_db.create_user(username="alice")
+        path = path.format(user_id=user["id"])
+
+    request = getattr(regular_client, method)
+    response = request(path, json=payload) if payload is not None else request(path)
+
+    assert response.status_code == 403
+
+
 # ---------------------------------------------------------------------------
 # GET /api/admin/users
 # ---------------------------------------------------------------------------
@@ -1217,11 +1248,6 @@ class TestAdminDownloadDefaults:
         assert "DESTINATION" in data
         assert "DESTINATION_AUDIOBOOK" in data
 
-    def test_requires_admin(self, regular_client):
-        resp = regular_client.get("/api/admin/download-defaults")
-        assert resp.status_code == 403
-
-
 class TestAdminBookloreOptions:
     """Tests for GET /api/admin/booklore-options."""
 
@@ -1256,11 +1282,6 @@ class TestAdminBookloreOptions:
         data = resp.json
         assert data["libraries"] == []
         assert data["paths"] == []
-
-    def test_requires_admin(self, regular_client):
-        resp = regular_client.get("/api/admin/booklore-options")
-        assert resp.status_code == 403
-
 
 # ---------------------------------------------------------------------------
 # GET /api/admin/users/<id>/delivery-preferences
@@ -1341,12 +1362,6 @@ class TestAdminDeliveryPreferences:
     def test_returns_404_for_unknown_user(self, admin_client):
         resp = admin_client.get("/api/admin/users/9999/delivery-preferences")
         assert resp.status_code == 404
-
-    def test_requires_admin(self, regular_client, user_db):
-        user = user_db.create_user(username="alice")
-        resp = regular_client.get(f"/api/admin/users/{user['id']}/delivery-preferences")
-        assert resp.status_code == 403
-
 
 # ---------------------------------------------------------------------------
 # GET /api/admin/users/<id>/search-preferences
@@ -1452,12 +1467,6 @@ class TestAdminSearchPreferences:
         resp = admin_client.get("/api/admin/users/9999/search-preferences")
         assert resp.status_code == 404
 
-    def test_requires_admin(self, regular_client, user_db):
-        user = user_db.create_user(username="alice")
-        resp = regular_client.get(f"/api/admin/users/{user['id']}/search-preferences")
-        assert resp.status_code == 403
-
-
 # ---------------------------------------------------------------------------
 # GET /api/admin/users/<id>/notification-preferences
 # ---------------------------------------------------------------------------
@@ -1527,12 +1536,6 @@ class TestAdminNotificationPreferences:
         resp = admin_client.get("/api/admin/users/9999/notification-preferences")
         assert resp.status_code == 404
 
-    def test_requires_admin(self, regular_client, user_db):
-        user = user_db.create_user(username="alice")
-        resp = regular_client.get(f"/api/admin/users/{user['id']}/notification-preferences")
-        assert resp.status_code == 403
-
-
 # ---------------------------------------------------------------------------
 # POST /api/admin/users/<id>/notification-preferences/test
 # ---------------------------------------------------------------------------
@@ -1565,14 +1568,6 @@ class TestAdminNotificationPreferencesTestAction:
         from shelfmark.core.config import config as app_config
 
         app_config.refresh(force=True)
-
-    def test_requires_admin(self, regular_client, user_db):
-        user = user_db.create_user(username="alice")
-        resp = regular_client.post(
-            f"/api/admin/users/{user['id']}/notification-preferences/test",
-            json={"USER_NOTIFICATION_ROUTES": [{"event": "all", "url": "ntfys://ntfy.sh/alice"}]},
-        )
-        assert resp.status_code == 403
 
     def test_returns_404_for_unknown_user(self, admin_client):
         resp = admin_client.post("/api/admin/users/9999/notification-preferences/test", json={})
@@ -1687,11 +1682,6 @@ class TestAdminOverridesSummary:
         resp = admin_client.get("/api/admin/settings/overrides-summary?tab=does-not-exist")
         assert resp.status_code == 404
 
-    def test_requires_admin(self, regular_client):
-        resp = regular_client.get("/api/admin/settings/overrides-summary?tab=downloads")
-        assert resp.status_code == 403
-
-
 # ---------------------------------------------------------------------------
 # GET /api/admin/users/<id>/effective-settings
 # ---------------------------------------------------------------------------
@@ -1750,12 +1740,6 @@ class TestAdminEffectiveSettings:
     def test_returns_404_for_unknown_user(self, admin_client):
         resp = admin_client.get("/api/admin/users/9999/effective-settings")
         assert resp.status_code == 404
-
-    def test_requires_admin(self, regular_client, user_db):
-        user = user_db.create_user(username="alice")
-        resp = regular_client.get(f"/api/admin/users/{user['id']}/effective-settings")
-        assert resp.status_code == 403
-
 
 # ---------------------------------------------------------------------------
 # DELETE /api/admin/users/<id>
