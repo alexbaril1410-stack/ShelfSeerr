@@ -76,7 +76,7 @@ class TestTorznabSearchFailures:
         client = ProwlarrClient("http://prowlarr:9696", "apikey", indexer_timeout=90)
         captured: dict[str, object] = {}
 
-        def fake_get(**kwargs):
+        def fake_get(_session, **kwargs):
             captured.update(kwargs)
             if isinstance(response_or_error, Exception):
                 raise response_or_error
