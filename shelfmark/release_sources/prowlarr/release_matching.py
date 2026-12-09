@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from dataclasses import dataclass
+from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 
@@ -230,3 +232,108 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
             return actual_volume is not None and actual_volume == expected_volume
 
     return False
+
+
+
+class IdentityStatus(StrEnum):
+    """Identity validation state, kept separate from release quality scoring."""
+
+    IDENTIFIED = "identified"
+    UNCERTAIN = "uncertain"
+    REJECTED = "rejected"
+
+
+@dataclass(frozen=True)
+class ReleaseIdentity:
+    """Identity verdict and a user-facing explanation for a search result."""
+
+    status: IdentityStatus
+    message: str | None = None
+
+
+def _normalized_isbn(value: object) -> str | None:
+    digits = re.sub(r"[^0-9Xx]", "", str(value or "")).upper()
+    return digits if len(digits) in (10, 13) else None
+
+
+def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
+    """Validate identity without treating missing metadata as a contradiction.
+
+    Confirmed contradictions are rejected. Missing author/volume data remains
+    uncertain so the release can still be scored using the available metadata.
+    """
+    requested_isbns = {
+        isbn
+        for value in (getattr(book, "isbn_13", None), getattr(book, "isbn_10", None))
+        if (isbn := _normalized_isbn(value))
+    }
+    torznab_attrs = release.extra.get("torznab_attrs")
+    release_isbn_values = [
+        release.extra.get("isbn"),
+        torznab_attrs.get("isbn") if isinstance(torznab_attrs, dict) else None,
+    ]
+    release_isbns = {
+        isbn for value in release_isbn_values if (isbn := _normalized_isbn(value))
+    }
+    if requested_isbns and release_isbns:
+        if requested_isbns.isdisjoint(release_isbns):
+            return ReleaseIdentity(
+                IdentityStatus.REJECTED,
+                "ISBN différent de celui de l’ouvrage recherché",
+            )
+        return ReleaseIdentity(IdentityStatus.IDENTIFIED)
+
+    title_matches = release_title_matches_book(release, book)
+    if not title_matches:
+        return ReleaseIdentity(
+            IdentityStatus.REJECTED,
+            "Le titre ne correspond pas suffisamment à l’ouvrage recherché",
+        )
+
+    requested_volume = getattr(book, "series_position", None)
+    expected_volume = _num(requested_volume) if requested_volume is not None else None
+    series_name = str(getattr(book, "series_name", None) or "")
+    candidate_titles = " ".join(
+        str(value or "")
+        for value in (
+            release.title,
+            release.extra.get("torrent_title"),
+            release.extra.get("book_title"),
+        )
+    )
+    actual_volume = _volume_from_title(candidate_titles, series_name)
+
+    if expected_volume is not None and actual_volume is not None and actual_volume != expected_volume:
+        return ReleaseIdentity(
+            IdentityStatus.REJECTED,
+            f"Tome {actual_volume:g} détecté, tome {expected_volume:g} recherché",
+        )
+
+    requested_author = _first(
+        getattr(book, "search_author", None),
+        ", ".join(getattr(book, "authors", []) or []),
+    )
+    explicit_author = _first(release.extra.get("author"))
+    if requested_author and explicit_author:
+        wanted_author_tokens = _text(requested_author).split()
+        actual_author_tokens = _text(explicit_author).split()
+        if wanted_author_tokens and not all(
+            token in actual_author_tokens for token in wanted_author_tokens
+        ):
+            return ReleaseIdentity(
+                IdentityStatus.REJECTED,
+                f"Auteur différent : {explicit_author}",
+            )
+
+    missing: list[str] = []
+    if requested_author and not release_author_matches_book(release, book):
+        # No explicit conflicting author: absence of author evidence is not a
+        # rejection. The quality profile may still score other known fields.
+        missing.append("auteur non vérifié")
+    if expected_volume is not None and actual_volume is None:
+        missing.append(f"tome {expected_volume:g} non vérifié")
+
+    if missing:
+        return ReleaseIdentity(IdentityStatus.UNCERTAIN, " ; ".join(missing).capitalize())
+
+    return ReleaseIdentity(IdentityStatus.IDENTIFIED)
