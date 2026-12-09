@@ -372,4 +372,3 @@ def test_release_adapter_preserves_explicit_non_bundle_metadata():
     metadata = build_release_metadata(release)
 
     assert metadata["multi_volume_bundle"] is False
-
