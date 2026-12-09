@@ -1352,7 +1352,8 @@ class TestFailedIndexerSearchIsNotNoResults:
 
     def test_auto_expand_never_retries_without_content_categories(self, monkeypatch):
         """The legacy auto-expand setting must never mix ebooks and audiobooks."""
-        client = _FailingIndexerClient(set())
+        # Keep one enabled indexer that answers successfully with no results.
+        client = _FailingIndexerClient(set(), {1: []})
         self._search(monkeypatch, client, {"PROWLARR_AUTO_EXPAND": True})
         assert client.calls == [(1, [7000])]
 
