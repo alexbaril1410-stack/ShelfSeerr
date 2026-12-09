@@ -73,7 +73,7 @@ def _number(value: Any) -> float | None:
         return None
     try:
         return float(str(value).replace(",", "."))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
@@ -222,19 +222,19 @@ def _normalise_release_text(value: Any) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text.casefold()).strip()
 
 
-
 def _author_present_in_title(author: object, title: str) -> bool:
     requested = _normalise_release_text(author).split()
     if not requested:
         return False
     offered = _normalise_release_text(title).split()
     width = len(requested)
-    if any(offered[index:index + width] == requested for index in range(len(offered) - width + 1)):
+    if any(
+        offered[index : index + width] == requested for index in range(len(offered) - width + 1)
+    ):
         return True
     compact = "".join(offered)
     return any(
-        candidate in compact
-        for candidate in ("".join(requested), "".join(reversed(requested)))
+        candidate in compact for candidate in ("".join(requested), "".join(reversed(requested)))
     )
 
 def build_release_metadata(
@@ -290,7 +290,10 @@ def build_release_metadata(
 
     language = getattr(release, "language", None)
     if not language:
-        if re.search(r"(?i)(?<![a-z0-9])(true\s*french|french|français|francais|fra|fr)(?![a-z0-9])", torrent_title):
+        if re.search(
+            r"(?i)(?<![a-z0-9])(true\s*french|french|français|francais|fra|fr)(?![a-z0-9])",
+            torrent_title,
+        ):
             language = "fr"
         elif re.search(r"(?i)(?<![a-z0-9])(english|eng)(?![a-z0-9])", torrent_title):
             language = "en"
@@ -305,9 +308,11 @@ def build_release_metadata(
             torrent_title,
         )
         if volume_match:
-            volume = float(
-                f"{int(volume_match.group(1))}.{volume_match.group(2)}"
-            ) if volume_match.group(2) else int(volume_match.group(1))
+            volume = (
+                float(f"{int(volume_match.group(1))}.{volume_match.group(2)}")
+                if volume_match.group(2)
+                else int(volume_match.group(1))
+            )
 
     range_match = re.search(
         r"(?i)\b(?:tomes?|t|volumes?|vol)\s*[-_.# ]?0*(\d{1,3})\s*(?:à|a|-|–|—)\s*(?:tomes?|t|volumes?|vol)?\s*[-_.# ]?0*(\d{1,3})\b",
