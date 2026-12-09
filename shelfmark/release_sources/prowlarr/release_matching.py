@@ -295,7 +295,22 @@ def _single_token_title_matches(
         index = offered.index(wanted[0])
     except ValueError:
         return False
-    return author_matches and index <= 3
+    if author_matches and index <= 3:
+        return True
+
+    # A title-led, explicitly labelled graphic adaptation is still the
+    # requested work even when its adapter/illustrator differs from the author.
+    adaptation_markers = (
+        ("roman", "graphique"),
+        ("graphic", "novel"),
+        ("bande", "dessinee"),
+        ("adaptation",),
+    )
+    return index == 0 and any(
+        any(offered[position : position + len(marker)] == list(marker)
+            for position in range(len(offered) - len(marker) + 1))
+        for marker in adaptation_markers
+    )
 
 
 def _numeric_title_matches(wanted: list[str], offered: list[str], author_matches: bool) -> bool:
