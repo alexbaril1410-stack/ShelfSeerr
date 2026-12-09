@@ -306,11 +306,10 @@ def _numeric_title_matches(wanted: list[str], offered: list[str], author_matches
         index = offered.index(wanted[0])
     except ValueError:
         return False
-    return (
-        index == 0
-        or (author_matches and index <= 3)
-        or (_is_bundle_title(" ".join(offered)) and index <= 4)
-    )
+    # A numeric title can be mistaken for a publication year or a
+    # comic-book character/volume label. Without matching author evidence,
+    # only accept it at the very beginning of the release title.
+    return index == 0 or (author_matches and index <= 3)
 
 
 def release_title_matches_book(release: Release, book: Any) -> bool:
