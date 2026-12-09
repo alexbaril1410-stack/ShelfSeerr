@@ -307,7 +307,7 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
     for value in requested_titles:
         title_values = [value]
         base_title = re.sub(
-            r"(?:[\\s._-]+)(?:tome|tom[eé]|t|vol(?:ume)?)\\.?[\\s._-]*0*\\d+(?:\\.\\d+)?\\s*$",
+            r"(?:[\s._-]+)(?:tome|tom[eé]|t|vol(?:ume)?)\.?[\s._-]*0*\d+(?:\.\d+)?\s*$",
             "",
             str(value or ""),
             flags=re.IGNORECASE,
