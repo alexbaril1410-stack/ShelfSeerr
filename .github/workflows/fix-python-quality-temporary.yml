@@ -1,0 +1,50 @@
+name: Temporary Python quality fix
+
+on:
+  push:
+    branches:
+      - feature/seerr-ui
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: feature/seerr-ui
+          persist-credentials: true
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+      - name: Sync dependencies
+        run: uv sync --locked --extra browser
+      - name: Fix Ruff imports
+        run: uv run ruff check tests/metadata/test_hardcover_discover.py tests/prowlarr/test_release_matching.py tests/prowlarr/test_scoring_config_store.py tests/prowlarr/test_scoring_runtime.py --fix
+      - name: Fix timeout test mock
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("tests/prowlarr/test_api_timeout.py")
+          content = path.read_text()
+          old = "        def fake_get(**kwargs):"
+          new = "        def fake_get(_session, **kwargs):"
+          if old not in content:
+              raise SystemExit("Expected fake_get signature was not found")
+          path.write_text(content.replace(old, new, 1))
+          PY
+      - name: Commit fixes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/metadata/test_hardcover_discover.py tests/prowlarr/test_release_matching.py tests/prowlarr/test_scoring_config_store.py tests/prowlarr/test_scoring_runtime.py tests/prowlarr/test_api_timeout.py
+          if git diff --cached --quiet; then
+            echo "No Python quality changes required."
+            exit 0
+          fi
+          git commit -m "Fix remaining Python quality checks"
+          git push origin HEAD:feature/seerr-ui
