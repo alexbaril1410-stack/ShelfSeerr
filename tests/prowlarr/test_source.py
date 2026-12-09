@@ -576,7 +576,7 @@ class TestProwlarrLocalizedQueries:
         assert "A villámtolvaj" in fake_client.queries
         assert len(fake_client.queries) == 2
 
-    def test_search_does_not_override_search_title_for_english(self, monkeypatch):
+    def test_search_keeps_original_title_as_secondary_english_variant(self, monkeypatch):
         import shelfmark.release_sources.prowlarr.source as prowlarr_source
 
         def fake_get(key: str, default=None):
@@ -610,9 +610,11 @@ class TestProwlarrLocalizedQueries:
         plan = build_release_search_plan(book, languages=["en", "hu"])
         source.search(book, plan, content_type="ebook")
 
-        assert "The Final Empire" in fake_client.queries
-        assert "A végső birodalom" in fake_client.queries
-        assert "Mistborn: The Final Empire" not in fake_client.queries
+        assert fake_client.queries == [
+            "The Final Empire",
+            "A végső birodalom",
+            "Mistborn: The Final Empire",
+        ]
 
     def test_auto_expand_never_removes_content_type_categories(self, monkeypatch):
         import shelfmark.release_sources.prowlarr.source as prowlarr_source
