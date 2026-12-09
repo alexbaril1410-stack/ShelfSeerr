@@ -7,7 +7,6 @@ from shelfmark.release_sources.prowlarr.release_matching import (
     release_title_matches_book,
 )
 
-
 def _book(title, author=""):
     return BookMetadata(
         provider="hardcover",
@@ -16,11 +15,9 @@ def _book(title, author=""):
         authors=[author] if author else [],
     )
 
-
 def _release(title, book_title=None):
     extra = {"book_title": book_title} if book_title else {}
     return Release(source="prowlarr", source_id="1", title=title, extra=extra)
-
 
 def test_release_title_matching_avoids_dune_inside_french_contraction():
     book = _book("Dune", "Frank Herbert")
@@ -33,7 +30,6 @@ def test_release_title_matching_avoids_dune_inside_french_contraction():
         _release("A. Zavarelli - Les Fils souverains, Tome 1 : Le Requiem dune..."), book
     )
 
-
 def test_release_title_matching_rejects_unrelated_results_for_long_title():
     book = _book("Projet Dernière Chance", "Andy Weir")
 
@@ -43,7 +39,6 @@ def test_release_title_matching_rejects_unrelated_results_for_long_title():
         _release("Accepte-Moi Sans Condition C E Ross 2025 FRENCH Epub-Notag"), book
     )
 
-
 def test_numeric_title_does_not_match_parenthesized_publication_year():
     book = _book("1984", "George Orwell")
 
@@ -51,7 +46,6 @@ def test_numeric_title_does_not_match_parenthesized_publication_year():
     assert not release_title_matches_book(
         _release("Robert Van Gulik - Meurtre sur un bateau de fleurs - (1984) FR epub"), book
     )
-
 
 def test_numeric_one_word_title_requires_matching_author():
     book = _book("1984", "George Orwell")
@@ -61,7 +55,6 @@ def test_numeric_one_word_title_requires_matching_author():
         _release("1984 (Derrien) - One Shot - Bds - Fr - EPUB"), book
     )
     assert not release_title_matches_book(_release("1984 - Fido Nesti - BD - FR - PDF"), book)
-
 
 def test_dune_one_word_title_requires_matching_author():
     book = _book("Dune", "Frank Herbert")
@@ -77,7 +70,6 @@ def test_dune_one_word_title_requires_matching_author():
         _release("Dune - Maison Harkonnen (T01 à T03) - 2023-2025 [PDF & CBZ] Fr"), book
     )
 
-
 def test_release_title_matching_uses_enriched_book_title_when_available():
     book = _book("Dune", "Frank Herbert")
 
@@ -88,7 +80,6 @@ def test_release_title_matching_uses_enriched_book_title_when_available():
         _release("Random release title", book_title="The Martian"), book
     )
 
-
 def test_author_match_works_for_long_titles_and_falls_back_when_missing():
     book = _book("Projet Dernière Chance", "Andy Weir")
 
@@ -96,14 +87,12 @@ def test_author_match_works_for_long_titles_and_falls_back_when_missing():
     assert not release_author_matches_book(_release("Projet Dernière Chance.epub"), book)
     assert release_title_matches_book(_release("Projet Dernière Chance.epub"), book)
 
-
 def test_release_title_matching_tolerates_missing_apostrophe_in_french_elision():
     book = _book("L'Ogive du jugement dernier", "Matt Dinniman")
     assert release_title_matches_book(
         _release("Dungeon Crawler Carl T02, Logive Du Jugement Dernier [EPUB]"),
         book,
     )
-
 
 def test_release_title_matching_accepts_exact_series_and_volume_variant():
     book = _book("L'Ogive du jugement dernier", "Matt Dinniman")
@@ -115,7 +104,6 @@ def test_release_title_matching_accepts_exact_series_and_volume_variant():
         book,
     )
 
-
 def test_release_title_matching_does_not_accept_wrong_series_volume():
     book = _book("L'Ogive du jugement dernier", "Matt Dinniman")
     book.series_name = "Dungeon Crawler Carl"
@@ -125,9 +113,6 @@ def test_release_title_matching_does_not_accept_wrong_series_volume():
         _release("Dungeon Crawler Carl T03 [EPUB]"),
         book,
     )
-
-
-
 
 def test_series_volume_is_a_hard_constraint_even_when_series_is_the_book_title():
     book = _book("Dungeon Crawler Carl", "Matt Dinniman")
@@ -146,7 +131,6 @@ def test_series_volume_is_a_hard_constraint_even_when_series_is_the_book_title()
         book,
     )
 
-
 def test_series_volume_accepts_tracker_title_with_dot_separated_volume_number():
     book = _book("Dungeon Crawler Carl", "Matt Dinniman")
     book.series_name = "Dungeon Crawler Carl"
@@ -157,15 +141,12 @@ def test_series_volume_accepts_tracker_title_with_dot_separated_volume_number():
         book,
     )
 
-
-
 def test_release_title_matching_tolerates_reordered_title_tokens():
     book = _book("The Dungeon Crawler Carl", "Matt Dinniman")
 
     assert release_title_matches_book(
         _release("Matt Dinniman - Carl, Dungeon Crawler - French EPUB"), book
     )
-
 
 def test_release_title_matching_checks_torrent_title_when_enriched_title_differs():
     book = _book("Le Livre des Anciens", "Mark Lawrence")
@@ -177,13 +158,10 @@ def test_release_title_matching_checks_torrent_title_when_enriched_title_differs
 
     assert release_title_matches_book(release, book)
 
-
 def test_release_title_matching_does_not_require_author_for_multiword_title():
     book = _book("Le Livre des Anciens", "Mark Lawrence")
 
     assert release_title_matches_book(_release("Le Livre des Anciens - FR EPUB"), book)
-
-
 
 def test_identity_keeps_missing_author_as_uncertain_instead_of_rejecting():
     book = _book("Le Passage", "Justin Cronin")
@@ -191,7 +169,6 @@ def test_identity_keeps_missing_author_as_uncertain_instead_of_rejecting():
 
     assert verdict.status == IdentityStatus.UNCERTAIN
     assert "auteur non vérifié" in verdict.message.lower()
-
 
 def test_identity_rejects_an_explicitly_different_author():
     book = _book("Le Passage", "Justin Cronin")
@@ -203,7 +180,6 @@ def test_identity_rejects_an_explicitly_different_author():
     assert verdict.status == IdentityStatus.REJECTED
     assert "John Smith" in verdict.message
 
-
 def test_identity_keeps_missing_volume_as_uncertain():
     book = _book("Le Passage", "Justin Cronin")
     book.series_name = "Le Passage"
@@ -213,7 +189,6 @@ def test_identity_keeps_missing_volume_as_uncertain():
 
     assert verdict.status == IdentityStatus.UNCERTAIN
     assert "tome 2 non vérifié" in verdict.message.lower()
-
 
 def test_identity_rejects_a_confirmed_wrong_volume():
     book = _book("Le Passage", "Justin Cronin")
@@ -225,7 +200,6 @@ def test_identity_rejects_a_confirmed_wrong_volume():
     assert verdict.status == IdentityStatus.REJECTED
     assert "tome 3 détecté" in verdict.message.lower()
 
-
 def test_matching_isbn_can_confirm_identity_even_when_release_title_is_localized():
     book = _book("The Passage", "Justin Cronin")
     book.isbn_13 = "9780340921234"
@@ -235,8 +209,6 @@ def test_matching_isbn_can_confirm_identity_even_when_release_title_is_localized
     verdict = classify_release_identity(release, book)
 
     assert verdict.status == IdentityStatus.IDENTIFIED
-
-
 
 def test_isbn_10_and_equivalent_isbn_13_confirm_the_same_edition():
     book = _book("The Passage", "Justin Cronin")
@@ -248,14 +220,11 @@ def test_isbn_10_and_equivalent_isbn_13_confirm_the_same_edition():
 
     assert verdict.status == IdentityStatus.IDENTIFIED
 
-
-
 def test_release_author_matches_compact_and_reversed_tracker_names():
     book = _book("Ça", "Stephen King")
 
     assert release_author_matches_book(_release("Ca.T01.Stephen.King.2010.FR.EPUB"), book)
     assert release_author_matches_book(_release("KingStephen-Ca-T01-2010-FR-EPUB"), book)
-
 
 def test_volume_parser_does_not_absorb_following_publication_year():
     from shelfmark.release_sources.prowlarr.release_matching import _volume_from_title
@@ -263,7 +232,6 @@ def test_volume_parser_does_not_absorb_following_publication_year():
     assert _volume_from_title("Ca.T01.Stephen.King.2010.FR.EPUB") == 1
     assert _volume_from_title("La.Cite.des.Tenebres.Tome.03.2010.FR.EPUB") == 3
     assert _volume_from_title("Tome 2.1 - Edition française") == 2.1
-
 
 def test_numeric_title_does_not_match_a_year_inside_another_title():
     book = _book("1984", "George Orwell")
@@ -279,7 +247,6 @@ def test_numeric_title_does_not_match_a_year_inside_another_title():
     assert release_title_matches_book(_release("George.Orwell.1984.2013.FR.EPUB"), book)
     assert release_title_matches_book(_release("OrwellGeorge.1984.Traduction.2018.FR.EPUB"), book)
 
-
 def test_requested_volume_is_included_in_a_multi_volume_range():
     from shelfmark.release_sources.prowlarr.release_matching import _volume_relation
 
@@ -291,14 +258,20 @@ def test_requested_volume_is_included_in_a_multi_volume_range():
         _release("Dungeon.Crawler.Carl.[T01.a.T04].Matt.Dinniman.FR.CBZ"),
         book,
     )
-    assert _volume_relation("Dungeon.Crawler.Carl.T01.a.T04", "Dungeon Crawler Carl", 3) == "included"
-
+    assert (
+        _volume_relation("Dungeon.Crawler.Carl.T01.a.T04", "Dungeon Crawler Carl", 3)
+        == "included"
+    )
 
 def test_series_number_in_square_brackets_is_detected():
     from shelfmark.release_sources.prowlarr.release_matching import _volume_from_title
 
-    assert _volume_from_title("Dungeon Crawler Carl [02] - Carl's Doomsday Scenario", "Dungeon Crawler Carl") == 2
-
+    assert (
+        _volume_from_title(
+            "Dungeon Crawler Carl [02] - Carl's Doomsday Scenario", "Dungeon Crawler Carl"
+        )
+        == 2
+    )
 
 def test_split_edition_numbering_is_uncertain_not_rejected():
     book = _book("L'Assassin du roi", "Robin Hobb")
@@ -313,7 +286,6 @@ def test_split_edition_numbering_is_uncertain_not_rejected():
     assert verdict.status == IdentityStatus.UNCERTAIN
     assert "numérotation d’édition" in verdict.message.lower()
 
-
 def test_bundle_without_explicit_range_remains_a_candidate_for_requested_series_volume():
     book = _book("Le Fléau", "Stephen King")
     book.series_name = "Le Fléau"
@@ -326,8 +298,6 @@ def test_bundle_without_explicit_range_remains_a_candidate_for_requested_series_
 
     assert verdict.status != IdentityStatus.REJECTED
 
-
-
 def test_identity_rejects_same_title_with_a_different_trailing_author():
     book = _book("Le Fléau", "Stephen King")
 
@@ -338,7 +308,6 @@ def test_identity_rejects_same_title_with_a_different_trailing_author():
 
     assert verdict.status == IdentityStatus.REJECTED
     assert "Brian Jacques" in verdict.message
-
 
 def test_identity_rejects_subtitle_collision_with_another_author():
     book = _book("Le Fléau", "Stephen King")
@@ -351,7 +320,6 @@ def test_identity_rejects_subtitle_collision_with_another_author():
     assert verdict.status == IdentityStatus.REJECTED
     assert "Jenn Lyons" in verdict.message
 
-
 def test_identity_keeps_graphic_adaptation_as_uncertain():
     book = _book("1984", "George Orwell")
 
@@ -362,8 +330,6 @@ def test_identity_keeps_graphic_adaptation_as_uncertain():
 
     assert verdict.status == IdentityStatus.UNCERTAIN
     assert "adaptation" in verdict.message.lower()
-
-
 
 def test_single_word_title_is_not_matched_inside_a_dune_contraction_or_subtitle():
     book = _book("Dune", "Frank Herbert")
@@ -381,7 +347,6 @@ def test_single_word_title_is_not_matched_inside_a_dune_contraction_or_subtitle(
         book,
     )
 
-
 def test_first_series_volume_is_identified_when_title_and_author_are_exact():
     book = _book("Dune", "Frank Herbert")
     book.series_name = "Dune"
@@ -394,7 +359,6 @@ def test_first_series_volume_is_identified_when_title_and_author_are_exact():
 
     assert verdict.status == IdentityStatus.IDENTIFIED
 
-
 def test_passage_trilogy_detects_each_contained_volume():
     from shelfmark.release_sources.prowlarr.release_matching import _volume_relation
 
@@ -406,7 +370,6 @@ def test_passage_trilogy_detects_each_contained_volume():
     assert release_title_matches_book(release, book)
     assert classify_release_identity(release, book).status == IdentityStatus.IDENTIFIED
     assert _volume_relation(release.title, "Le Passage", 2) == "included"
-
 
 def test_passage_title_collision_with_another_author_is_rejected():
     book = _book("Le Passage", "Justin Cronin")
