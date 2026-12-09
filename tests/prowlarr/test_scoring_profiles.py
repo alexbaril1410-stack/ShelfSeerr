@@ -236,9 +236,20 @@ def test_disabled_or_unknown_profile_is_not_scored():
         score_release(_configuration(), "missing", {})
 
 
-def test_default_profiles_remain_disabled_and_are_not_activated_by_scoring():
+def test_default_profiles_enable_only_the_balanced_preset_per_content_type():
     configuration = default_scoring_configuration()
-    profile = next(item for item in configuration.profiles if item.id == "ebook-equilibre")
 
-    with pytest.raises(ValueError, match="disabled"):
-        score_release(configuration, profile.id, {"language": "fr"})
+    for content_type in ("ebook", "audiobook"):
+        profiles = [
+            profile for profile in configuration.profiles if profile.content_type == content_type
+        ]
+        enabled = [profile for profile in profiles if profile.enabled]
+
+        assert [profile.id for profile in enabled] == [f"{content_type}-equilibre"]
+        assert score_release(configuration, enabled[0].id, {"language": "fr"})
+
+        for profile in profiles:
+            if profile.enabled:
+                continue
+            with pytest.raises(ValueError, match="disabled"):
+                score_release(configuration, profile.id, {"language": "fr"})
