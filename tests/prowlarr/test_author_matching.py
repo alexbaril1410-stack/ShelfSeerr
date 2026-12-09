@@ -194,8 +194,9 @@ class TestAuthorOrdering:
 
         results = _search(monkeypatch, client)
 
-        # Ranked, not filtered: the wrong author is last but still reachable.
-        assert [r.extra["author"] for r in results] == ["Tim Ferriss", None, "Frank Herbert"]
+        # Ranked, not filtered: the matching author leads, an unknown author
+        # stays in the middle tier, and the mismatched author remains visible.
+        assert [r.extra["author"] for r in results] == [None, "Tim Ferriss", "Frank Herbert"]
 
     def test_manual_query_is_not_reordered_against_the_metadata_author(self, monkeypatch):
         client = _EnrichedIndexerClient(
