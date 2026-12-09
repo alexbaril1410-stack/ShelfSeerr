@@ -175,6 +175,52 @@ def release_author_matches_book(release: Release, book: Any) -> bool:
     )
 
 
+def _filename_author_after_title(release: Release, book: Any) -> str | None:
+    """Infer an explicit trailing author only when it follows the matched title."""
+    requested_titles = [
+        getattr(book, "search_title", None),
+        getattr(book, "title", None),
+        *list((getattr(book, "titles_by_language", {}) or {}).values()),
+    ]
+    ignored = _COMMON_TITLE_WORDS | {
+        "fr", "fra", "french", "vf", "vff", "vfq", "multi", "eng", "english",
+        "epub", "pdf", "mobi", "azw3", "cbz", "cbr", "mp3", "m4b", "flac",
+        "aac", "opus", "ogg", "notag", "toner", "scantrad", "integrale",
+        "intégrale", "omnibus", "edition", "illustree", "illustrated",
+    }
+    for raw in (
+        release.extra.get("torrent_title"),
+        release.title,
+    ):
+        offered = _title_tokens(raw)
+        for value in requested_titles:
+            wanted = _title_tokens(value)
+            if not wanted or len(wanted) == 1 and wanted[0].isdigit():
+                continue
+            width = len(wanted)
+            for position in range(len(offered) - width + 1):
+                if offered[position:position + width] != wanted:
+                    continue
+                suffix = offered[position + width:]
+                while suffix and (
+                    suffix[-1] in ignored
+                    or suffix[-1].isdigit()
+                    or re.fullmatch(r"\d{4}", suffix[-1])
+                ):
+                    suffix.pop()
+                if len(suffix) < 2:
+                    continue
+                candidate = suffix[-2:]
+                if all(
+                    len(token) >= 3
+                    and token not in ignored
+                    and token.isalpha()
+                    for token in candidate
+                ):
+                    return " ".join(candidate)
+    return None
+
+
 def _numeric_title_matches(wanted: list[str], offered: list[str], author_matches: bool) -> bool:
     """Numeric titles (e.g. 1984) must be at the start, not a trailing year."""
     if len(wanted) != 1 or not wanted[0].isdigit():
@@ -349,16 +395,23 @@ def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
         ", ".join(getattr(book, "authors", []) or []),
     )
     explicit_author = _first(release.extra.get("author"))
-    if requested_author and explicit_author:
-        wanted_author_tokens = _text(requested_author).split()
-        actual_author_tokens = _text(explicit_author).split()
-        if wanted_author_tokens and not all(
-            token in actual_author_tokens for token in wanted_author_tokens
+    filename_author = _filename_author_after_title(release, book)
+    detected_author = explicit_author or filename_author
+    if requested_author and detected_author and not _author_matches_text(
+        detected_author, _text(requested_author).split()
+    ):
+        if _is_bundle_title(candidate_titles) or re.search(
+            r"(?i)roman[ ._-]+graphique|graphic[ ._-]+novel|adaptation|bande[ ._-]+dessinée",
+            candidate_titles,
         ):
             return ReleaseIdentity(
-                IdentityStatus.REJECTED,
-                f"Auteur différent : {explicit_author}",
+                IdentityStatus.UNCERTAIN,
+                f"Adaptation ou intégrale : auteur secondaire détecté ({detected_author})",
             )
+        return ReleaseIdentity(
+            IdentityStatus.REJECTED,
+            f"Auteur différent détecté : {detected_author}",
+        )
 
     missing: list[str] = []
     if requested_author and not release_author_matches_book(release, book):
