@@ -788,9 +788,7 @@ export const ReleaseCell = ({
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <div
-                          className={`text-xs font-semibold tabular-nums ${scoreTone}`}
-                        >
+                        <div className={`text-xs font-semibold tabular-nums ${scoreTone}`}>
                           {score > 0 ? '+' : ''}
                           {score} pts
                         </div>
@@ -810,22 +808,24 @@ export const ReleaseCell = ({
                     {evaluation &&
                       Array.isArray(evaluation.required_failures) &&
                       evaluation.required_failures.length > 0 && (
-                      <p className="mt-1 text-[10px] text-red-400">
-                        Critères obligatoires non satisfaits : {evaluation.required_failures.length}
-                      </p>
-                    )}
+                        <p className="mt-1 text-[10px] text-red-400">
+                          Critères obligatoires non satisfaits : {evaluation.required_failures.length}
+                        </p>
+                      )}
                     {evaluation &&
                       Array.isArray(evaluation.required_unknown) &&
                       evaluation.required_unknown.length > 0 && (
-                      <p className="mt-1 text-[10px] text-amber-400">
-                        Critères obligatoires à vérifier : {evaluation.required_unknown.length}
-                      </p>
-                    )}
+                        <p className="mt-1 text-[10px] text-amber-400">
+                          Critères obligatoires à vérifier : {evaluation.required_unknown.length}
+                        </p>
+                      )}
                   </div>
                 );
               })
             ) : (
-              <span className="text-[11px] text-(--text-muted)">Aucun détail de règle disponible pour cette version.</span>
+              <span className="text-[11px] text-(--text-muted)">
+                Aucun détail de règle disponible pour cette version.
+              </span>
             )}
           </div>
         </div>
