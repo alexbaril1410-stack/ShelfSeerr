@@ -1697,10 +1697,14 @@ class TestEbookMaxSize:
     INDEXER = 10
     MB = 1024 * 1024
 
-    def _results(self, *sizes):
+    def _results(self, *sizes, category_id=7020):
         return {
             self.INDEXER: [
-                {**_mam_result(self.INDEXER, "Indexer", f"guid-{n}"), "size": size}
+                {
+                    **_mam_result(self.INDEXER, "Indexer", f"guid-{n}"),
+                    "size": size,
+                    "categories": [{"id": category_id}],
+                }
                 for n, size in enumerate(sizes)
             ]
         }
@@ -1717,7 +1721,10 @@ class TestEbookMaxSize:
         )
         source = ProwlarrSource()
         monkeypatch.setattr(
-            source, "_get_client", lambda: _MultiIndexerClient(self._results(*sizes), None)
+            source, "_get_client", lambda: _MultiIndexerClient(
+                self._results(*sizes, category_id=3030 if content_type == "audiobook" else 7020),
+                None,
+            )
         )
         book = BookMetadata(
             provider="hardcover", provider_id="123", title="Dune", authors=["Frank Herbert"]
