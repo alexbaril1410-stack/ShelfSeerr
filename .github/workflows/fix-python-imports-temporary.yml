@@ -1,0 +1,38 @@
+name: Temporary Python import fix
+
+on:
+  push:
+    branches:
+      - feature/seerr-ui
+
+permissions:
+  contents: write
+
+jobs:
+  fix-imports:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: feature/seerr-ui
+          persist-credentials: true
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+      - name: Sync dependencies
+        run: uv sync --locked --extra browser
+      - name: Fix Ruff import ordering
+        run: uv run ruff check tests/metadata/test_hardcover_discover.py tests/prowlarr/test_release_matching.py tests/prowlarr/test_scoring_config_store.py tests/prowlarr/test_scoring_runtime.py --fix
+      - name: Commit fixes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/metadata/test_hardcover_discover.py tests/prowlarr/test_release_matching.py tests/prowlarr/test_scoring_config_store.py tests/prowlarr/test_scoring_runtime.py
+          if git diff --cached --quiet; then
+            echo "Python imports are already clean."
+            exit 0
+          fi
+          git commit -m "Fix Python import ordering"
+          git push origin HEAD:feature/seerr-ui
