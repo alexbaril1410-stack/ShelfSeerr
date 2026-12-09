@@ -299,7 +299,7 @@ def _single_token_title_matches(
 
 
 def _numeric_title_matches(wanted: list[str], offered: list[str], author_matches: bool) -> bool:
-    """Numeric titles (e.g. 1984) must be at the start, not a trailing year."""
+    """Numeric titles (e.g. 1984) require matching author evidence, not just a year token."""
     if len(wanted) != 1 or not wanted[0].isdigit():
         return False
     try:
