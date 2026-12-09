@@ -229,9 +229,7 @@ def test_no_profiles_for_content_type_returns_empty_comparison():
     configuration = ScoringConfiguration(
         custom_formats=configuration.custom_formats,
         profiles=tuple(
-            profile
-            for profile in configuration.profiles
-            if profile.content_type == "ebook"
+            profile for profile in configuration.profiles if profile.content_type == "ebook"
         ),
     )
 
