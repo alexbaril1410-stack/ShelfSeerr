@@ -326,6 +326,33 @@ def build_release_metadata(
         elif volume is None:
             volume = first_volume
 
+    marker_matches = re.findall(
+        r"(?i)\b(?:tome|tom[eé]|t|vol(?:ume)?)\s*[-_.# ]?0*(\d{1,3})(?!\d)",
+        torrent_title,
+    )
+    marker_numbers = [int(value) for value in marker_matches]
+    if len(marker_numbers) > 1:
+        bundle = True
+        requested_volume = context.get("requested_volume")
+        try:
+            requested_number = float(requested_volume) if requested_volume is not None else None
+        except (TypeError, ValueError):
+            requested_number = None
+        if requested_number is not None and requested_number in marker_numbers:
+            volume = requested_number
+        elif volume is None:
+            volume = marker_numbers[0]
+
+    if volume is None and context.get("requested_volume") is not None:
+        requested_title = _normalise_release_text(context.get("book_title"))
+        requested_series = _normalise_release_text(context.get("series_name"))
+        if (
+            requested_title
+            and requested_title == requested_series
+            and _author_present_in_title(context.get("book_author"), torrent_title)
+        ):
+            volume = context["requested_volume"]
+
     if volume is not None:
         metadata["volume"] = volume
 
