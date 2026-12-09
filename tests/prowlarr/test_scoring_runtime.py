@@ -39,7 +39,10 @@ def test_live_scoring_uses_the_enabled_v2_profile_and_attaches_scores():
     assert release.extra["custom_score_profile"] == "ebook-equilibre"
     assert release.extra["custom_score_profile_name"]
     assert release.extra["custom_score_breakdown"]
-    assert all("state" in item and "configured_score" in item for item in release.extra["custom_score_breakdown"])
+    assert all(
+        "state" in item and "configured_score" in item
+        for item in release.extra["custom_score_breakdown"]
+    )
 
 
 def test_unknown_negative_format_does_not_apply_its_penalty_to_live_score():
@@ -56,8 +59,9 @@ def test_unknown_negative_format_does_not_apply_its_penalty_to_live_score():
     assert release.extra["custom_score_minimum"] == -285
     assert release.extra["custom_score_maximum"] >= release.extra["custom_score"]
     bundle_rule = next(
-        item for item in release.extra["custom_score_breakdown"]
-        if item["name"] == "Compilation / intégrale"
+        item
+        for item in release.extra["custom_score_breakdown"]
+        if item["name"] == "Compilation de plusieurs tomes"
     )
     assert bundle_rule["state"] == "unknown"
     assert bundle_rule["configured_score"] == -500
