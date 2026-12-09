@@ -59,8 +59,9 @@ const SCORE_OPERATOR_LABELS: Record<string, string> = {
 const formatConditionValue = (value: unknown): string => {
   if (value === null || value === undefined || value === '') return 'Non renseigné';
   if (typeof value === 'boolean') return value ? 'Oui' : 'Non';
-  if (typeof value === 'object') return JSON.stringify(value) ?? String(value);
-  return String(value);
+  if (typeof value === 'string' || typeof value === 'number') return `${value}`;
+  if (typeof value === 'object') return JSON.stringify(value) ?? 'Valeur complexe';
+  return 'Valeur non prise en charge';
 };
 
 const ScoreConditionDetails = ({
@@ -107,7 +108,11 @@ const ScoreConditionDetails = ({
         <div className="space-y-1.5">
           {children.map((child, index) => (
             <ScoreConditionDetails
-              key={String(child.path ?? index)}
+              key={
+                typeof child.path === 'string' || typeof child.path === 'number'
+                  ? `${child.path}`
+                  : index
+              }
               node={child}
               depth={depth + 1}
             />
@@ -763,6 +768,12 @@ export const ReleaseCell = ({
                 const key = `${rule.name ?? 'rule'}-${index}`;
                 const evaluation = rule.evaluation;
                 const tree = evaluation && isRecord(evaluation.tree) ? evaluation.tree : null;
+                const scoreTone =
+                  score > 0
+                    ? 'text-emerald-500'
+                    : score < 0
+                      ? 'text-red-400'
+                      : 'text-(--text-muted)';
                 return (
                   <div key={key} className="min-w-0 rounded-md bg-(--bg-soft) p-2">
                     <div className="flex min-w-0 items-start justify-between gap-3">
@@ -778,13 +789,7 @@ export const ReleaseCell = ({
                       </div>
                       <div className="shrink-0 text-right">
                         <div
-                          className={`text-xs font-semibold tabular-nums ${
-                            score > 0
-                              ? 'text-emerald-500'
-                              : score < 0
-                                ? 'text-red-400'
-                                : 'text-(--text-muted)'
-                          }`}
+                          className={`text-xs font-semibold tabular-nums ${scoreTone}`}
                         >
                           {score > 0 ? '+' : ''}
                           {score} pts
