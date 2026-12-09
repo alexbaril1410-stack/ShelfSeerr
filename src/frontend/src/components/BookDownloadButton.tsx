@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react';
 import { useState } from 'react';
 
-import type { ButtonStateInfo } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
+import type { ButtonStateInfo } from '../types';
 import { CircularProgress } from './shared';
 
 type ButtonSize = 'sm' | 'md';

@@ -8,7 +8,11 @@ export const LanguageSelector = ({ compact = false }: LanguageSelectorProps) => 
   const { language, setLanguage, t } = useLanguage();
 
   return (
-    <label className={compact ? 'flex shrink-0 items-center gap-2 px-3 py-2 text-sm' : 'flex items-center gap-2'}>
+    <label
+      className={
+        compact ? 'flex shrink-0 items-center gap-2 px-3 py-2 text-sm' : 'flex items-center gap-2'
+      }
+    >
       <span className="text-sm opacity-70">{t('Language')}</span>
       <select
         value={language}

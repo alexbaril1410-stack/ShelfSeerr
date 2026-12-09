@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
 
+import { useLanguage } from '../contexts/LanguageContext';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { useEscapeKey } from '../hooks/useEscapeKey';
-import { useLanguage } from '../contexts/LanguageContext';
 
 interface OnBehalfConfirmationModalProps {
   isOpen: boolean;
@@ -101,7 +101,9 @@ export const OnBehalfConfirmationModal = ({
 
         <div className="space-y-3 px-6 py-5">
           <p className="text-sm opacity-90">
-            {t('This download will use {user}’s output preferences and destination settings.').replace('{user}', actingAsName)}
+            {t(
+              'This download will use {user}’s output preferences and destination settings.',
+            ).replace('{user}', actingAsName)}
           </p>
           <div className="rounded-xl border border-(--border-muted) bg-(--bg-soft) px-4 py-3">
             <p className="text-xs tracking-wide uppercase opacity-60">{t('Title')}</p>

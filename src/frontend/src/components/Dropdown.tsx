@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { useDismiss } from '../hooks/useDismiss';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useDismiss } from '../hooks/useDismiss';
 
 const FIXED_DROPDOWN_Z_INDEX = 1050;
 const DROPDOWN_GAP_PX = 8;

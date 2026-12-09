@@ -72,7 +72,9 @@ export const BookGetButton = ({
   // Determine button styling based on state
   const getButtonClasses = () => {
     if (isCompleted) {
-      return isIconVariant ? 'bg-[#8057ef] text-white' : 'bg-[#8057ef] text-white hover:bg-[#6941d5]';
+      return isIconVariant
+        ? 'bg-[#8057ef] text-white'
+        : 'bg-[#8057ef] text-white hover:bg-[#6941d5]';
     }
     if (hasError) {
       return isIconVariant ? 'bg-red-600 text-white opacity-75' : 'bg-red-600 hover:bg-red-700';
@@ -213,4 +215,3 @@ export const BookGetButton = ({
     </button>
   );
 };
-

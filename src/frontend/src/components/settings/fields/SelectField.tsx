@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 
+import { useLanguage } from '../../../contexts/LanguageContext';
 import type { SelectFieldConfig } from '../../../types/settings';
 import { DropdownList } from '../../DropdownList';
-import { useLanguage } from '../../../contexts/LanguageContext';
 
 interface SelectFieldProps {
   field: SelectFieldConfig;
@@ -73,7 +73,7 @@ export const SelectField = ({
       options={dropdownOptions}
       value={effectiveValue}
       onChange={handleChange}
-      placeholder={t("Select...")}
+      placeholder={t('Select...')}
       widthClassName="w-full"
     />
   );

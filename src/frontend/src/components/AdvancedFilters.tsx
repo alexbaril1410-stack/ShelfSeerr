@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
 import { useLanguage } from '../contexts/LanguageContext';
-
 import { CONTENT_OPTIONS } from '../data/filterOptions';
 import type {
   AdvancedFilterState,
@@ -162,10 +161,12 @@ export const AdvancedFilters = ({
         <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <DropdownList
             label={t('Search Mode')}
-            options={SEARCH_MODE_OPTIONS.map((option) => Object.assign({}, option, {
-              label: t(option.label),
-              description: t(option.description),
-            }))}
+            options={SEARCH_MODE_OPTIONS.map((option) =>
+              Object.assign({}, option, {
+                label: t(option.label),
+                description: t(option.description),
+              }),
+            )}
             value={searchMode}
             onChange={(value) => {
               const next = Array.isArray(value) ? (value[0] ?? 'direct') : value;
@@ -206,7 +207,9 @@ export const AdvancedFilters = ({
             />
             <DropdownList
               label={t('Content')}
-              options={CONTENT_OPTIONS.map((option) => Object.assign({}, option, { label: t(option.label) }))}
+              options={CONTENT_OPTIONS.map((option) =>
+                Object.assign({}, option, { label: t(option.label) }),
+              )}
               value={content}
               onChange={handleContentChange}
               placeholder={t('All')}

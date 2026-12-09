@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 
+import { useLanguage } from '../contexts/LanguageContext';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useMountEffect } from '../hooks/useMountEffect';
-import { useLanguage } from '../contexts/LanguageContext';
 import { getMetadataBookInfo } from '../services/api';
 import type { CreateRequestPayload } from '../types';
 import type { RequestConfirmationPreview } from '../utils/requestConfirmation';
@@ -277,7 +277,9 @@ function RequestConfirmationModalSession({
                       <p className="text-xs opacity-60">
                         {extraPreviewEntries.length > 0 && (
                           <span className="font-medium opacity-80">
-                            {payload.context.content_type === 'ebook' ? t('Book: ') : t('Audiobook: ')}
+                            {payload.context.content_type === 'ebook'
+                              ? t('Book: ')
+                              : t('Audiobook: ')}
                           </span>
                         )}
                         {preview.releaseLine}

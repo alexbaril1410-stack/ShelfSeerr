@@ -36,19 +36,43 @@ import { useToast } from './hooks/useToast';
 import { useExternalHashChange, useSyncUrlSearchHash, useUrlSearch } from './hooks/useUrlSearch';
 import { primeUsersCache } from './hooks/useUsersFetch';
 
-const ActivitySidebar = lazy(() => import('./components/activity').then((module) => ({ default: module.ActivitySidebar })));
-const DetailsModal = lazy(() => import('./components/DetailsModal').then((module) => ({ default: module.DetailsModal })));
-const ReleaseModal = lazy(() => import('./components/ReleaseModal').then((module) => ({ default: module.ReleaseModal })));
-const SettingsModal = lazy(() => import('./components/settings').then((module) => ({ default: module.SettingsModal })));
-const SelfSettingsModal = lazy(() => import('./components/settings').then((module) => ({ default: module.SelfSettingsModal })));
-const OnBehalfConfirmationModal = lazy(() => import('./components/OnBehalfConfirmationModal').then((module) => ({ default: module.OnBehalfConfirmationModal })));
-const OnboardingModal = lazy(() => import('./components/OnboardingModal').then((module) => ({ default: module.OnboardingModal })));
-const RequestConfirmationModal = lazy(() => import('./components/RequestConfirmationModal').then((module) => ({ default: module.RequestConfirmationModal })));
-const ResultsSection = lazy(() => import('./components/ResultsSection').then((module) => ({ default: module.ResultsSection })));
-const SearchSection = lazy(() => import('./components/SearchSection').then((module) => ({ default: module.SearchSection })));
+const ActivitySidebar = lazy(() =>
+  import('./components/activity').then((module) => ({ default: module.ActivitySidebar })),
+);
+const DetailsModal = lazy(() =>
+  import('./components/DetailsModal').then((module) => ({ default: module.DetailsModal })),
+);
+const ReleaseModal = lazy(() =>
+  import('./components/ReleaseModal').then((module) => ({ default: module.ReleaseModal })),
+);
+const SettingsModal = lazy(() =>
+  import('./components/settings').then((module) => ({ default: module.SettingsModal })),
+);
+const SelfSettingsModal = lazy(() =>
+  import('./components/settings').then((module) => ({ default: module.SelfSettingsModal })),
+);
+const OnBehalfConfirmationModal = lazy(() =>
+  import('./components/OnBehalfConfirmationModal').then((module) => ({
+    default: module.OnBehalfConfirmationModal,
+  })),
+);
+const OnboardingModal = lazy(() =>
+  import('./components/OnboardingModal').then((module) => ({ default: module.OnboardingModal })),
+);
+const RequestConfirmationModal = lazy(() =>
+  import('./components/RequestConfirmationModal').then((module) => ({
+    default: module.RequestConfirmationModal,
+  })),
+);
+const ResultsSection = lazy(() =>
+  import('./components/ResultsSection').then((module) => ({ default: module.ResultsSection })),
+);
+const SearchSection = lazy(() =>
+  import('./components/SearchSection').then((module) => ({ default: module.SearchSection })),
+);
+import { BlocklistPage } from './pages/BlocklistPage';
 import { LoginPage } from './pages/LoginPage';
 import { RequestsPage } from './pages/RequestsPage';
-import { BlocklistPage } from './pages/BlocklistPage';
 import { ScoringPage } from './pages/ScoringPage';
 import { UsersPage } from './pages/UsersPage';
 import {
@@ -733,26 +757,41 @@ function App() {
     setConfigBannerOpen(true);
   }, [authIsAdmin, config?.settings_enabled, navigate]);
 
-  const navigateToContent = useCallback((type: ContentType) => {
-    handleResetSearch(config);
-    setActiveQueryTarget('general');
-    setActiveResultsSort('popularity');
-    setContentType(type);
-    void navigate(type === 'audiobook' ? '/audiobooks' : '/books');
-    const selectedProvider = type === 'audiobook'
-      ? configuredAudiobookMetadataProvider
-      : configuredMetadataProvider;
-    if (selectedProvider === 'hardcover' || (type === 'audiobook' && selectedProvider === 'audible')) {
-      void handleSearch({
-        query: selectedProvider === 'audible' ? '*' : '',
-        config,
-        fieldValues: {},
-        contentTypeOverride: type,
-        searchMode: 'universal',
-        providerOverride: selectedProvider,
-      });
-    }
-  }, [config, configuredAudiobookMetadataProvider, configuredMetadataProvider, handleResetSearch, handleSearch, navigate, setActiveQueryTarget, setActiveResultsSort, setContentType]);
+  const navigateToContent = useCallback(
+    (type: ContentType) => {
+      handleResetSearch(config);
+      setActiveQueryTarget('general');
+      setActiveResultsSort('popularity');
+      setContentType(type);
+      void navigate(type === 'audiobook' ? '/audiobooks' : '/books');
+      const selectedProvider =
+        type === 'audiobook' ? configuredAudiobookMetadataProvider : configuredMetadataProvider;
+      if (
+        selectedProvider === 'hardcover' ||
+        (type === 'audiobook' && selectedProvider === 'audible')
+      ) {
+        void handleSearch({
+          query: selectedProvider === 'audible' ? '*' : '',
+          config,
+          fieldValues: {},
+          contentTypeOverride: type,
+          searchMode: 'universal',
+          providerOverride: selectedProvider,
+        });
+      }
+    },
+    [
+      config,
+      configuredAudiobookMetadataProvider,
+      configuredMetadataProvider,
+      handleResetSearch,
+      handleSearch,
+      navigate,
+      setActiveQueryTarget,
+      setActiveResultsSort,
+      setContentType,
+    ],
+  );
 
   useDependencyEffect(() => {
     if (!requestRoleIsAdmin || !isAuthenticated) {
@@ -760,30 +799,58 @@ function App() {
       return undefined;
     }
     let active = true;
-    void fetchBlockedBooks().then((items) => {
-      if (active) setBlockedBookKeys(new Set(items.map((item) => `${item.provider}:${item.provider_id}:${item.content_type}`)));
-    }).catch(() => undefined);
-    return () => { active = false; };
+    void fetchBlockedBooks()
+      .then((items) => {
+        if (active)
+          setBlockedBookKeys(
+            new Set(
+              items.map((item) => `${item.provider}:${item.provider_id}:${item.content_type}`),
+            ),
+          );
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
   }, [isAuthenticated, requestRoleIsAdmin]);
 
-  const getBlockKey = useCallback((book: Book) => `${book.provider || ''}:${book.provider_id || ''}:${book.content_type === 'audiobook' || book.provider === 'audible' ? 'audiobook' : 'ebook'}`, []);
-  const handleToggleBookBlock = useCallback(async (book: Book, blocked: boolean) => {
-    try {
-      if (blocked) {
-        const items = await fetchBlockedBooks();
-        const match = items.find((item) => item.provider === book.provider && item.provider_id === book.provider_id && item.content_type === (book.content_type === 'audiobook' || book.provider === 'audible' ? 'audiobook' : 'ebook'));
-        if (match) await removeBlockedBook(match.id);
-        setBlockedBookKeys((current) => { const next = new Set(current); next.delete(getBlockKey(book)); return next; });
-        showToast(t('Book unblocked'), 'success');
-      } else {
-        await addBlockedBook(book);
-        setBlockedBookKeys((current) => new Set(current).add(getBlockKey(book)));
-        showToast(t('Book blocked'), 'success');
+  const getBlockKey = useCallback(
+    (book: Book) =>
+      `${book.provider || ''}:${book.provider_id || ''}:${book.content_type === 'audiobook' || book.provider === 'audible' ? 'audiobook' : 'ebook'}`,
+    [],
+  );
+  const handleToggleBookBlock = useCallback(
+    async (book: Book, blocked: boolean) => {
+      try {
+        if (blocked) {
+          const items = await fetchBlockedBooks();
+          const match = items.find(
+            (item) =>
+              item.provider === book.provider &&
+              item.provider_id === book.provider_id &&
+              item.content_type ===
+                (book.content_type === 'audiobook' || book.provider === 'audible'
+                  ? 'audiobook'
+                  : 'ebook'),
+          );
+          if (match) await removeBlockedBook(match.id);
+          setBlockedBookKeys((current) => {
+            const next = new Set(current);
+            next.delete(getBlockKey(book));
+            return next;
+          });
+          showToast(t('Book unblocked'), 'success');
+        } else {
+          await addBlockedBook(book);
+          setBlockedBookKeys((current) => new Set(current).add(getBlockKey(book)));
+          showToast(t('Book blocked'), 'success');
+        }
+      } catch {
+        showToast(t('Unable to update blocklist'), 'error');
       }
-    } catch {
-      showToast(t('Unable to update blocklist'), 'error');
-    }
-  }, [getBlockKey, showToast, t]);
+    },
+    [getBlockKey, showToast, t],
+  );
 
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   useShowOnboardingDebug({
@@ -819,9 +886,10 @@ function App() {
       return;
     }
 
-    const selectedProvider = routeContentType === 'audiobook'
-      ? configuredAudiobookMetadataProvider
-      : configuredMetadataProvider;
+    const selectedProvider =
+      routeContentType === 'audiobook'
+        ? configuredAudiobookMetadataProvider
+        : configuredMetadataProvider;
     if (
       selectedProvider !== 'hardcover' &&
       !(routeContentType === 'audiobook' && selectedProvider === 'audible')
@@ -1064,7 +1132,11 @@ function App() {
   const effectiveMetadataProvider =
     effectiveSearchMode === 'universal' ? defaultMetadataProviderForContentType || null : null;
   useDependencyEffect(() => {
-    if (!isAuthenticated || (location.pathname !== '/discover' && location.pathname !== '/') || !isInitialState) {
+    if (
+      !isAuthenticated ||
+      (location.pathname !== '/discover' && location.pathname !== '/') ||
+      !isInitialState
+    ) {
       setIsDiscoveryLoading(false);
       return undefined;
     }
@@ -1197,13 +1269,16 @@ function App() {
     void loadConfig('settings-saved');
   }, [loadConfig]);
 
-  const getBookContentType = useCallback((book: Book): ContentType => {
-    // Discovery cards can come from a different catalogue than the global search
-    // selector. Their provider is authoritative when the API omits content_type.
-    if (book.provider === 'audible') return 'audiobook';
-    if (book.provider === 'hardcover') return 'ebook';
-    return toContentType(book.content_type || effectiveContentType);
-  }, [effectiveContentType]);
+  const getBookContentType = useCallback(
+    (book: Book): ContentType => {
+      // Discovery cards can come from a different catalogue than the global search
+      // selector. Their provider is authoritative when the API omits content_type.
+      if (book.provider === 'audible') return 'audiobook';
+      if (book.provider === 'hardcover') return 'ebook';
+      return toContentType(book.content_type || effectiveContentType);
+    },
+    [effectiveContentType],
+  );
 
   // Show book details
   const handleShowDetails = async (id: string): Promise<void> => {
@@ -2561,7 +2636,17 @@ function App() {
         showToast('Impossible de charger cette série.', 'error');
       }
     },
-    [clearTracking, config, getBookContentType, handleSearch, setSearchInput, setActiveQueryTarget, setActiveResultsSort, setContentType, showToast],
+    [
+      clearTracking,
+      config,
+      getBookContentType,
+      handleSearch,
+      setSearchInput,
+      setActiveQueryTarget,
+      setActiveResultsSort,
+      setContentType,
+      showToast,
+    ],
   );
 
   const canSearchSeriesForBook = useCallback(
@@ -2597,8 +2682,7 @@ function App() {
     const isSeriesBrowse = effectiveSearchMode === 'universal' && activeQueryUsesSeriesBrowse;
     const request = buildCurrentSearchRequest(isSeriesBrowse ? undefined : 'popularity');
     const shouldPersistAppliedSort = !(
-      isSeriesBrowse &&
-      request.appliedSort === seriesBrowseCapability?.sort
+      isSeriesBrowse && request.appliedSort === seriesBrowseCapability?.sort
     );
 
     if (shouldPersistAppliedSort && request.appliedSort !== advancedFilters.sort) {
@@ -2821,7 +2905,7 @@ function App() {
         )}
 
         <main
-          className={`relative mx-auto w-full max-w-7xl px-4 py-3 sm:px-6 sm:py-6 lg:px-8 ${(location.pathname === '/discover' || location.pathname === '/') ? 'flex-none' : ''}`}
+          className={`relative mx-auto w-full max-w-7xl px-4 py-3 sm:px-6 sm:py-6 lg:px-8 ${location.pathname === '/discover' || location.pathname === '/' ? 'flex-none' : ''}`}
           style={
             usePinnedMainScrollContainer
               ? { display: 'block', flex: '0 0 auto', minHeight: 0 }
@@ -2830,117 +2914,122 @@ function App() {
         >
           {renderMainContent()}
 
-
           <Suspense fallback={null}>
-          {selectedBook && (
-            <DetailsModal
-              book={selectedBook}
-              onClose={() => setSelectedBook(null)}
-              onDownload={handleDownload}
-              onShowToast={showToast}
-              isAdmin={requestRoleIsAdmin}
-              isBlocked={blockedBookKeys.has(getBlockKey(selectedBook))}
-              onToggleBlock={handleToggleBookBlock}
-              onFindDownloads={(book) => {
-                setSelectedBook(null);
-                void handleGetReleases(book);
-              }}
-              onSearchSeries={canSearchSeriesForBook(selectedBook) ? (seriesName, seriesId) => { void handleSearchSeries(selectedBook, seriesName, seriesId); } : undefined}
-              buttonState={
-                isMetadataBook(selectedBook)
-                  ? getUniversalActionButtonState(selectedBook.id)
-                  : getDirectActionButtonState(selectedBook.id)
-              }
-              showReleaseSourceLinks={config?.show_release_source_links !== false}
-            />
-          )}
+            {selectedBook && (
+              <DetailsModal
+                book={selectedBook}
+                onClose={() => setSelectedBook(null)}
+                onDownload={handleDownload}
+                onShowToast={showToast}
+                isAdmin={requestRoleIsAdmin}
+                isBlocked={blockedBookKeys.has(getBlockKey(selectedBook))}
+                onToggleBlock={handleToggleBookBlock}
+                onFindDownloads={(book) => {
+                  setSelectedBook(null);
+                  void handleGetReleases(book);
+                }}
+                onSearchSeries={
+                  canSearchSeriesForBook(selectedBook)
+                    ? (seriesName, seriesId) => {
+                        void handleSearchSeries(selectedBook, seriesName, seriesId);
+                      }
+                    : undefined
+                }
+                buttonState={
+                  isMetadataBook(selectedBook)
+                    ? getUniversalActionButtonState(selectedBook.id)
+                    : getDirectActionButtonState(selectedBook.id)
+                }
+                showReleaseSourceLinks={config?.show_release_source_links !== false}
+              />
+            )}
 
-          {activeReleaseBook && (
-            <ReleaseModal
-              book={activeReleaseBook}
-              onClose={handleReleaseModalClose}
-              onDownload={isBrowseFulfilMode ? handleBrowseFulfilDownload : handleReleaseDownload}
-              onRequestRelease={isBrowseFulfilMode ? undefined : handleReleaseRequest}
-              onRequestBook={
-                canRequestBookFromReleaseModal({
-                  isBrowseFulfilMode,
-                  isAdmin: requestRoleIsAdmin,
-                  requestsEnabled: requestsPolicyEnabled,
-                  allowBookRequestWithDownload,
-                  bookRequestMode: getSourceMode('*', activeReleaseContentType),
-                })
-                  ? handleReleaseBookRequest
-                  : undefined
-              }
-              getPolicyModeForSource={
-                isBrowseFulfilMode ? () => 'download' : (source, ct) => getSourceMode(source, ct)
-              }
-              supportedFormats={supportedFormats}
-              supportedAudiobookFormats={config?.supported_audiobook_formats || []}
-              contentType={activeReleaseContentType}
-              defaultLanguages={defaultLanguageCodes}
-              bookLanguages={bookLanguages}
-              currentStatus={statusForButtonState}
-              defaultReleaseSource={config?.default_release_source}
-              defaultAudiobookReleaseSource={config?.default_release_source_audiobook}
-              onSearchSeries={
-                isBrowseFulfilMode || !canSearchSeriesForBook(activeReleaseBook)
-                  ? undefined
-                  : (seriesName, seriesId) => {
-                      void handleSearchSeries(activeReleaseBook, seriesName, seriesId);
-                    }
-              }
-              defaultShowManualQuery={
-                isBrowseFulfilMode || activeReleaseBook?.provider === 'manual'
-              }
-              isRequestMode={isBrowseFulfilMode || activeReleaseBook?.provider === 'manual'}
-              showReleaseSourceLinks={config?.show_release_source_links !== false}
-              onShowToast={showToast}
-              combinedMode={
-                effectiveCombinedState
-                  ? {
-                      phase: effectiveCombinedState.phase,
-                      stepLabel: `Step ${combinedCurrentStep} of ${combinedSelectionPhases.length} — Select ${effectiveCombinedState.phase === 'ebook' ? 'book' : 'audiobook'}`,
-                      ebookMode: effectiveCombinedState.ebookMode,
-                      audiobookMode: effectiveCombinedState.audiobookMode,
-                      stagedEbookRelease: effectiveCombinedState.stagedEbook?.release ?? null,
-                      stagedAudiobookRelease: effectiveCombinedState.stagedAudiobook ?? null,
-                      onNext: !combinedIsFinalStep ? handleCombinedNext : undefined,
-                      onBack: combinedHasPreviousStep ? handleCombinedBack : undefined,
-                      onClearSelection: handleCombinedClearSelection,
-                      onDownload: combinedIsFinalStep
-                        ? (release) => {
-                            void handleCombinedDownload(release);
-                          }
-                        : undefined,
-                    }
-                  : null
-              }
-            />
-          )}
+            {activeReleaseBook && (
+              <ReleaseModal
+                book={activeReleaseBook}
+                onClose={handleReleaseModalClose}
+                onDownload={isBrowseFulfilMode ? handleBrowseFulfilDownload : handleReleaseDownload}
+                onRequestRelease={isBrowseFulfilMode ? undefined : handleReleaseRequest}
+                onRequestBook={
+                  canRequestBookFromReleaseModal({
+                    isBrowseFulfilMode,
+                    isAdmin: requestRoleIsAdmin,
+                    requestsEnabled: requestsPolicyEnabled,
+                    allowBookRequestWithDownload,
+                    bookRequestMode: getSourceMode('*', activeReleaseContentType),
+                  })
+                    ? handleReleaseBookRequest
+                    : undefined
+                }
+                getPolicyModeForSource={
+                  isBrowseFulfilMode ? () => 'download' : (source, ct) => getSourceMode(source, ct)
+                }
+                supportedFormats={supportedFormats}
+                supportedAudiobookFormats={config?.supported_audiobook_formats || []}
+                contentType={activeReleaseContentType}
+                defaultLanguages={defaultLanguageCodes}
+                bookLanguages={bookLanguages}
+                currentStatus={statusForButtonState}
+                defaultReleaseSource={config?.default_release_source}
+                defaultAudiobookReleaseSource={config?.default_release_source_audiobook}
+                onSearchSeries={
+                  isBrowseFulfilMode || !canSearchSeriesForBook(activeReleaseBook)
+                    ? undefined
+                    : (seriesName, seriesId) => {
+                        void handleSearchSeries(activeReleaseBook, seriesName, seriesId);
+                      }
+                }
+                defaultShowManualQuery={
+                  isBrowseFulfilMode || activeReleaseBook?.provider === 'manual'
+                }
+                isRequestMode={isBrowseFulfilMode || activeReleaseBook?.provider === 'manual'}
+                showReleaseSourceLinks={config?.show_release_source_links !== false}
+                onShowToast={showToast}
+                combinedMode={
+                  effectiveCombinedState
+                    ? {
+                        phase: effectiveCombinedState.phase,
+                        stepLabel: `Step ${combinedCurrentStep} of ${combinedSelectionPhases.length} — Select ${effectiveCombinedState.phase === 'ebook' ? 'book' : 'audiobook'}`,
+                        ebookMode: effectiveCombinedState.ebookMode,
+                        audiobookMode: effectiveCombinedState.audiobookMode,
+                        stagedEbookRelease: effectiveCombinedState.stagedEbook?.release ?? null,
+                        stagedAudiobookRelease: effectiveCombinedState.stagedAudiobook ?? null,
+                        onNext: !combinedIsFinalStep ? handleCombinedNext : undefined,
+                        onBack: combinedHasPreviousStep ? handleCombinedBack : undefined,
+                        onClearSelection: handleCombinedClearSelection,
+                        onDownload: combinedIsFinalStep
+                          ? (release) => {
+                              void handleCombinedDownload(release);
+                            }
+                          : undefined,
+                      }
+                    : null
+                }
+              />
+            )}
 
-          {pendingRequestPayload && (
-            <RequestConfirmationModal
-              payload={pendingRequestPayload}
-              extraPayloads={pendingRequestExtraPayloads}
-              allowNotes={allowRequestNotes}
-              onConfirm={handleConfirmRequest}
-              onClose={() => {
-                setPendingRequestPayload(null);
-                setPendingRequestExtraPayloads([]);
-              }}
-            />
-          )}
+            {pendingRequestPayload && (
+              <RequestConfirmationModal
+                payload={pendingRequestPayload}
+                extraPayloads={pendingRequestExtraPayloads}
+                allowNotes={allowRequestNotes}
+                onConfirm={handleConfirmRequest}
+                onClose={() => {
+                  setPendingRequestPayload(null);
+                  setPendingRequestExtraPayloads([]);
+                }}
+              />
+            )}
 
-          {effectivePendingOnBehalfDownload && (
-            <OnBehalfConfirmationModal
-              isOpen={Boolean(effectivePendingOnBehalfDownload)}
-              actingAsName={pendingOnBehalfUserName}
-              itemTitle={pendingOnBehalfTitle}
-              onConfirm={handleConfirmOnBehalfDownload}
-              onClose={() => setPendingOnBehalfDownload(null)}
-            />
-          )}
+            {effectivePendingOnBehalfDownload && (
+              <OnBehalfConfirmationModal
+                isOpen={Boolean(effectivePendingOnBehalfDownload)}
+                actingAsName={pendingOnBehalfUserName}
+                itemTitle={pendingOnBehalfTitle}
+                onConfirm={handleConfirmOnBehalfDownload}
+                onClose={() => setPendingOnBehalfDownload(null)}
+              />
+            )}
           </Suspense>
         </main>
 
@@ -2954,63 +3043,67 @@ function App() {
       </div>
 
       <Suspense fallback={null}>
-      <ActivitySidebar
-        isOpen={downloadsSidebarOpen}
-        onClose={() => setDownloadsSidebarOpen(false)}
-        status={activitySidebarStatus}
-        isAdmin={requestRoleIsAdmin}
-        onClearCompleted={handleClearCompleted}
-        onCancel={(id) => {
-          void handleCancel(id);
-        }}
-        onRetry={(id) => {
-          void handleRetry(id);
-        }}
-        onDownloadDismiss={handleDownloadDismiss}
-        requestItems={requestItems}
-        dismissedItemKeys={dismissedActivityKeys}
-        historyItems={historyItems}
-        historyLoaded={activityHistoryLoaded}
-        historyHasMore={activityHistoryHasMore}
-        historyLoading={activityHistoryLoading}
-        onHistoryLoadMore={handleActivityHistoryLoadMore}
-        onClearHistory={handleClearHistory}
-        onActiveTabChange={handleActivityTabChange}
-        pendingRequestCount={pendingRequestCount}
-        showRequestsTab={showRequestsTab}
-        isRequestsLoading={isActivitySnapshotLoading}
-        onRequestCancel={handleRequestCancel}
-        onRequestApprove={requestRoleIsAdmin ? handleRequestApprove : undefined}
-        onRequestReject={requestRoleIsAdmin ? handleRequestReject : undefined}
-        onRequestReopen={requestRoleIsAdmin ? handleRequestReopen : undefined}
-        onRequestDismiss={showRequestsTab ? handleRequestDismiss : undefined}
-        onPinnedOpenChange={setSidebarPinnedOpen}
-        pinnedTopOffset={headerHeight}
-      />
+        <ActivitySidebar
+          isOpen={downloadsSidebarOpen}
+          onClose={() => setDownloadsSidebarOpen(false)}
+          status={activitySidebarStatus}
+          isAdmin={requestRoleIsAdmin}
+          onClearCompleted={handleClearCompleted}
+          onCancel={(id) => {
+            void handleCancel(id);
+          }}
+          onRetry={(id) => {
+            void handleRetry(id);
+          }}
+          onDownloadDismiss={handleDownloadDismiss}
+          requestItems={requestItems}
+          dismissedItemKeys={dismissedActivityKeys}
+          historyItems={historyItems}
+          historyLoaded={activityHistoryLoaded}
+          historyHasMore={activityHistoryHasMore}
+          historyLoading={activityHistoryLoading}
+          onHistoryLoadMore={handleActivityHistoryLoadMore}
+          onClearHistory={handleClearHistory}
+          onActiveTabChange={handleActivityTabChange}
+          pendingRequestCount={pendingRequestCount}
+          showRequestsTab={showRequestsTab}
+          isRequestsLoading={isActivitySnapshotLoading}
+          onRequestCancel={handleRequestCancel}
+          onRequestApprove={requestRoleIsAdmin ? handleRequestApprove : undefined}
+          onRequestReject={requestRoleIsAdmin ? handleRequestReject : undefined}
+          onRequestReopen={requestRoleIsAdmin ? handleRequestReopen : undefined}
+          onRequestDismiss={showRequestsTab ? handleRequestDismiss : undefined}
+          onPinnedOpenChange={setSidebarPinnedOpen}
+          pinnedTopOffset={headerHeight}
+        />
       </Suspense>
 
       <ToastContainer toasts={toasts} />
 
       <Suspense fallback={null}>
-      {(settingsOpen || location.pathname.startsWith('/settings')) && <SettingsModal
-        isOpen={settingsOpen || location.pathname.startsWith('/settings')}
-        embedded={location.pathname.startsWith('/settings')}
-        authMode={authMode}
-        onClose={() => {
-          setSettingsOpen(false);
-          if (location.pathname.startsWith('/settings')) void navigate('/discover');
-        }}
-        onShowToast={showToast}
-        onSettingsSaved={handleSettingsSaved}
-        onRefreshAuth={refreshAuth}
-      />}
+        {(settingsOpen || location.pathname.startsWith('/settings')) && (
+          <SettingsModal
+            isOpen={settingsOpen || location.pathname.startsWith('/settings')}
+            embedded={location.pathname.startsWith('/settings')}
+            authMode={authMode}
+            onClose={() => {
+              setSettingsOpen(false);
+              if (location.pathname.startsWith('/settings')) void navigate('/discover');
+            }}
+            onShowToast={showToast}
+            onSettingsSaved={handleSettingsSaved}
+            onRefreshAuth={refreshAuth}
+          />
+        )}
 
-      {selfSettingsOpen && <SelfSettingsModal
-        isOpen={selfSettingsOpen}
-        onClose={() => setSelfSettingsOpen(false)}
-        onShowToast={showToast}
-        onSettingsSaved={handleSettingsSaved}
-      />}
+        {selfSettingsOpen && (
+          <SelfSettingsModal
+            isOpen={selfSettingsOpen}
+            onClose={() => setSelfSettingsOpen(false)}
+            onShowToast={showToast}
+            onSettingsSaved={handleSettingsSaved}
+          />
+        )}
       </Suspense>
 
       {/* Auto-show banner on startup for users without config */}
@@ -3034,14 +3127,16 @@ function App() {
 
       {/* Onboarding wizard shown on first run */}
       <Suspense fallback={null}>
-      {onboardingOpen && <OnboardingModal
-        isOpen={onboardingOpen}
-        onClose={() => setOnboardingOpen(false)}
-        onComplete={() => {
-          void loadConfig('settings-saved');
-        }}
-        onShowToast={showToast}
-      />}
+        {onboardingOpen && (
+          <OnboardingModal
+            isOpen={onboardingOpen}
+            onClose={() => setOnboardingOpen(false)}
+            onComplete={() => {
+              void loadConfig('settings-saved');
+            }}
+            onShowToast={showToast}
+          />
+        )}
       </Suspense>
     </SearchModeProvider>
   );
@@ -3105,8 +3200,8 @@ function App() {
         resolvedMetadataSortOptions={resolvedMetadataSortOptions}
         providerOverride={
           (parsedParams?.contentType ?? routeContentType ?? contentType) === 'audiobook'
-            ? configuredAudiobookMetadataProvider ?? undefined
-            : configuredMetadataProvider ?? undefined
+            ? (configuredAudiobookMetadataProvider ?? undefined)
+            : (configuredMetadataProvider ?? undefined)
         }
         setContentType={setContentType}
         setCombinedMode={setCombinedMode}
@@ -3173,9 +3268,11 @@ function App() {
 
   function renderMainContent() {
     if (location.pathname === '/users') {
-      return requestRoleIsAdmin
-        ? <UsersPage onShowToast={showToast} />
-        : <Navigate to="/" replace />;
+      return requestRoleIsAdmin ? (
+        <UsersPage onShowToast={showToast} />
+      ) : (
+        <Navigate to="/" replace />
+      );
     }
     if (location.pathname === '/scoring' && requestRoleIsAdmin) {
       return <ScoringPage onShowToast={showToast} />;
@@ -3187,107 +3284,117 @@ function App() {
       return (
         <RequestsPage
           isAdmin={requestRoleIsAdmin}
-          onApprove={(record) => { void handleRequestApprove(record.id, record); }}
-          onReject={async (id) => { await handleRequestReject(id); }}
-          onReopen={(id) => { void handleRequestReopen(id); }}
-          onCancel={(id) => { void handleRequestCancel(id); }}
+          onApprove={(record) => {
+            void handleRequestApprove(record.id, record);
+          }}
+          onReject={async (id) => {
+            await handleRequestReject(id);
+          }}
+          onReopen={(id) => {
+            void handleRequestReopen(id);
+          }}
+          onCancel={(id) => {
+            void handleRequestCancel(id);
+          }}
         />
       );
     }
     return (
-                <Suspense fallback={null}>
-                <SearchSection
-                  onSearch={handleSearchDispatch}
-                  isLoading={isSearching}
-                  isInitialState={isInitialState}
-                  showDiscoveryShelves={location.pathname === '/discover' || location.pathname === '/'}
-                  discoveryShelves={discoveryShelves}
-                  isDiscoveryLoading={isDiscoveryLoading}
-                  onDiscoveryBookSelect={(book) => { void handleDiscoveryBookSelect(book); }}
-                  onDiscoveryGetReleases={handleGetReleases}
-                  getDiscoveryButtonState={getUniversalActionButtonState}
-                  searchPageTitle={config?.search_page_title || 'ShelfSeerr'}
-                  bookLanguages={bookLanguages}
-                  defaultLanguage={defaultLanguageCodes}
-                  logoUrl={logoUrl}
-                  queryValue={activeQueryValue}
-                  queryValueLabel={activeQueryValueLabel}
-                  onQueryValueChange={handleActiveQueryValueChange}
-                  queryTargets={queryTargets}
-                  activeQueryTarget={effectiveActiveQueryTarget}
-                  onQueryTargetChange={handleQueryTargetChange}
-                  showAdvanced={effectiveShowAdvanced}
-                  onAdvancedToggle={
-                    hasAdvancedContent ? () => setShowAdvanced(!effectiveShowAdvanced) : undefined
-                  }
-                  advancedFilters={advancedFilters}
-                  onAdvancedFiltersChange={updateAdvancedFilters}
-                  contentType={effectiveContentType}
-                  onContentTypeChange={setContentType}
-                  allowedContentTypes={allowedContentTypes}
-                  combinedMode={effectiveCombinedMode}
-                  combinedModeLocked={combinedModeLocked}
-                  onCombinedModeChange={combinedModeAllowed ? setCombinedMode : undefined}
-                  activeQueryField={activeQueryField}
-                  searchMode={effectiveSearchMode}
-                  onSearchModeChange={handleSearchModeChange}
-                  metadataProviders={metadataProviders}
-                  activeMetadataProvider={effectiveMetadataProvider}
-                  onMetadataProviderChange={handleMetadataProviderChange}
-                  isAdmin={requestRoleIsAdmin}
-                />
-      
-                <ResultsSection
-                  contentType={effectiveContentType}
-                  books={books}
-                  visible={hasResults}
-                  onDetails={handleShowDetails}
-                  onDownload={handleDownload}
-                  onGetReleases={handleGetReleases}
-                  getButtonState={getDirectActionButtonState}
-                  getUniversalButtonState={getUniversalActionButtonState}
-                  sortValue={visibleResultsSort}
-                  showSortControl={
-                    !activeQueryUsesSeriesBrowse && !activeQueryUsesListBrowse && !resultsSourceUrl
-                  }
-                  onSortChange={(value) => {
-                    const request = buildCurrentSearchRequest(value);
-                    const shouldPersistAppliedSort = !(
-                      effectiveSearchMode === 'universal' &&
-                      activeQueryUsesSeriesBrowse &&
-                      request.appliedSort === seriesBrowseCapability?.sort
-                    );
-                    if (shouldPersistAppliedSort) {
-                      updateAdvancedFilters({ sort: request.appliedSort });
-                    }
-                    setActiveResultsSort(request.appliedSort);
-      
-                    // "Most downloads" is a client-side sort — just re-sort existing books
-                    if (request.appliedSort === 'downloads' && effectiveSearchMode === 'direct') {
-                      reSortByDownloads();
-                      return;
-                    }
-      
-                    runSearchWithPolicyRefresh({
-                      query: request.query,
-                      fieldValues: request.fieldValues,
-                      searchModeOverride: effectiveSearchMode,
-                      providerOverride: request.providerOverride,
-                      sort: request.appliedSort,
-                    });
-                  }}
-                  metadataSortOptions={resolvedMetadataSortOptions}
-                  hasMore={hasMore}
-                  isLoadingMore={isLoadingMore}
-                  onLoadMore={() => {
-                    void loadMore(config, effectiveSearchMode);
-                  }}
-                  totalFound={totalFound}
-                  directTotalResults={directTotalResults}
-                  onShowToast={showToast}
-                  resultsSourceUrl={resultsSourceUrl}
-                />
-                </Suspense>
+      <Suspense fallback={null}>
+        <SearchSection
+          onSearch={handleSearchDispatch}
+          isLoading={isSearching}
+          isInitialState={isInitialState}
+          showDiscoveryShelves={location.pathname === '/discover' || location.pathname === '/'}
+          discoveryShelves={discoveryShelves}
+          isDiscoveryLoading={isDiscoveryLoading}
+          onDiscoveryBookSelect={(book) => {
+            void handleDiscoveryBookSelect(book);
+          }}
+          onDiscoveryGetReleases={handleGetReleases}
+          getDiscoveryButtonState={getUniversalActionButtonState}
+          searchPageTitle={config?.search_page_title || 'ShelfSeerr'}
+          bookLanguages={bookLanguages}
+          defaultLanguage={defaultLanguageCodes}
+          logoUrl={logoUrl}
+          queryValue={activeQueryValue}
+          queryValueLabel={activeQueryValueLabel}
+          onQueryValueChange={handleActiveQueryValueChange}
+          queryTargets={queryTargets}
+          activeQueryTarget={effectiveActiveQueryTarget}
+          onQueryTargetChange={handleQueryTargetChange}
+          showAdvanced={effectiveShowAdvanced}
+          onAdvancedToggle={
+            hasAdvancedContent ? () => setShowAdvanced(!effectiveShowAdvanced) : undefined
+          }
+          advancedFilters={advancedFilters}
+          onAdvancedFiltersChange={updateAdvancedFilters}
+          contentType={effectiveContentType}
+          onContentTypeChange={setContentType}
+          allowedContentTypes={allowedContentTypes}
+          combinedMode={effectiveCombinedMode}
+          combinedModeLocked={combinedModeLocked}
+          onCombinedModeChange={combinedModeAllowed ? setCombinedMode : undefined}
+          activeQueryField={activeQueryField}
+          searchMode={effectiveSearchMode}
+          onSearchModeChange={handleSearchModeChange}
+          metadataProviders={metadataProviders}
+          activeMetadataProvider={effectiveMetadataProvider}
+          onMetadataProviderChange={handleMetadataProviderChange}
+          isAdmin={requestRoleIsAdmin}
+        />
+
+        <ResultsSection
+          contentType={effectiveContentType}
+          books={books}
+          visible={hasResults}
+          onDetails={handleShowDetails}
+          onDownload={handleDownload}
+          onGetReleases={handleGetReleases}
+          getButtonState={getDirectActionButtonState}
+          getUniversalButtonState={getUniversalActionButtonState}
+          sortValue={visibleResultsSort}
+          showSortControl={
+            !activeQueryUsesSeriesBrowse && !activeQueryUsesListBrowse && !resultsSourceUrl
+          }
+          onSortChange={(value) => {
+            const request = buildCurrentSearchRequest(value);
+            const shouldPersistAppliedSort = !(
+              effectiveSearchMode === 'universal' &&
+              activeQueryUsesSeriesBrowse &&
+              request.appliedSort === seriesBrowseCapability?.sort
+            );
+            if (shouldPersistAppliedSort) {
+              updateAdvancedFilters({ sort: request.appliedSort });
+            }
+            setActiveResultsSort(request.appliedSort);
+
+            // "Most downloads" is a client-side sort — just re-sort existing books
+            if (request.appliedSort === 'downloads' && effectiveSearchMode === 'direct') {
+              reSortByDownloads();
+              return;
+            }
+
+            runSearchWithPolicyRefresh({
+              query: request.query,
+              fieldValues: request.fieldValues,
+              searchModeOverride: effectiveSearchMode,
+              providerOverride: request.providerOverride,
+              sort: request.appliedSort,
+            });
+          }}
+          metadataSortOptions={resolvedMetadataSortOptions}
+          hasMore={hasMore}
+          isLoadingMore={isLoadingMore}
+          onLoadMore={() => {
+            void loadMore(config, effectiveSearchMode);
+          }}
+          totalFound={totalFound}
+          directTotalResults={directTotalResults}
+          onShowToast={showToast}
+          resultsSourceUrl={resultsSourceUrl}
+        />
+      </Suspense>
     );
   }
 
@@ -3325,4 +3432,3 @@ function App() {
 }
 
 export { App };
-

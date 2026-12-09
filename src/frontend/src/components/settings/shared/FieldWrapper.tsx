@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
+import { useLanguage } from '../../../contexts/LanguageContext';
 import type { SettingsField } from '../../../types/settings';
 import { Tooltip } from '../../shared/Tooltip';
-import { useLanguage } from '../../../contexts/LanguageContext';
 import { EnvLockBadge } from './EnvLockBadge';
 
 const MARKDOWN_LINK_PATTERN = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
@@ -80,26 +80,26 @@ interface FieldWrapperProps {
 const DisabledBadge = ({ reason }: { reason?: string }) => {
   const { t } = useLanguage();
   return (
-  <span
-    className="inline-flex items-center gap-1 rounded border border-zinc-500/30 bg-zinc-500/20 px-1.5 py-0.5 text-xs text-zinc-400"
-    title={reason || t('This setting is not available')}
-  >
-    <svg
-      className="h-3 w-3"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={1.5}
-      stroke="currentColor"
+    <span
+      className="inline-flex items-center gap-1 rounded border border-zinc-500/30 bg-zinc-500/20 px-1.5 py-0.5 text-xs text-zinc-400"
+      title={reason || t('This setting is not available')}
     >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
-      />
-    </svg>
-    {t('Unavailable')}
-  </span>
+      <svg
+        className="h-3 w-3"
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        strokeWidth={1.5}
+        stroke="currentColor"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
+        />
+      </svg>
+      {t('Unavailable')}
+    </span>
   );
 };
 
@@ -107,26 +107,26 @@ const DisabledBadge = ({ reason }: { reason?: string }) => {
 const RestartRequiredBadge = () => {
   const { t } = useLanguage();
   return (
-  <span
-    className="inline-flex items-center gap-1 rounded border border-amber-500/30 bg-amber-500/20 px-1.5 py-0.5 text-xs text-amber-600 dark:text-amber-400"
-    title={t("Changing this setting requires a container restart to take effect")}
-  >
-    <svg
-      className="h-3 w-3"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={1.5}
-      stroke="currentColor"
+    <span
+      className="inline-flex items-center gap-1 rounded border border-amber-500/30 bg-amber-500/20 px-1.5 py-0.5 text-xs text-amber-600 dark:text-amber-400"
+      title={t('Changing this setting requires a container restart to take effect')}
     >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
-      />
-    </svg>
-    {t('Restart')}
-  </span>
+      <svg
+        className="h-3 w-3"
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        strokeWidth={1.5}
+        stroke="currentColor"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
+        />
+      </svg>
+      {t('Restart')}
+    </span>
   );
 };
 
@@ -167,14 +167,19 @@ const UserOverriddenBadge = ({
           <span className="opacity-70">: {formatUserOverrideValue(entry.value)}</span>
         </div>
       ))}
-      {extraCount > 0 && <div className="text-[11px] opacity-70">{t('and {count} more...').replace('{count}', String(extraCount))}</div>}
+      {extraCount > 0 && (
+        <div className="text-[11px] opacity-70">
+          {t('and {count} more...').replace('{count}', String(extraCount))}
+        </div>
+      )}
     </div>
   );
 
   return (
     <Tooltip content={content} position="top">
       <span className="inline-flex items-center gap-1 rounded border border-sky-500/30 bg-sky-500/15 px-1.5 py-0.5 text-xs text-sky-500 dark:text-sky-400">
-        {t('User overridden')}{count > 1 ? ` (${count})` : ''}
+        {t('User overridden')}
+        {count > 1 ? ` (${count})` : ''}
       </span>
     </Tooltip>
   );
@@ -191,14 +196,14 @@ const ResetActionButton = ({
 }) => {
   const { t } = useLanguage();
   return (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    className="shrink-0 text-xs font-medium text-sky-500 transition-colors hover:text-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
-  >
-    {label ? t(label) : t('Reset')}
-  </button>
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="shrink-0 text-xs font-medium text-sky-500 transition-colors hover:text-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      {label ? t(label) : t('Reset')}
+    </button>
   );
 };
 

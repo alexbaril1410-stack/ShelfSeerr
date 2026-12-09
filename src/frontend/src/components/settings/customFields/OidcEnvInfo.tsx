@@ -1,5 +1,5 @@
-import type { CustomSettingsFieldRendererProps } from './types';
 import { useLanguage } from '../../../contexts/LanguageContext';
+import type { CustomSettingsFieldRendererProps } from './types';
 
 export const OidcEnvInfo = (_props: CustomSettingsFieldRendererProps) => {
   const { t } = useLanguage();

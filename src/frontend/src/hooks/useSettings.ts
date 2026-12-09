@@ -65,12 +65,14 @@ let cachedSettingsLoadError: string | null = null;
 let settingsCacheLoadPromise: Promise<SettingsResponse> | null = null;
 
 const hydrateSettingsResponse = (response: SettingsResponse): HydratedSettingsState => {
-  const tabs = response.tabs.filter((tab) => tab.name !== 'custom_scores').map((tab) => {
-    if (tab.name === 'general') {
-      return Object.assign({}, tab, { fields: [THEME_FIELD, ...tab.fields] });
-    }
-    return tab;
-  });
+  const tabs = response.tabs
+    .filter((tab) => tab.name !== 'custom_scores')
+    .map((tab) => {
+      if (tab.name === 'general') {
+        return Object.assign({}, tab, { fields: [THEME_FIELD, ...tab.fields] });
+      }
+      return tab;
+    });
 
   const values = extractSettingsValues(tabs);
   if (values.general && Object.prototype.hasOwnProperty.call(values.general, THEME_FIELD.key)) {

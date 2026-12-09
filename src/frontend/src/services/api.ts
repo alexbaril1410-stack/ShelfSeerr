@@ -125,7 +125,10 @@ export const isApiResponseError = (error: unknown): error is ApiResponseErrorSha
 // the wait rather than guessing at a cause: a search that hits this has told us nothing
 // about the network or the mirrors, and saying it did is what issue #1285 was about.
 export const isTimeoutError = (error: unknown): error is Error => {
-  return error instanceof TimeoutError || (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError'));
+  return (
+    error instanceof TimeoutError ||
+    (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError'))
+  );
 };
 
 const mapApiErrorToActionResult = (error: unknown): ActionResult | null => {
@@ -205,7 +208,10 @@ async function fetchJSON<T>(
   }
   const timeoutId =
     timeoutMs && timeoutMs > 0
-      ? setTimeout(() => timeoutController.abort(new DOMException('Request timed out', 'TimeoutError')), timeoutMs)
+      ? setTimeout(
+          () => timeoutController.abort(new DOMException('Request timed out', 'TimeoutError')),
+          timeoutMs,
+        )
       : null;
   const headers = new Headers(opts.headers);
   if (!headers.has('Content-Type')) {
@@ -388,15 +394,16 @@ const buildMetadataSearchCacheKey = (
   page: number,
   contentType: string,
   provider?: string,
-): string => JSON.stringify([
-  query.trim(),
-  limit,
-  sort,
-  Object.entries(fields).toSorted(([a], [b]) => a.localeCompare(b)),
-  page,
-  contentType,
-  provider ?? '',
-]);
+): string =>
+  JSON.stringify([
+    query.trim(),
+    limit,
+    sort,
+    Object.entries(fields).toSorted(([a], [b]) => a.localeCompare(b)),
+    page,
+    contentType,
+    provider ?? '',
+  ]);
 
 const getMetadataSearchCache = (key: string): MetadataSearchResult | null => {
   const entry = metadataSearchCache.get(key);
@@ -446,7 +453,15 @@ export const searchMetadata = async (
     throw new DOMException('The search was aborted', 'AbortError');
   }
 
-  const cacheKey = buildMetadataSearchCacheKey(query, limit, sort, fields, page, contentType, provider);
+  const cacheKey = buildMetadataSearchCacheKey(
+    query,
+    limit,
+    sort,
+    fields,
+    page,
+    contentType,
+    provider,
+  );
   const cached = getMetadataSearchCache(cacheKey);
   if (cached) return cached;
 
@@ -801,13 +816,21 @@ export const fetchBlockedBooks = async (): Promise<BlockedBook[]> => {
 export const addBlockedBook = async (book: Book): Promise<BlockedBook> => {
   const result = await fetchJSON<{ item: BlockedBook }>(`${API_BASE}/admin/blocklist`, {
     method: 'POST',
-    body: JSON.stringify({ book_data: { ...book, content_type: book.content_type === 'audiobook' || book.provider === 'audible' ? 'audiobook' : 'ebook' } }),
+    body: JSON.stringify({
+      book_data: {
+        ...book,
+        content_type:
+          book.content_type === 'audiobook' || book.provider === 'audible' ? 'audiobook' : 'ebook',
+      },
+    }),
   });
   return result.item;
 };
 
 export const removeBlockedBook = async (id: number): Promise<void> => {
-  await fetchJSON(`${API_BASE}/admin/blocklist/${encodeURIComponent(String(id))}`, { method: 'DELETE' });
+  await fetchJSON(`${API_BASE}/admin/blocklist/${encodeURIComponent(String(id))}`, {
+    method: 'DELETE',
+  });
 };
 
 export const fetchRequestPolicy = async (): Promise<RequestPolicyResponse> => {
@@ -905,7 +928,6 @@ export const checkAuth = async (): Promise<AuthResponse> => {
   return fetchJSON<AuthResponse>(API.authCheck);
 };
 
-
 export interface ScoringConfigurationV2 {
   schema_version: number;
   custom_formats: Array<{
@@ -991,10 +1013,10 @@ export const getScoringConfigurationV2 = async (): Promise<ScoringConfigurationV
 export const saveScoringConfigurationV2 = async (
   configuration: ScoringConfigurationV2,
 ): Promise<{ success: boolean; message: string }> => {
-  return fetchJSON<{ success: boolean; message: string }>(
-    `${API.settings}/custom-scores-v2`,
-    { method: 'PUT', body: JSON.stringify(configuration) },
-  );
+  return fetchJSON<{ success: boolean; message: string }>(`${API.settings}/custom-scores-v2`, {
+    method: 'PUT',
+    body: JSON.stringify(configuration),
+  });
 };
 
 export const simulateScoringV2 = async (payload: {
@@ -1004,10 +1026,10 @@ export const simulateScoringV2 = async (payload: {
   context?: Record<string, unknown>;
   current_scores?: Record<string, number>;
 }): Promise<ScoringSimulationResponse> => {
-  return fetchJSON<ScoringSimulationResponse>(
-    `${API.settings}/custom-scores-v2/simulate`,
-    { method: 'POST', body: JSON.stringify(payload) },
-  );
+  return fetchJSON<ScoringSimulationResponse>(`${API.settings}/custom-scores-v2/simulate`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 };
 
 // Settings API functions

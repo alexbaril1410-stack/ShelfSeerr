@@ -1,5 +1,5 @@
-import type { NumberFieldConfig } from '../../../types/settings';
 import { useLanguage } from '../../../contexts/LanguageContext';
+import type { NumberFieldConfig } from '../../../types/settings';
 
 interface NumberFieldProps {
   field: NumberFieldConfig;

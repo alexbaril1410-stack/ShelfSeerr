@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { useLanguage } from '../contexts/LanguageContext';
 import { useCallback, useMemo, useState } from 'react';
 
+import { useLanguage } from '../contexts/LanguageContext';
 import { useMountEffect } from '../hooks/useMountEffect';
 import { setBookTargetState, type BookTargetOption } from '../services/api';
 import { emitBookTargetChange, onBookTargetChange } from '../utils/bookTargetEvents';
@@ -47,7 +47,10 @@ const renderSummary = (selectedOptions: DropdownListOption[], t: (value: string)
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <BookmarkIcon />
-      <span>{t('Hardcover Lists')}{count > 0 ? ` (${count})` : ''}</span>
+      <span>
+        {t('Hardcover Lists')}
+        {count > 0 ? ` (${count})` : ''}
+      </span>
     </span>
   );
 };
@@ -122,7 +125,8 @@ const BookTargetDropdownSession = ({
         setLoadError(null);
       } catch (error) {
         if (!isMounted) return;
-        const message = error instanceof Error ? error.message : t('Failed to load Hardcover lists');
+        const message =
+          error instanceof Error ? error.message : t('Failed to load Hardcover lists');
         setOptions([]);
         setLoadError(message);
       } finally {
@@ -226,7 +230,13 @@ const BookTargetDropdownSession = ({
               });
             }
             const label = stripCountSuffix(toggledOption.label);
-            onShowToast?.(t(result.selected ? 'Added to {list}' : 'Removed from {list}').replace('{list}', label), 'success');
+            onShowToast?.(
+              t(result.selected ? 'Added to {list}' : 'Removed from {list}').replace(
+                '{list}',
+                label,
+              ),
+              'success',
+            );
           }
         } catch (error) {
           setOptions((prev) => updateOptionChecked(prev, toggledTarget, !selected));
@@ -256,7 +266,8 @@ const BookTargetDropdownSession = ({
           className={`inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-600 transition-colors hover:bg-emerald-100 focus:outline-hidden dark:bg-emerald-900/20 dark:text-emerald-400 dark:hover:bg-emerald-900/40`}
         >
           <BookmarkIcon className="h-3 w-3" />
-          {t('Hardcover Lists')}{count > 0 ? ` (${count})` : ''}
+          {t('Hardcover Lists')}
+          {count > 0 ? ` (${count})` : ''}
         </button>
       );
     };

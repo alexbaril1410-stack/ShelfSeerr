@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
 import { useLanguage } from '../contexts/LanguageContext';
-
 import type { PackBook, PackPlan, Release } from '../types';
 import {
   applyIgnoredFiles,
@@ -55,7 +54,10 @@ export const PackReviewPanel = ({
   const canConfirm = !isSubmitting && (singleBook || payloadBooks.length > 0);
   const confirmLabel = singleBook
     ? t('Download as one book')
-    : t(payloadBooks.length === 1 ? 'Download {count} book' : 'Download {count} books').replace('{count}', String(payloadBooks.length));
+    : t(payloadBooks.length === 1 ? 'Download {count} book' : 'Download {count} books').replace(
+        '{count}',
+        String(payloadBooks.length),
+      );
 
   return (
     <div className="flex flex-col gap-4 px-5 py-4" data-testid="pack-review-panel">
@@ -71,7 +73,9 @@ export const PackReviewPanel = ({
           ])}
         </p>
         <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-          {t('Each book below is filed separately with its own title. Fix any titles before downloading — the author and series come from the book you searched.')}
+          {t(
+            'Each book below is filed separately with its own title. Fix any titles before downloading — the author and series come from the book you searched.',
+          )}
         </p>
       </div>
 
@@ -135,7 +139,10 @@ export const PackReviewPanel = ({
                       }),
                     )
                   }
-                  aria-label={t('Series position for book {number}').replace('{number}', String(index + 1))}
+                  aria-label={t('Series position for book {number}').replace(
+                    '{number}',
+                    String(index + 1),
+                  )}
                   className={inputClassName}
                   disabled={isSubmitting}
                 />

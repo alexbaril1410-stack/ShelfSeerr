@@ -1,5 +1,5 @@
-import type { TextFieldConfig } from '../../../types/settings';
 import { useLanguage } from '../../../contexts/LanguageContext';
+import type { TextFieldConfig } from '../../../types/settings';
 
 interface TextFieldProps {
   field: TextFieldConfig;

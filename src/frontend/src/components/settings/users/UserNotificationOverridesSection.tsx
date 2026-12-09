@@ -1,5 +1,5 @@
-import type { DeliveryPreferencesResponse } from '../../../services/api';
 import { useLanguage } from '../../../contexts/LanguageContext';
+import type { DeliveryPreferencesResponse } from '../../../services/api';
 import type {
   ActionButtonConfig,
   ActionResult,
@@ -219,10 +219,12 @@ export const UserNotificationOverridesSection = ({
     scope === 'self'
       ? {
           ...baseRoutesField,
-          description: t(buildSelfRoutesDescription(
-            Boolean(notificationPreferences.adminDefaultRoutesSet),
-            isOverridden('USER_NOTIFICATION_ROUTES'),
-          )),
+          description: t(
+            buildSelfRoutesDescription(
+              Boolean(notificationPreferences.adminDefaultRoutesSet),
+              isOverridden('USER_NOTIFICATION_ROUTES'),
+            ),
+          ),
         }
       : baseRoutesField;
 

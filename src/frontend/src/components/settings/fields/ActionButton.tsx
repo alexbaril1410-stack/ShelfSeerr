@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import type { ActionButtonConfig, ActionResult } from '../../../types/settings';
 import { useLanguage } from '../../../contexts/LanguageContext';
+import type { ActionButtonConfig, ActionResult } from '../../../types/settings';
 
 interface ActionButtonProps {
   field: ActionButtonConfig;
@@ -87,7 +87,9 @@ export const ActionButton = ({ field, onAction, disabled }: ActionButtonProps) =
             t(field.label)
           )}
         </button>
-        {field.description && <span className="pt-2 text-xs opacity-60">{t(field.description)}</span>}
+        {field.description && (
+          <span className="pt-2 text-xs opacity-60">{t(field.description)}</span>
+        )}
       </div>
 
       {result && (

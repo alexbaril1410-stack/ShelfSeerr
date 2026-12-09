@@ -1,18 +1,20 @@
 import { useRef, useState } from 'react';
-import { useDependencyEffect } from '../hooks/useMountEffect';
-import { useLatestCallback } from '../hooks/useLatestCallback';
 
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSearchMode } from '../contexts/SearchModeContext';
 import { SORT_OPTIONS } from '../data/filterOptions';
+import { useLatestCallback } from '../hooks/useLatestCallback';
+import { useDependencyEffect } from '../hooks/useMountEffect';
 import type { Book, ButtonStateInfo, ContentType, SortOption } from '../types';
 import { Dropdown } from './Dropdown';
 import { CardView } from './resultsViews/CardView';
 
 // Une seule présentation en cartes, sur ordinateur comme sur mobile.
 const GRID_CLASSES = {
-  ebook: 'grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(156px,176px))] justify-between items-stretch',
-  audiobook: 'grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(192px,220px))] justify-between items-stretch',
+  ebook:
+    'grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(156px,176px))] justify-between items-stretch',
+  audiobook:
+    'grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(192px,220px))] justify-between items-stretch',
 } as const;
 
 interface ResultsSectionProps {
@@ -59,9 +61,7 @@ export const ResultsSection = ({
 }: ResultsSectionProps) => {
   const { t } = useLanguage();
   const { searchMode } = useSearchMode();
-  const cardGridClass = contentType === 'audiobook'
-    ? GRID_CLASSES.audiobook
-    : GRID_CLASSES.ebook;
+  const cardGridClass = contentType === 'audiobook' ? GRID_CLASSES.audiobook : GRID_CLASSES.ebook;
   const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
   const [activeTouchCardId, setActiveTouchCardId] = useState<string | null>(null);
   const onDetailsLatest = useLatestCallback(onDetails);
@@ -83,8 +83,6 @@ export const ResultsSection = ({
     return () => observer.disconnect();
   }, [searchMode, hasMore, onLoadMore, isLoadingMore]);
 
-
-
   if (!visible) return null;
 
   return (
@@ -99,7 +97,6 @@ export const ResultsSection = ({
               metadataSortOptions={metadataSortOptions}
             />
           )}
-
         </div>
 
         {/* Center: Results count */}
@@ -126,13 +123,8 @@ export const ResultsSection = ({
             );
           })()}
         </div>
-
-
       </div>
-      <div
-        id="results-grid"
-        className={`grid gap-4 sm:gap-8 ${cardGridClass}`}
-      >
+      <div id="results-grid" className={`grid gap-4 sm:gap-8 ${cardGridClass}`}>
         {books.map((book, index) => {
           // Keep the entrance stagger short; large result sets must not leave later cards hidden.
           const animationDelay = Math.min(index * 35, 210);
@@ -140,9 +132,7 @@ export const ResultsSection = ({
           const imageLoading = index < 4 ? 'eager' : 'lazy';
           const imagePriority = index < 2;
           const buttonState =
-            searchMode === 'universal'
-              ? getUniversalButtonState(book.id)
-              : getButtonState(book.id);
+            searchMode === 'universal' ? getUniversalButtonState(book.id) : getButtonState(book.id);
 
           return (
             <CardView
@@ -164,11 +154,32 @@ export const ResultsSection = ({
         })}
       </div>
       {searchMode === 'universal' && hasMore && onLoadMore && (
-        <div ref={loadMoreSentinelRef} className="flex min-h-12 items-center justify-center py-4" aria-live="polite">
+        <div
+          ref={loadMoreSentinelRef}
+          className="flex min-h-12 items-center justify-center py-4"
+          aria-live="polite"
+        >
           {isLoadingMore && (
-            <svg className="h-5 w-5 animate-spin text-gray-500" viewBox="0 0 24 24" role="status" aria-label={t('Loading...')}>
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+            <svg
+              className="h-5 w-5 animate-spin text-gray-500"
+              viewBox="0 0 24 24"
+              role="status"
+              aria-label={t('Loading...')}
+            >
+              <circle
+                className="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                strokeWidth="4"
+                fill="none"
+              />
+              <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+              />
             </svg>
           )}
         </div>
@@ -205,7 +216,9 @@ const SortControl = ({ value, onChange, metadataSortOptions }: SortControlProps)
         ? metadataSortOptions
         : DEFAULT_UNIVERSAL_SORT_OPTIONS;
   }
-  const localizedSortOptions = sortOptions.map((option) => Object.assign({}, option, { label: t(option.label) }));
+  const localizedSortOptions = sortOptions.map((option) =>
+    Object.assign({}, option, { label: t(option.label) }),
+  );
   const selected =
     localizedSortOptions.find((option) => option.value === value) ?? localizedSortOptions[0];
 
@@ -286,4 +299,3 @@ const SortControl = ({ value, onChange, metadataSortOptions }: SortControlProps)
     </Dropdown>
   );
 };
-

@@ -199,10 +199,12 @@ export const RequestPolicyGrid = ({
                     }`}
                   >
                     <DropdownList
-                      options={REQUEST_POLICY_DEFAULT_OPTIONS.map((option) => Object.assign({}, option, {
-                        label: t(option.label),
-                        description: t(option.description),
-                      }))}
+                      options={REQUEST_POLICY_DEFAULT_OPTIONS.map((option) =>
+                        Object.assign({}, option, {
+                          label: t(option.label),
+                          description: t(option.description),
+                        }),
+                      )}
                       value={mode}
                       onChange={(value) => {
                         const nextMode = normalizeRequestPolicyMode(getDropdownValue(value));
@@ -363,4 +365,3 @@ export const RequestPolicyGrid = ({
     </div>
   );
 };
-

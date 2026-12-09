@@ -1,5 +1,5 @@
-import type { ColumnSchema, Release } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
+import type { ColumnSchema, Release } from '../types';
 import { getColorStyleFromHint, getProtocolDotColor, getFormatColor } from '../utils/colorMaps';
 import {
   getNestedValue,
@@ -447,7 +447,9 @@ export const ReleaseCell = ({
       const unrecognizedFormats = primaryFormat ? [] : getUnrecognizedReleaseFormats(release);
       if (unrecognizedFormats.length > 0) {
         const unsupportedLabel = unrecognizedFormats.map((fmt) => fmt.toUpperCase()).join(', ');
-        const unsupportedTitle = t('Unsupported format ({format}) - Shelfmark cannot process this release').replace('{format}', unsupportedLabel);
+        const unsupportedTitle = t(
+          'Unsupported format ({format}) - Shelfmark cannot process this release',
+        ).replace('{format}', unsupportedLabel);
         if (compact) {
           return (
             <span
@@ -609,22 +611,29 @@ export const ReleaseCell = ({
       if (compact) {
         return <span>{displayValue}</span>;
       }
-      const scoreBreakdown = isCustomScore && Array.isArray(release.extra?.custom_score_breakdown)
-        ? release.extra.custom_score_breakdown.filter(isScoreBreakdownItem)
-        : [];
+      const scoreBreakdown =
+        isCustomScore && Array.isArray(release.extra?.custom_score_breakdown)
+          ? release.extra.custom_score_breakdown.filter(isScoreBreakdownItem)
+          : [];
       const scoreTooltip = isCustomScore ? (
         <div className="flex min-w-36 flex-col gap-1.5">
           <div className="font-semibold">Détail du score</div>
-          {scoreBreakdown.length ? scoreBreakdown.map((rule) => {
-            const score = rule.score ?? 0;
-            const key = `${rule.name ?? 'rule'}-${score}-${rule.matched_value ?? ''}`;
-            return (
-              <div key={key} className="flex items-start justify-between gap-3">
-                <span>{rule.name ?? 'Règle'}</span>
-                <span className="font-semibold tabular-nums">{(score > 0 ? '+' : '') + score}</span>
-              </div>
-            );
-          }) : <span className="text-gray-500">Aucune règle déclenchée</span>}
+          {scoreBreakdown.length ? (
+            scoreBreakdown.map((rule) => {
+              const score = rule.score ?? 0;
+              const key = `${rule.name ?? 'rule'}-${score}-${rule.matched_value ?? ''}`;
+              return (
+                <div key={key} className="flex items-start justify-between gap-3">
+                  <span>{rule.name ?? 'Règle'}</span>
+                  <span className="font-semibold tabular-nums">
+                    {(score > 0 ? '+' : '') + score}
+                  </span>
+                </div>
+              );
+            })
+          ) : (
+            <span className="text-gray-500">Aucune règle déclenchée</span>
+          )}
         </div>
       ) : null;
       let scoreClass = 'text-gray-600 dark:text-gray-300';
@@ -639,7 +648,13 @@ export const ReleaseCell = ({
           {displayValue}
         </div>
       );
-      return scoreTooltip ? <Tooltip content={scoreTooltip} position="top">{scoreContent}</Tooltip> : scoreContent;
+      return scoreTooltip ? (
+        <Tooltip content={scoreTooltip} position="top">
+          {scoreContent}
+        </Tooltip>
+      ) : (
+        scoreContent
+      );
     }
 
     case 'text':

@@ -987,4 +987,3 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(
     );
   },
 );
-

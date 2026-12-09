@@ -89,7 +89,9 @@ export const CompactView = ({
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <div className={`relative h-full min-h-full self-stretch shrink-0 ${contentType === 'audiobook' ? 'w-[160px]' : 'w-[120px]'}`}>
+      <div
+        className={`relative h-full min-h-full shrink-0 self-stretch ${contentType === 'audiobook' ? 'w-[160px]' : 'w-[120px]'}`}
+      >
         <div className="absolute inset-0 overflow-hidden rounded-l-[.75rem]">
           {/* Series position badge */}
           {showSeriesPosition && book.series_position != null && (
@@ -103,7 +105,12 @@ export const CompactView = ({
               #{book.series_position}
             </div>
           )}
-          <LibraryBadge library={book.library} contentType={contentType} overlay className="absolute top-2 right-2 z-10" />
+          <LibraryBadge
+            library={book.library}
+            contentType={contentType}
+            overlay
+            className="absolute top-2 right-2 z-10"
+          />
           {book.preview && !imageError ? (
             <>
               {!imageLoaded && (
@@ -218,7 +225,7 @@ export const CompactView = ({
                 fields={book.display_fields.filter(
                   (f) => f.icon !== 'editions' && f.icon !== 'microphone',
                 )}
-                className="max-h-5 min-w-0 flex-nowrap overflow-hidden text-xs opacity-70 [&>span]:min-w-0 [&>span]:max-w-full [&>span>span]:truncate"
+                className="max-h-5 min-w-0 flex-nowrap overflow-hidden text-xs opacity-70 [&>span]:max-w-full [&>span]:min-w-0 [&>span>span]:truncate"
               />
               {microphoneField && (
                 <div className="flex min-w-0 items-center gap-0.5 overflow-hidden text-xs opacity-70">
@@ -298,4 +305,3 @@ export const CompactView = ({
     </article>
   );
 };
-

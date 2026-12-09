@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 
-import type { SettingsTab, SettingsGroup } from '../../types/settings';
 import { useLanguage } from '../../contexts/LanguageContext';
+import type { SettingsTab, SettingsGroup } from '../../types/settings';
 
 interface SettingsSidebarProps {
   tabs: SettingsTab[];

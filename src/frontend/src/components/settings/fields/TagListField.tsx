@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 
-import type { TagListFieldConfig } from '../../../types/settings';
 import { useLanguage } from '../../../contexts/LanguageContext';
+import type { TagListFieldConfig } from '../../../types/settings';
 
 interface TagListFieldProps {
   field: TagListFieldConfig;
@@ -164,7 +164,9 @@ export const TagListField = ({
         )}
 
         {isDisabled && tags.length === 0 && (
-          <span className="opacity-60">{field.placeholder ? t(field.placeholder) : t('No values')}</span>
+          <span className="opacity-60">
+            {field.placeholder ? t(field.placeholder) : t('No values')}
+          </span>
         )}
       </div>
     </div>

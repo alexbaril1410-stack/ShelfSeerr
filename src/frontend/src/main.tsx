@@ -3,8 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 
 import { App } from './App';
-import { SocketProvider } from './contexts/SocketContext';
 import { LanguageProvider } from './contexts/LanguageContext';
+import { SocketProvider } from './contexts/SocketContext';
 import { getBasePath } from './utils/basePath';
 
 const root = document.getElementById('root');

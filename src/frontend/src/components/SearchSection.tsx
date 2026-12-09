@@ -1,5 +1,9 @@
 import { useState } from 'react';
 
+import { useLanguage } from '../contexts/LanguageContext';
+import { useLatestCallback } from '../hooks/useLatestCallback';
+import { useDependencyEffect } from '../hooks/useMountEffect';
+import { listRequests } from '../services/api';
 import type {
   AdvancedFilterState,
   Language,
@@ -12,18 +16,17 @@ import type {
   RequestRecord,
   ButtonStateInfo,
 } from '../types';
-import { listRequests } from '../services/api';
-import { RecentRequestsCarousel } from './RecentRequestsCarousel';
 import { AdvancedFilters } from './AdvancedFilters';
-import { useLanguage } from '../contexts/LanguageContext';
-import { SearchBar } from './SearchBar';
 import { DiscoveryShelf } from './DiscoveryShelf';
-import { useLatestCallback } from '../hooks/useLatestCallback';
-import { useDependencyEffect } from '../hooks/useMountEffect';
+import { RecentRequestsCarousel } from './RecentRequestsCarousel';
+import { SearchBar } from './SearchBar';
 
 interface SearchSectionProps {
   onSearch: () => void;
-  discoveryShelves: { ebook: { trending: Book[]; popular: Book[] }; audiobook: { trending: Book[]; popular: Book[] } };
+  discoveryShelves: {
+    ebook: { trending: Book[]; popular: Book[] };
+    audiobook: { trending: Book[]; popular: Book[] };
+  };
   showDiscoveryShelves: boolean;
   isDiscoveryLoading: boolean;
   onDiscoveryBookSelect: (book: Book) => void;
@@ -102,7 +105,9 @@ export const SearchSection = ({
   const [recentRequests, setRecentRequests] = useState<RequestRecord[] | null>(null);
   const requestsLoading = showDiscoveryShelves && recentRequests === null;
   const [isTouchDevice] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(hover: none), (pointer: coarse)').matches,
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(hover: none), (pointer: coarse)').matches,
   );
   const [activeDiscoveryCardId, setActiveDiscoveryCardId] = useState<string | null>(null);
 
@@ -134,10 +139,17 @@ export const SearchSection = ({
   const discoverySections = [
     { key: 'ebook-trending', title: 'Tendances – Livres', books: discoveryShelves.ebook.trending },
     { key: 'ebook-popular', title: 'Populaire – Livres', books: discoveryShelves.ebook.popular },
-    { key: 'audiobook-trending', title: 'Tendances – Livres audio', books: discoveryShelves.audiobook.trending },
-    { key: 'audiobook-popular', title: 'Populaire – Livres audio', books: discoveryShelves.audiobook.popular },
+    {
+      key: 'audiobook-trending',
+      title: 'Tendances – Livres audio',
+      books: discoveryShelves.audiobook.trending,
+    },
+    {
+      key: 'audiobook-popular',
+      title: 'Populaire – Livres audio',
+      books: discoveryShelves.audiobook.popular,
+    },
   ] as const;
-
 
   return (
     <section
@@ -146,23 +158,29 @@ export const SearchSection = ({
     >
       {isInitialState && (
         <div className="relative isolate mb-3 overflow-hidden rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-white shadow-2xl sm:mb-4 sm:rounded-3xl sm:px-8 sm:py-4 lg:px-10">
-          <div className="pointer-events-none absolute -right-20 -top-28 -z-10 h-80 w-80 rounded-full bg-indigo-500/25 blur-3xl" />
+          <div className="pointer-events-none absolute -top-28 -right-20 -z-10 h-80 w-80 rounded-full bg-indigo-500/25 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-32 left-1/3 -z-10 h-72 w-72 rounded-full bg-cyan-500/20 blur-3xl" />
           <div className="mx-auto max-w-4xl text-center">
             <div className="mb-5 flex items-center justify-center gap-3">
               <img src={logoUrl} alt="ShelfSeerr" className="h-9 w-9 rounded-xl" />
-              <span className="text-sm font-semibold tracking-[0.22em] text-slate-300">{searchPageTitle || 'SHELFSEERR'}</span>
+              <span className="text-sm font-semibold tracking-[0.22em] text-slate-300">
+                {searchPageTitle || 'SHELFSEERR'}
+              </span>
             </div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.24em] text-cyan-300">
+            <p className="mb-1 text-xs font-semibold tracking-[0.24em] text-cyan-300 uppercase">
               {t('Your next read starts here')}
             </p>
             <h1 className="mx-auto max-w-3xl text-[1.75rem] leading-tight font-bold tracking-tight sm:text-4xl lg:text-5xl">
-              {contentType === 'audiobook' ? t('Listen. Discover. Share.') : t('Find your next favorite book.')}
+              {contentType === 'audiobook'
+                ? t('Listen. Discover. Share.')
+                : t('Find your next favorite book.')}
             </h1>
             <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
               {contentType === 'audiobook'
                 ? t('Explore audiobooks, find your next listen, and add it to your library.')
-                : t('Explore the catalog, discover new worlds, and find the books you want to read.')}
+                : t(
+                    'Explore the catalog, discover new worlds, and find the books you want to read.',
+                  )}
             </p>
             <div className="mx-auto mt-3 max-w-3xl rounded-xl bg-white p-1.5 shadow-xl sm:mt-4 sm:rounded-2xl sm:p-2">
               <SearchBar
@@ -188,7 +206,9 @@ export const SearchSection = ({
             </div>
             {activeQueryTarget === 'manual' && (
               <p className="mt-3 text-left text-xs text-slate-400">
-                {t('Manual search queries release sources directly. Some sources may return limited metadata, which can affect file naming templates.')}
+                {t(
+                  'Manual search queries release sources directly. Some sources may return limited metadata, which can affect file naming templates.',
+                )}
               </p>
             )}
           </div>
@@ -203,23 +223,22 @@ export const SearchSection = ({
             isAdmin={isAdmin}
           />
         )}
-        {showDiscoveryShelves && discoverySections.map((shelf) => (
-          <DiscoveryShelf
-            key={shelf.key}
-            shelfKey={shelf.key}
-            title={shelf.title}
-            books={shelf.books}
-            isLoading={isDiscoveryLoading}
-            isTouchDevice={isTouchDevice}
-            activeDiscoveryCardId={activeDiscoveryCardId}
-            onActivateCard={setActiveDiscoveryCardId}
-            getButtonState={getDiscoveryButtonState}
-            onBookSelect={onDiscoveryBookSelectLatest}
-            onGetReleases={onDiscoveryGetReleasesLatest}
-          />
-        ))}
-
-
+        {showDiscoveryShelves &&
+          discoverySections.map((shelf) => (
+            <DiscoveryShelf
+              key={shelf.key}
+              shelfKey={shelf.key}
+              title={shelf.title}
+              books={shelf.books}
+              isLoading={isDiscoveryLoading}
+              isTouchDevice={isTouchDevice}
+              activeDiscoveryCardId={activeDiscoveryCardId}
+              onActivateCard={setActiveDiscoveryCardId}
+              getButtonState={getDiscoveryButtonState}
+              onBookSelect={onDiscoveryBookSelectLatest}
+              onGetReleases={onDiscoveryGetReleasesLatest}
+            />
+          ))}
       </div>
 
       <AdvancedFilters

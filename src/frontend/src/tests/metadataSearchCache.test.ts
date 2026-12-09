@@ -3,13 +3,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearMetadataSearchCache, searchMetadata } from '../services/api';
 
 const response = (title: string) => ({
-  books: [{
-    id: title,
-    title,
-    author: 'Test author',
-    provider: 'hardcover',
-    provider_id: title,
-  }],
+  books: [
+    {
+      id: title,
+      title,
+      author: 'Test author',
+      provider: 'hardcover',
+      provider_id: title,
+    },
+  ],
   provider: 'hardcover',
   query: 'test',
   page: 1,
@@ -39,7 +41,8 @@ describe('metadata search cache', () => {
   });
 
   it('keeps provider, content type and page results separate', async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce({ ok: true, json: async () => response('Hardcover book') })
       .mockResolvedValueOnce({ ok: true, json: async () => response('Audible book') })
       .mockResolvedValueOnce({ ok: true, json: async () => response('Audio book') })
@@ -56,9 +59,7 @@ describe('metadata search cache', () => {
 
   it('does not cache aborted requests', async () => {
     const controller = new AbortController();
-    const fetchMock = vi.fn().mockRejectedValue(
-      new DOMException('Aborted', 'AbortError'),
-    );
+    const fetchMock = vi.fn().mockRejectedValue(new DOMException('Aborted', 'AbortError'));
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(

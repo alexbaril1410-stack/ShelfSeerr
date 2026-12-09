@@ -394,16 +394,24 @@ const SettingsModalSession = ({
 
   if (isLoading) {
     return (
-      <div className={embedded ? 'settings-page-embedded flex items-center justify-center' : 'fixed inset-0 z-50 flex items-center justify-center'}>
+      <div
+        className={
+          embedded
+            ? 'settings-page-embedded flex items-center justify-center'
+            : 'fixed inset-0 z-50 flex items-center justify-center'
+        }
+      >
         {tabSync}
-        {!embedded && <button
-          type="button"
-          className="absolute inset-0 bg-black/60"
-          style={{ willChange: 'opacity', contain: 'strict' }}
-          onClick={handleClose}
-          tabIndex={-1}
-          aria-label={t('Close settings')}
-        />}
+        {!embedded && (
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/60"
+            style={{ willChange: 'opacity', contain: 'strict' }}
+            onClick={handleClose}
+            tabIndex={-1}
+            aria-label={t('Close settings')}
+          />
+        )}
         <div
           className="relative rounded-xl bg-(--bg) p-8 shadow-2xl"
           style={{ background: 'var(--bg)' }}
@@ -434,16 +442,24 @@ const SettingsModalSession = ({
 
   if (error) {
     return (
-      <div className={embedded ? 'settings-page-embedded flex items-center justify-center' : 'fixed inset-0 z-50 flex items-center justify-center'}>
+      <div
+        className={
+          embedded
+            ? 'settings-page-embedded flex items-center justify-center'
+            : 'fixed inset-0 z-50 flex items-center justify-center'
+        }
+      >
         {tabSync}
-        {!embedded && <button
-          type="button"
-          className="absolute inset-0 bg-black/60"
-          style={{ willChange: 'opacity', contain: 'strict' }}
-          onClick={handleClose}
-          tabIndex={-1}
-          aria-label={t('Close settings')}
-        />}
+        {!embedded && (
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/60"
+            style={{ willChange: 'opacity', contain: 'strict' }}
+            onClick={handleClose}
+            tabIndex={-1}
+            aria-label={t('Close settings')}
+          />
+        )}
         <div
           className="relative max-w-md rounded-xl bg-(--bg) p-8 shadow-2xl"
           style={{ background: 'var(--bg)' }}
@@ -515,23 +531,35 @@ const SettingsModalSession = ({
   }
 
   return (
-    <div className={embedded ? 'settings-page-embedded' : 'fixed inset-0 z-50 flex items-center justify-center p-4'}>
+    <div
+      className={
+        embedded
+          ? 'settings-page-embedded'
+          : 'fixed inset-0 z-50 flex items-center justify-center p-4'
+      }
+    >
       {tabSync}
-      {!embedded && <button
-        type="button"
-        className={`absolute inset-0 bg-black/60 transition-opacity duration-150 ${isClosing ? 'opacity-0' : 'opacity-100'}`}
-        style={{ willChange: 'opacity', contain: 'strict' }}
-        onClick={handleClose}
-        tabIndex={-1}
-        aria-label={t('Close settings')}
-      />}
+      {!embedded && (
+        <button
+          type="button"
+          className={`absolute inset-0 bg-black/60 transition-opacity duration-150 ${isClosing ? 'opacity-0' : 'opacity-100'}`}
+          style={{ willChange: 'opacity', contain: 'strict' }}
+          onClick={handleClose}
+          tabIndex={-1}
+          aria-label={t('Close settings')}
+        />
+      )}
 
       <div
         className={`settings-modal-panel ${embedded ? 'relative flex min-h-[70vh] w-full max-w-none flex-col overflow-hidden border-0' : 'relative flex h-[85vh] max-h-[750px] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-(--border-muted) shadow-2xl'} ${modalAnimationClass}`}
         style={{ background: 'var(--bg)' }}
         {...(!embedded ? { role: 'dialog', 'aria-modal': true, 'aria-label': t('Settings') } : {})}
       >
-        {embedded ? <h1 className="px-4 py-5 text-2xl font-bold sm:px-8">{t('Settings')}</h1> : <SettingsHeader title={t('Settings')} onClose={handleClose} />}
+        {embedded ? (
+          <h1 className="px-4 py-5 text-2xl font-bold sm:px-8">{t('Settings')}</h1>
+        ) : (
+          <SettingsHeader title={t('Settings')} onClose={handleClose} />
+        )}
 
         <div className="flex min-h-0 flex-1">
           <SettingsSidebar
@@ -554,4 +582,3 @@ const SettingsModalSession = ({
     </div>
   );
 };
-

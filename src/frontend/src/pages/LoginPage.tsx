@@ -1,5 +1,5 @@
-import { LoginForm } from '../components/LoginForm';
 import { LanguageSelector } from '../components/LanguageSelector';
+import { LoginForm } from '../components/LoginForm';
 import type { LoginCredentials } from '../types';
 import { withBasePath } from '../utils/basePath';
 

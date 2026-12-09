@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 
+import { dedupeHistoryItems } from '../components/activity/activityHistory.js';
+import {
+  downloadToActivityItem,
+  requestToActivityItem,
+} from '../components/activity/activityMappers';
 import type { ActivityDismissTarget } from '../components/activity/ActivitySidebar';
 import type { ActivityItem } from '../components/activity/activityTypes';
-import { downloadToActivityItem, requestToActivityItem } from '../components/activity/activityMappers';
-import { dedupeHistoryItems } from '../components/activity/activityHistory.js';
 import type { ActivityHistoryItem, ActivityDismissPayload } from '../services/api';
 import {
   clearActivityHistory,
@@ -582,4 +585,3 @@ export const useActivity = ({
     handleClearHistory,
   };
 };
-

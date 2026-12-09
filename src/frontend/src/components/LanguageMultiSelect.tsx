@@ -1,5 +1,5 @@
-import type { Language } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
+import type { Language } from '../types';
 import {
   LANGUAGE_OPTION_ALL,
   LANGUAGE_OPTION_DEFAULT,

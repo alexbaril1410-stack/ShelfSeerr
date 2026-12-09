@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useLanguage } from '../contexts/LanguageContext';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useMountEffect } from '../hooks/useMountEffect';
-import { useLanguage } from '../contexts/LanguageContext';
 import type { Book, ButtonStateInfo } from '../types';
 import { isMetadataBook } from '../types';
 import { bookSupportsTargets } from '../utils/bookTargetLoader';
@@ -98,7 +98,10 @@ export const DetailsModal = ({
     ? (book.authors?.length ? book.authors.join(', ') : book.author || '')
         .split(',')
         .map((name) => name.trim())
-        .filter((name) => name && !/(translator|translat|traduct|adaptat|übersetz|traducc|traduz)/i.test(name))
+        .filter(
+          (name) =>
+            name && !/(translator|translat|traduct|adaptat|übersetz|traducc|traduz)/i.test(name),
+        )
         .join(', ') || t('Unknown author')
     : book.author || t('Unknown author');
   const showBookSourceLink = Boolean(book.source_url) && (isMetadata || showReleaseSourceLinks);
@@ -110,7 +113,9 @@ export const DetailsModal = ({
     if (buttonState.state === 'blocked') {
       return 'bg-gray-500';
     }
-    return isMetadata ? 'bg-[#8057ef] text-white hover:bg-[#6941d5]' : 'bg-sky-700 hover:bg-sky-800';
+    return isMetadata
+      ? 'bg-[#8057ef] text-white hover:bg-[#6941d5]'
+      : 'bg-sky-700 hover:bg-sky-800';
   })();
   const publisherInfo = { label: t('Publisher'), value: book.publisher || '-' };
   const bookProvider = book.provider;
@@ -193,9 +198,7 @@ export const DetailsModal = ({
               <h3 id={titleId} className="text-lg leading-snug font-semibold">
                 {book.title || t('Untitled')}
               </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-300">
-                {displayAuthor}
-              </p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">{displayAuthor}</p>
             </div>
             <button
               type="button"

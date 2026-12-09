@@ -51,4 +51,3 @@ export const Footer = ({ buildVersion, releaseVersion, debug }: FooterProps) => 
     </footer>
   );
 };
-

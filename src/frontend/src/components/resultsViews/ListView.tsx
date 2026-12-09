@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import { useSearchMode } from '../../contexts/SearchModeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { useSearchMode } from '../../contexts/SearchModeContext';
 import type { Book, ButtonStateInfo, ContentType, DisplayField } from '../../types';
 import { getDownloadsCount } from '../../types';
 import { bookSupportsTargets } from '../../utils/bookTargetLoader';
@@ -208,7 +208,11 @@ export const ListView = ({
                     {book.author || t('Unknown author')}
                     {book.year && <span className="sm:hidden"> • {book.year}</span>}
                   </p>
-                  <LibraryBadge library={book.library} contentType={contentType} className="mt-0.5" />
+                  <LibraryBadge
+                    library={book.library}
+                    contentType={contentType}
+                    className="mt-0.5"
+                  />
                 </div>
 
                 {/* Mobile universal mode info */}

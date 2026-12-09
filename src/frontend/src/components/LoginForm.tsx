@@ -2,10 +2,10 @@ import type { FormEvent, KeyboardEvent } from 'react';
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
+import { useLanguage } from '../contexts/LanguageContext';
 import { useMountEffect } from '../hooks/useMountEffect';
 import type { LoginCredentials } from '../types';
 import { buildOidcLoginUrl } from '../utils/authRedirect';
-import { useLanguage } from '../contexts/LanguageContext';
 import { withBasePath } from '../utils/basePath';
 
 interface LoginFormProps {
@@ -103,7 +103,7 @@ const PasswordLoginForm = ({
           type="text"
           id="username"
           name="username"
-          aria-label={t("Username")}
+          aria-label={t('Username')}
           autoComplete="username"
           autoCapitalize="none"
           autoCorrect="off"
@@ -134,7 +134,7 @@ const PasswordLoginForm = ({
             type={showPassword ? 'text' : 'password'}
             id="password"
             name="password"
-            aria-label={t("Password")}
+            aria-label={t('Password')}
             autoComplete="current-password"
             autoCapitalize="none"
             autoCorrect="off"
@@ -172,7 +172,7 @@ const PasswordLoginForm = ({
           checked={rememberMe}
           onChange={(event) => setRememberMe(event.target.checked)}
           disabled={isLoading}
-          aria-label={t("Remember me for 7 days")}
+          aria-label={t('Remember me for 7 days')}
           className="h-4 w-4 rounded-sm accent-sky-900 focus:ring-2 focus:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
           style={{ borderColor: 'var(--border-color)' }}
         />
@@ -186,7 +186,7 @@ const PasswordLoginForm = ({
         name="submit"
         disabled={isLoading}
         className="w-full rounded-lg bg-sky-700 px-4 py-2.5 font-medium text-white transition-colors hover:bg-sky-800 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-sky-700"
-        aria-label={t("Sign in")}
+        aria-label={t('Sign in')}
       >
         {isLoading ? (
           <span className="flex items-center justify-center">

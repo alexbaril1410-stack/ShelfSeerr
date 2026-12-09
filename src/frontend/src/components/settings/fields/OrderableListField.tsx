@@ -1,12 +1,12 @@
 import { useState, useRef } from 'react';
 
+import { useLanguage } from '../../../contexts/LanguageContext';
 import type {
   OrderableListFieldConfig,
   OrderableListItem,
   OrderableListOption,
 } from '../../../types/settings';
 import { ToggleSwitch } from '../../shared';
-import { useLanguage } from '../../../contexts/LanguageContext';
 
 interface OrderableListFieldProps {
   field: OrderableListFieldConfig;
@@ -261,7 +261,7 @@ export const OrderableListField = ({
                         ? 'cursor-not-allowed text-gray-300 dark:text-gray-600'
                         : 'text-gray-400 hover:text-gray-600 sm:hover:bg-gray-100 dark:hover:text-gray-300 sm:dark:hover:bg-gray-700'
                     } `}
-                    aria-label={t("Move up")}
+                    aria-label={t('Move up')}
                   >
                     <svg
                       className="h-5 w-5 sm:h-4 sm:w-4"
@@ -285,7 +285,7 @@ export const OrderableListField = ({
                         ? 'cursor-not-allowed text-gray-300 dark:text-gray-600'
                         : 'text-gray-400 hover:text-gray-600 sm:hover:bg-gray-100 dark:hover:text-gray-300 sm:dark:hover:bg-gray-700'
                     } `}
-                    aria-label={t("Move down")}
+                    aria-label={t('Move down')}
                   >
                     <svg
                       className="h-5 w-5 sm:h-4 sm:w-4"

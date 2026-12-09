@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useLanguage } from '../../../contexts/LanguageContext';
 
+import { useLanguage } from '../../../contexts/LanguageContext';
 import type { AdminUser, DownloadDefaults } from '../../../services/api';
 import type { CreateUserFormState } from './types';
 import { canCreateLocalUsersForAuthMode } from './types';
@@ -123,7 +123,9 @@ export const UserListView = ({
             <div className="space-y-2 py-8 text-center">
               <p className="text-sm opacity-50">{t('No users yet.')}</p>
               <p className="text-xs opacity-40">
-                {t('Create a local admin account before enabling OIDC to avoid getting locked out.')}
+                {t(
+                  'Create a local admin account before enabling OIDC to avoid getting locked out.',
+                )}
               </p>
             </div>
           );
@@ -159,7 +161,9 @@ export const UserListView = ({
                       aria-expanded={isEditingRow}
                       aria-controls={editorPanelId}
                       aria-label={
-                        isEditingRow ? t('Collapse user editor') : t('Expand {user} editor').replace('{user}', user.username)
+                        isEditingRow
+                          ? t('Collapse user editor')
+                          : t('Expand {user} editor').replace('{user}', user.username)
                       }
                       className={`absolute inset-0 appearance-none border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-sky-500/50 focus-visible:outline-hidden ${isEditingRow ? 'rounded-t-lg' : 'rounded-lg'}`}
                     />

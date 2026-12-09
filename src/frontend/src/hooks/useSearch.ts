@@ -1,13 +1,12 @@
 import { useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { useMountEffect } from './useMountEffect';
-
 import { DEFAULT_SUPPORTED_FORMATS } from '../data/languages';
 import { searchBooks, searchMetadata, AuthenticationError } from '../services/api';
 import type { Book, AppConfig, AdvancedFilterState, ContentType, SearchMode } from '../types';
 import { LANGUAGE_OPTION_DEFAULT } from '../utils/languageFilters';
 import { describeSearchFailure } from '../utils/searchFailureMessage';
+import { useMountEffect } from './useMountEffect';
 
 const DEFAULT_FORMAT_SELECTION = DEFAULT_SUPPORTED_FORMATS;
 
@@ -238,7 +237,12 @@ export function useSearch(options: UseSearchOptions): UseSearchReturn {
         );
         const sortOrder = params.get('sort') || 'popularity';
 
-        if (!searchQuery && !hasFieldValues && providerOverride !== 'hardcover' && providerOverride !== 'audible') {
+        if (
+          !searchQuery &&
+          !hasFieldValues &&
+          providerOverride !== 'hardcover' &&
+          providerOverride !== 'audible'
+        ) {
           setBooks([]);
           setLastSearchQuery('');
           setHasMore(false);

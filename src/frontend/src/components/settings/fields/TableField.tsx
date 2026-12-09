@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useMemo, useRef, useState } from 'react';
 
+import { useLanguage } from '../../../contexts/LanguageContext';
 import { useDependencyEffect } from '../../../hooks/useMountEffect';
 import type {
   MultiSelectFieldConfig,
@@ -8,7 +9,6 @@ import type {
   TableFieldColumn,
 } from '../../../types/settings';
 import { DropdownList } from '../../DropdownList';
-import { useLanguage } from '../../../contexts/LanguageContext';
 import { MultiSelectField } from './MultiSelectField';
 
 interface TableFieldProps {
@@ -296,7 +296,10 @@ export const TableField = ({ field, value, onChange, disabled }: TableFieldProps
                     {mobileLabel}
                     {isDisabled ? (
                       <div className="w-full cursor-not-allowed rounded-lg border border-(--border-muted) bg-(--bg-soft) px-3 py-2 text-sm opacity-60 shadow-sm">
-                        {t(options.find((o) => o.value === toPrimitiveString(cellValue))?.label || 'Select...')}
+                        {t(
+                          options.find((o) => o.value === toPrimitiveString(cellValue))?.label ||
+                            'Select...',
+                        )}
                       </div>
                     ) : (
                       <DropdownList

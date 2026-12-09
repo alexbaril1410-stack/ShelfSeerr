@@ -1,5 +1,5 @@
-import type { DeliveryPreferencesResponse } from '../../../services/api';
 import { useLanguage } from '../../../contexts/LanguageContext';
+import type { DeliveryPreferencesResponse } from '../../../services/api';
 import type { ActionResult, SettingsTab } from '../../../types/settings';
 import { SettingsSubpage } from '../shared';
 import type { PerUserSettings } from './types';

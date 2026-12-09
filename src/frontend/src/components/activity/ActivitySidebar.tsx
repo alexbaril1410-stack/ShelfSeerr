@@ -476,7 +476,9 @@ export const ActivitySidebar = ({
           key,
           label: t(getCategoryLabel(key, isAdmin)),
           hint: hint ? t(hint) : undefined,
-          items: (grouped.get(key) ?? []).toSorted((left, right) => right.timestamp - left.timestamp),
+          items: (grouped.get(key) ?? []).toSorted(
+            (left, right) => right.timestamp - left.timestamp,
+          ),
         };
       })
       .filter((group) => group.items.length > 0);
@@ -1081,4 +1083,3 @@ export const ActivitySidebar = ({
     </>
   );
 };
-

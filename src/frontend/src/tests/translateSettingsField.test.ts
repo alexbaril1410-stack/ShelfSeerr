@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { SettingsField } from '../types/settings';
 import { translateSettingsField } from '../components/settings/translateSettingsField';
+import type { SettingsField } from '../types/settings';
 
 const translations: Record<string, string> = {
   Search: 'Recherche',

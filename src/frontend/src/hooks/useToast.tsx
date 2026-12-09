@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 
-import type { Toast } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
+import type { Toast } from '../types';
 
 export const useToast = () => {
   const { t } = useLanguage();

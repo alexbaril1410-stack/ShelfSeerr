@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import type { PasswordFieldConfig } from '../../../types/settings';
 import { useLanguage } from '../../../contexts/LanguageContext';
+import type { PasswordFieldConfig } from '../../../types/settings';
 
 interface PasswordFieldProps {
   field: PasswordFieldConfig;

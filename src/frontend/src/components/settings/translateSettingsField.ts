@@ -3,7 +3,9 @@ import type { SettingsField } from '../../types/settings';
 type Translate = (value: string) => string;
 type LabeledSettingsField = Exclude<SettingsField, { type: 'HeadingField' }>;
 
-const translateOption = <T extends { label: string; description?: string; disabledReason?: string }>(
+const translateOption = <
+  T extends { label: string; description?: string; disabledReason?: string },
+>(
   option: T,
   t: Translate,
 ): T => ({
@@ -17,10 +19,7 @@ const translateOption = <T extends { label: string; description?: string; disabl
  * Translate only presentation strings received from the settings API.
  * Keys, option values and persisted configuration data remain untouched.
  */
-export const translateSettingsField = (
-  field: SettingsField,
-  t: Translate,
-): SettingsField => {
+export const translateSettingsField = (field: SettingsField, t: Translate): SettingsField => {
   if (field.type === 'HeadingField') {
     return {
       ...field,
@@ -92,9 +91,7 @@ export const translateSettingsField = (
       const base = translateBase(field);
       return {
         ...base,
-        boundFields: field.boundFields?.map((boundField) =>
-          translateSettingsField(boundField, t),
-        ),
+        boundFields: field.boundFields?.map((boundField) => translateSettingsField(boundField, t)),
       };
     }
     case 'TextField':

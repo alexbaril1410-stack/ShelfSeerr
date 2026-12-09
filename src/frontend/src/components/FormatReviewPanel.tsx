@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
 import { useLanguage } from '../contexts/LanguageContext';
-
 import type { Release } from '../types';
 import { formatBytes, ignoredForFormats, type FormatGroup } from '../utils/formatReview';
 import { ToggleSwitch } from './shared/ToggleSwitch';
@@ -47,7 +46,8 @@ export const FormatReviewPanel = ({
       <div>
         <h3 className="text-base font-semibold text-(--text)">{t('Choose formats to download')}</h3>
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          <span className="font-medium text-(--text)">{release.title}</span> {t('comes in several formats. Switch off any you don’t want; they won’t be filed.')}
+          <span className="font-medium text-(--text)">{release.title}</span>{' '}
+          {t('comes in several formats. Switch off any you don’t want; they won’t be filed.')}
         </p>
       </div>
 
@@ -62,7 +62,10 @@ export const FormatReviewPanel = ({
                   checked={included}
                   onChange={() => toggleFormat(group.format)}
                   color="emerald"
-                  ariaLabel={t('Include {format} format').replace('{format}', group.format || t('Unknown'))}
+                  ariaLabel={t('Include {format} format').replace(
+                    '{format}',
+                    group.format || t('Unknown'),
+                  )}
                   disabled={isSubmitting}
                 />
                 <span className="w-16 text-sm font-medium text-(--text) uppercase">
@@ -107,7 +110,10 @@ export const FormatReviewPanel = ({
         >
           {isSubmitting
             ? t('Queuing…')
-            : t(fileCount === 1 ? 'Download {count} file' : 'Download {count} files').replace('{count}', String(fileCount))}
+            : t(fileCount === 1 ? 'Download {count} file' : 'Download {count} files').replace(
+                '{count}',
+                String(fileCount),
+              )}
         </button>
       </div>
     </div>

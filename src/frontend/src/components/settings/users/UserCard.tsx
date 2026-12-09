@@ -149,10 +149,9 @@ export const UserRoleControl = ({
   let roleDisabledReason: string | undefined;
   if (rawRoleDisabledReason) {
     if (oidcAdminGroup && user.edit_capabilities.authSource === 'oidc') {
-      roleDisabledReason = t('Role is managed by the {group} group in your identity provider.').replace(
-        '{group}',
-        oidcAdminGroup,
-      );
+      roleDisabledReason = t(
+        'Role is managed by the {group} group in your identity provider.',
+      ).replace('{group}', oidcAdminGroup);
     } else {
       roleDisabledReason = t(rawRoleDisabledReason);
     }
@@ -698,4 +697,3 @@ export const UserAccountCardContent = ({
     </div>
   );
 };
-

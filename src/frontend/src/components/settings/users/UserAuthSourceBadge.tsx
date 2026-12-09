@@ -1,5 +1,5 @@
-import type { AdminUser } from '../../../services/api';
 import { useLanguage } from '../../../contexts/LanguageContext';
+import type { AdminUser } from '../../../services/api';
 import { AUTH_SOURCE_BADGE_CLASSES, AUTH_SOURCE_LABEL } from './types';
 
 interface UserAuthSourceBadgeProps {

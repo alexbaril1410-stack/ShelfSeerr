@@ -1,9 +1,9 @@
 import { useState, useCallback, useMemo } from 'react';
 
+import { useLanguage } from '../contexts/LanguageContext';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useMountEffect } from '../hooks/useMountEffect';
-import { useLanguage } from '../contexts/LanguageContext';
 import type { OnboardingStep, OnboardingStepCondition } from '../services/api';
 import {
   getOnboarding,
@@ -167,7 +167,11 @@ const renderField = (
     case 'OrderableListField':
     case 'TableField':
     case 'CustomComponentField':
-      return <div>{t('Unsupported onboarding field type')}: {field.type}</div>;
+      return (
+        <div>
+          {t('Unsupported onboarding field type')}: {field.type}
+        </div>
+      );
     default:
       return <div>{t('Unknown field type')}</div>;
   }
@@ -444,7 +448,9 @@ const OnboardingModalSession = ({
               <div>
                 <h2 className="text-lg font-semibold">{t(currentStep?.title || 'Setup')}</h2>
                 <p className="text-xs opacity-60">
-                  {t('Step {current} of {total}').replace('{current}', String(clampedStepIndex + 1)).replace('{total}', String(visibleSteps.length))}
+                  {t('Step {current} of {total}')
+                    .replace('{current}', String(clampedStepIndex + 1))
+                    .replace('{total}', String(visibleSteps.length))}
                 </p>
               </div>
             </div>
