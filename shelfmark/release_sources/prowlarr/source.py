@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from shelfmark.metadata_providers import BookMetadata
     from shelfmark.release_sources.prowlarr.mam import MamSearchOptions
 
-from shelfmark.core.author_match import AUTHOR_UNKNOWN, author_affinity
+from shelfmark.core.author_match import author_affinity
 from shelfmark.core.config import config
 from shelfmark.core.formats import get_supported_formats
 from shelfmark.core.languages import normalize_language
@@ -1427,7 +1427,6 @@ class ProwlarrSource(ReleaseSource):
 
             results: list[Release] = []
             enriched_source_ids: set[str] = set()
-            affinity_by_source_id: dict[str, int] = {}
             mam_releases: list[Release] = []
             mam_indexer: dict | None = None
             # A manual query is the user's own words; ranking it against the
@@ -1511,10 +1510,6 @@ class ProwlarrSource(ReleaseSource):
                 if idx_id_int is not None and idx_id_int in indexer_priority:
                     release.extra["indexer_priority"] = indexer_priority[idx_id_int]
                 results.append(release)
-                affinity_by_source_id[release.source_id] = author_affinity(
-                    wanted_author, release.extra.get("author")
-                )
-
                 if is_enriched:
                     enriched_source_ids.add(release.source_id)
                 if idx_id_int in mam_indexers:
