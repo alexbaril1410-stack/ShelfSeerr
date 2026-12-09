@@ -310,3 +310,49 @@ def test_release_adapter_keeps_split_volume_numbering_as_detected_volume():
     )
 
     assert metadata["volume"] == 2
+
+
+
+def test_release_adapter_recognizes_trilogy_volume_list_and_requested_tome():
+    release = SimpleNamespace(
+        title="Trilogie.le.passage.T1.T2.T3.Justin.Cronin.FR.EPUB",
+        format=None,
+        language=None,
+        indexer=None,
+        extra={"torrent_title": "Trilogie.le.passage.T1.T2.T3.Justin.Cronin.FR.EPUB"},
+    )
+
+    metadata = build_release_metadata(
+        release,
+        {
+            "book_author": "Justin Cronin",
+            "book_title": "Le Passage",
+            "series_name": "Le Passage",
+            "requested_volume": 2,
+        },
+    )
+
+    assert metadata["volume"] == 2
+    assert metadata["multi_volume_bundle"] is True
+
+
+def test_release_adapter_infers_first_volume_from_exact_series_title_and_author():
+    release = SimpleNamespace(
+        title="Frank.Herbert.Dune.1965.FR.EPUB",
+        format=None,
+        language=None,
+        indexer=None,
+        extra={"torrent_title": "Frank.Herbert.Dune.1965.FR.EPUB"},
+    )
+
+    metadata = build_release_metadata(
+        release,
+        {
+            "book_author": "Frank Herbert",
+            "book_title": "Dune",
+            "series_name": "Dune",
+            "requested_volume": 1,
+        },
+    )
+
+    assert metadata["volume"] == 1
