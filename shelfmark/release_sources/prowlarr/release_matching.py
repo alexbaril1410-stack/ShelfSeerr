@@ -298,7 +298,11 @@ def _numeric_title_matches(wanted: list[str], offered: list[str], author_matches
         index = offered.index(wanted[0])
     except ValueError:
         return False
-    return index == 0 or (author_matches and index <= 3) or (_is_bundle_title(" ".join(offered)) and index <= 4)
+    return (
+        index == 0
+        or (author_matches and index <= 3)
+        or (_is_bundle_title(" ".join(offered)) and index <= 4)
+    )
 
 
 def release_title_matches_book(release: Release, book: Any) -> bool:
@@ -524,7 +528,12 @@ def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
         and _title_tokens(getattr(book, "title", None)) == _title_tokens(series_name)
     )
     if expected_volume is not None and volume_relation == "missing":
-        if not (expected_volume == 1 and title_equals_series and release_author_matches_book(release, book)):
+        if not (
+            expected_volume == 1
+            and title_equals_series
+            and release_author_matches_book(release, book)
+            and not _is_bundle_title(candidate_titles)
+        ):
             missing.append(f"tome {expected_volume:g} non vérifié")
     elif expected_volume is not None and volume_relation == "split-edition":
         missing.append(
