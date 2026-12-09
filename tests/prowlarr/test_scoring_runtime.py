@@ -100,3 +100,29 @@ def test_scoring_penalises_an_explicit_multi_volume_bundle():
     assert results == []
     assert release.extra["custom_score"] == -285
 
+
+
+
+def test_rejected_identity_stays_visible_without_any_score():
+    config = default_scoring_configuration()
+    release = _release()
+    release.extra["identity_status"] = "rejected"
+    release.extra["identity_warnings"] = ["Auteur différent"]
+
+    results = apply_scoring_v2([release], _book(), "ebook", configuration=config)
+
+    assert results == [release]
+    assert "custom_score" not in release.extra
+    assert "custom_score_known" not in release.extra
+
+
+def test_uncertain_identity_receives_normal_quality_score():
+    config = default_scoring_configuration()
+    release = _release()
+    release.extra["identity_status"] = "uncertain"
+    release.extra["identity_warnings"] = ["Auteur non vérifié"]
+
+    results = apply_scoring_v2([release], _book(), "ebook", configuration=config)
+
+    assert results == [release]
+    assert release.extra["custom_score"] > 0
