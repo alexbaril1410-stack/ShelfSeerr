@@ -160,8 +160,14 @@ def test_uncertain_identity_receives_normal_quality_score():
     assert release.extra["custom_score"] > 0
 
 
-def test_prowlarr_grid_template_matches_the_rendered_column_order():
-    config = ProwlarrSource().get_column_config()
+def test_prowlarr_grid_template_matches_the_rendered_column_order(monkeypatch):
+    source = ProwlarrSource()
+    monkeypatch.setattr(source, "_get_client", lambda: None)
+    monkeypatch.setattr(
+        "shelfmark.release_sources.prowlarr.source._get_mam_session_id",
+        lambda: None,
+    )
+    config = source.get_column_config()
     keys = [column.key for column in config.columns]
 
     assert keys.index("indexer") < keys.index("extra.custom_score")
