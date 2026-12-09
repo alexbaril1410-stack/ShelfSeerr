@@ -367,7 +367,7 @@ def build_release_metadata(
     if bundle is None:
         bundle = bool(
             re.search(
-                r"(?i)(?:\bint[eé]grale\b|\bomnibus\b|\bcomplete\s+collection\b|"
+                r"(?i)(?:\bint[eé]grale\b|\bomnibus\b|\bcycle\b|\bsaga\b|\bcollection\b|\bcomplete\s+collection\b|"
                 r"\bcollection\s+compl[eè]te\b|\bcoffret\b|\bbundle\b|\bpack\s+(?:tomes?|volumes?)\b)",
                 torrent_title,
             )
