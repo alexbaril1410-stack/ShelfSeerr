@@ -485,7 +485,7 @@ const ReleaseRow = ({
     >
       {/* Desktop layout with dynamic grid */}
       <div
-        className="hidden items-center gap-3 sm:grid"
+        className="hidden w-full min-w-0 items-center gap-3 sm:grid"
         style={{ gridTemplateColumns: desktopGridTemplate }}
       >
         {/* Leading cell: Thumbnail, Badge, or nothing */}
@@ -513,7 +513,9 @@ const ReleaseRow = ({
 
         {/* Dynamic columns from schema */}
         {columns.map((col) => (
-          <ReleaseCell key={col.key} column={col} release={release} onlineServers={onlineServers} />
+          <div key={col.key} className="min-w-0">
+            <ReleaseCell column={col} release={release} onlineServers={onlineServers} />
+          </div>
         ))}
 
         {/* Fixed: Action button or radio indicator */}
