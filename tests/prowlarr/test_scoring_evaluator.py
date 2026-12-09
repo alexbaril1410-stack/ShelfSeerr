@@ -358,3 +358,17 @@ def test_release_adapter_infers_first_volume_from_exact_series_title_and_author(
     )
 
     assert metadata["volume"] == 1
+
+def test_release_adapter_preserves_explicit_non_bundle_metadata():
+    release = SimpleNamespace(
+        title="Saga - Tome 02",
+        format=None,
+        language=None,
+        indexer=None,
+        extra={"multi_volume_bundle": False},
+    )
+
+    metadata = build_release_metadata(release)
+
+    assert metadata["multi_volume_bundle"] is False
+
