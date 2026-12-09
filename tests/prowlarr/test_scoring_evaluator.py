@@ -273,7 +273,11 @@ def test_release_adapter_maps_requested_volume_inside_bundle_range():
 
     metadata = build_release_metadata(
         release,
-        {"book_author": "Matt Dinniman", "series_name": "Dungeon Crawler Carl", "requested_volume": 3},
+        {
+            "book_author": "Matt Dinniman",
+            "series_name": "Dungeon Crawler Carl",
+            "requested_volume": 3,
+        },
     )
 
     assert metadata["volume"] == 3
