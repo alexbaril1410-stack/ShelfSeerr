@@ -102,6 +102,11 @@ def apply_scoring_v2(
                 "custom_score_minimum",
                 "custom_score_maximum",
                 "custom_score_profile",
+                "custom_score_breakdown",
+                "custom_score_profile_name",
+                "custom_score_minimum_required",
+                "custom_score_target",
+                "custom_score_decision",
             ):
                 release.extra.pop(key, None)
             eligible.append(release)
