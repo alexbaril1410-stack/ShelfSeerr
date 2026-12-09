@@ -602,10 +602,13 @@ export const ReleaseCell = ({
     }
 
     case 'number': {
+      const isCustomScore = column.key === 'extra.custom_score';
+      if (isCustomScore && release.extra?.identity_status === 'rejected') {
+        return compact ? null : <div className={`flex items-center ${alignClass}`} />;
+      }
       if (compact) {
         return <span>{displayValue}</span>;
       }
-      const isCustomScore = column.key === 'extra.custom_score';
       const scoreBreakdown = isCustomScore && Array.isArray(release.extra?.custom_score_breakdown)
         ? release.extra.custom_score_breakdown.filter(isScoreBreakdownItem)
         : [];
