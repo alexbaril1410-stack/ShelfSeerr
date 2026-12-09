@@ -77,11 +77,13 @@ def _volume_contains_requested(title: str, series_name: str, requested: float) -
 
 
 def _is_bundle_title(title: str) -> bool:
-    return len(_volume_markers(title)) > 1 or bool(re.search(
-        r"\b(?:integrale|intégrale|omnibus|coffret|bundle|trilogie|trilogy|"
-        r"complete\s+collection|collection\s+complete|pack|volumes?\s+complets?)\b",
-        _text(title),
-    ))
+    return len(_volume_markers(title)) > 1 or bool(
+        re.search(
+            r"\b(?:integrale|intégrale|omnibus|coffret|bundle|trilogie|trilogy|"
+            r"complete\s+collection|collection\s+complete|pack|volumes?\s+complets?)\b",
+            _text(title),
+        )
+    )
 
 
 def _volume_relation(title: str, series_name: str, expected: float) -> str:
@@ -116,13 +118,35 @@ def _contains_title(offered: list[str], wanted: list[str]) -> bool:
     if not wanted or len(wanted) > len(offered):
         return False
     width = len(wanted)
-    return any(offered[index:index + width] == wanted for index in range(len(offered) - width + 1))
+    return any(
+        offered[index : index + width] == wanted for index in range(len(offered) - width + 1)
+    )
 
 
 _COMMON_TITLE_WORDS = {
-    "a", "an", "and", "of", "the", "to", "in",
-    "le", "la", "les", "un", "une", "des", "du", "de", "d", "l",
-    "et", "au", "aux", "en", "pour", "sur",
+    "a",
+    "an",
+    "and",
+    "of",
+    "the",
+    "to",
+    "in",
+    "le",
+    "la",
+    "les",
+    "un",
+    "une",
+    "des",
+    "du",
+    "de",
+    "d",
+    "l",
+    "et",
+    "au",
+    "aux",
+    "en",
+    "pour",
+    "sur",
 }
 
 
@@ -147,7 +171,9 @@ def _author_matches_text(value: object, author_tokens: list[str]) -> bool:
         return False
     tokens = _text(value).split()
     width = len(author_tokens)
-    if any(tokens[index:index + width] == author_tokens for index in range(len(tokens) - width + 1)):
+    if any(
+        tokens[index : index + width] == author_tokens for index in range(len(tokens) - width + 1)
+    ):
         return True
     # Tracker filenames often collapse names (KingStephen) or reverse them
     # (OrwellGeorge). Compare compact full-name forms, not isolated surnames.
@@ -179,10 +205,36 @@ def _filename_author_after_title(release: Release, book: Any) -> str | None:
         *list((getattr(book, "titles_by_language", {}) or {}).values()),
     ]
     ignored = _COMMON_TITLE_WORDS | {
-        "fr", "fra", "french", "vf", "vff", "vfq", "multi", "eng", "english",
-        "epub", "pdf", "mobi", "azw3", "cbz", "cbr", "mp3", "m4b", "flac",
-        "aac", "opus", "ogg", "notag", "toner", "scantrad", "integrale",
-        "intégrale", "omnibus", "edition", "illustree", "illustrated",
+        "fr",
+        "fra",
+        "french",
+        "vf",
+        "vff",
+        "vfq",
+        "multi",
+        "eng",
+        "english",
+        "epub",
+        "pdf",
+        "mobi",
+        "azw3",
+        "cbz",
+        "cbr",
+        "mp3",
+        "m4b",
+        "flac",
+        "aac",
+        "opus",
+        "ogg",
+        "notag",
+        "toner",
+        "scantrad",
+        "integrale",
+        "intégrale",
+        "omnibus",
+        "edition",
+        "illustree",
+        "illustrated",
     }
     for raw in (
         release.extra.get("torrent_title"),
@@ -195,9 +247,9 @@ def _filename_author_after_title(release: Release, book: Any) -> str | None:
                 continue
             width = len(wanted)
             for position in range(len(offered) - width + 1):
-                if offered[position:position + width] != wanted:
+                if offered[position : position + width] != wanted:
                     continue
-                suffix = offered[position + width:]
+                suffix = offered[position + width :]
                 while suffix and (
                     suffix[-1] in ignored
                     or suffix[-1].isdigit()
