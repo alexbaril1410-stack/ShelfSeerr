@@ -74,16 +74,16 @@ def _volume_from_title(title: str, series_name: str | None = None) -> float | No
 
 def _volume_contains_requested(title: str, series_name: str, requested: float) -> bool:
     for start, end in _volume_markers(title):
-        if end is not None and start <= requested <= end:
+        if start == requested or (end is not None and start <= requested <= end):
             return True
     detected = _volume_from_title(title, series_name)
     return detected is not None and detected == requested
 
 
 def _is_bundle_title(title: str) -> bool:
-    return bool(re.search(
-        r"\b(?:integrale|intégrale|omnibus|coffret|bundle|complete\s+collection|"
-        r"collection\s+complete|pack|volumes?\s+complets?)\b",
+    return len(_volume_markers(title)) > 1 or bool(re.search(
+        r"\b(?:integrale|intégrale|omnibus|coffret|bundle|trilogie|trilogy|"
+        r"complete\s+collection|collection\s+complete|pack|volumes?\s+complets?)\b",
         _text(title),
     ))
 
@@ -221,6 +221,21 @@ def _filename_author_after_title(release: Release, book: Any) -> str | None:
     return None
 
 
+def _single_token_title_matches(
+    wanted: list[str],
+    offered: list[str],
+    author_matches: bool,
+) -> bool:
+    """Avoid matching a one-word title buried in another book's subtitle."""
+    if len(wanted) != 1 or wanted[0].isdigit():
+        return False
+    try:
+        index = offered.index(wanted[0])
+    except ValueError:
+        return False
+    return index == 0 or (author_matches and index <= 3)
+
+
 def _numeric_title_matches(wanted: list[str], offered: list[str], author_matches: bool) -> bool:
     """Numeric titles (e.g. 1984) must be at the start, not a trailing year."""
     if len(wanted) != 1 or not wanted[0].isdigit():
@@ -281,8 +296,11 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
 
     for wanted in wanted_titles:
         if any(_contains_title(offered, wanted) for offered in offered_titles):
-            if len(wanted) == 1 and wanted[0].isdigit():
-                if any(_numeric_title_matches(wanted, offered, author_matches) for offered in offered_titles):
+            if len(wanted) == 1:
+                if wanted[0].isdigit():
+                    if any(_numeric_title_matches(wanted, offered, author_matches) for offered in offered_titles):
+                        return True
+                elif any(_single_token_title_matches(wanted, offered, author_matches) for offered in offered_titles):
                     return True
                 continue
             return True
@@ -418,8 +436,13 @@ def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
         # No explicit conflicting author: absence of author evidence is not a
         # rejection. The quality profile may still score other known fields.
         missing.append("auteur non vérifié")
+    title_equals_series = bool(
+        series_name
+        and _title_tokens(getattr(book, "title", None)) == _title_tokens(series_name)
+    )
     if expected_volume is not None and volume_relation == "missing":
-        missing.append(f"tome {expected_volume:g} non vérifié")
+        if not (expected_volume == 1 and title_equals_series and release_author_matches_book(release, book)):
+            missing.append(f"tome {expected_volume:g} non vérifié")
     elif expected_volume is not None and volume_relation == "split-edition":
         missing.append(
             f"numérotation d’édition à confirmer ({actual_volume:g} au lieu de {expected_volume:g})"
@@ -427,7 +450,10 @@ def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
 
     if missing:
         return ReleaseIdentity(IdentityStatus.UNCERTAIN, " ; ".join(missing).capitalize())
-    if re.search(r"(?i)roman graphique|graphic novel|adaptation|bande dessinée", candidate_titles):
+    if re.search(
+        r"(?i)roman graphique|graphic novel|adaptation|bande dessinée",
+        _text(candidate_titles),
+    ):
         return ReleaseIdentity(
             IdentityStatus.UNCERTAIN,
             "Adaptation ou édition graphique à vérifier",
