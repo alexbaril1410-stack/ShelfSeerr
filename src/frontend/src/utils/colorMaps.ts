@@ -128,6 +128,17 @@ function getContentTypeColor(contentType?: string): ColorStyle {
   return CONTENT_TYPE_COLORS[contentType.toLowerCase()] || DEFAULT_CONTENT_TYPE_COLOR;
 }
 
+function getIdentityColor(value?: string): ColorStyle {
+  const normalized = value?.trim().toLowerCase() ?? '';
+  if (normalized.startsWith('rejeté')) {
+    return { bg: 'bg-red-500/20', text: 'text-red-700 dark:text-red-300' };
+  }
+  if (normalized.startsWith('à vérifier')) {
+    return { bg: 'bg-amber-500/20', text: 'text-amber-700 dark:text-amber-300' };
+  }
+  return FALLBACK_COLOR;
+}
+
 function getFlagColor(flag?: string): ColorStyle {
   if (!flag || flag === '-') return FALLBACK_COLOR;
   const normalized = flag.trim().toLowerCase();
@@ -161,6 +172,8 @@ export function getColorStyleFromHint(
         return getContentTypeColor(value);
       case 'flags':
         return getFlagColor(value);
+      case 'identity':
+        return getIdentityColor(value);
       default:
         return FALLBACK_COLOR;
     }
