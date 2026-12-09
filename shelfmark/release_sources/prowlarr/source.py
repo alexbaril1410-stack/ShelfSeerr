@@ -933,6 +933,15 @@ class ProwlarrSource(ReleaseSource):
             columns=[
                 *mam_columns,
                 ColumnSchema(
+                    key="indexer",
+                    label="Indexer",
+                    render_type=ColumnRenderType.INDEXER_PROTOCOL,
+                    align=ColumnAlign.LEFT,
+                    width="minmax(140px, 1fr)",
+                    hide_mobile=False,
+                    sortable=True,
+                ),
+                ColumnSchema(
                     key="extra.custom_score",
                     label="Score",
                     render_type=ColumnRenderType.NUMBER,
@@ -952,15 +961,6 @@ class ProwlarrSource(ReleaseSource):
                     hide_mobile=False,
                     fallback="",
                     color_hint=ColumnColorHint(type="map", value="identity"),
-                ),
-                ColumnSchema(
-                    key="indexer",
-                    label="Indexer",
-                    render_type=ColumnRenderType.INDEXER_PROTOCOL,
-                    align=ColumnAlign.LEFT,
-                    width="minmax(140px, 1fr)",
-                    hide_mobile=False,
-                    sortable=True,
                 ),
                 ColumnSchema(
                     key="extra.indexer_flags",
