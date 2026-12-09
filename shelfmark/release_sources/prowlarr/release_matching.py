@@ -489,10 +489,29 @@ def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
             f"Auteur différent détecté : {detected_author}",
         )
 
+    series_tokens = _title_tokens(series_name) if series_name else []
+    has_series_title = bool(
+        series_tokens
+        and any(
+            _contains_title(_title_tokens(value), series_tokens)
+            for value in (release.title, release.extra.get("torrent_title"), release.extra.get("book_title"))
+        )
+    )
+    series_volume_confirmed = bool(
+        expected_volume is not None
+        and volume_relation == "exact"
+        and has_series_title
+        and not _is_bundle_title(candidate_titles)
+    )
+
     missing: list[str] = []
-    if requested_author and not release_author_matches_book(release, book):
-        # No explicit conflicting author: absence of author evidence is not a
-        # rejection. The quality profile may still score other known fields.
+    if (
+        requested_author
+        and not release_author_matches_book(release, book)
+        and not series_volume_confirmed
+    ):
+        # An exact series + explicit volume is sufficient identity evidence;
+        # otherwise missing author evidence remains a warning, not a rejection.
         missing.append("auteur non vérifié")
     title_equals_series = bool(
         series_name
