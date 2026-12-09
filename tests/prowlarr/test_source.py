@@ -1721,10 +1721,12 @@ class TestEbookMaxSize:
         )
         source = ProwlarrSource()
         monkeypatch.setattr(
-            source, "_get_client", lambda: _MultiIndexerClient(
+            source,
+            "_get_client",
+            lambda: _MultiIndexerClient(
                 self._results(*sizes, category_id=3030 if content_type == "audiobook" else 7020),
                 None,
-            )
+            ),
         )
         book = BookMetadata(
             provider="hardcover", provider_id="123", title="Dune", authors=["Frank Herbert"]
