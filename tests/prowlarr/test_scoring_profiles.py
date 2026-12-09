@@ -207,7 +207,7 @@ def test_unknown_score_can_make_improvement_gap_uncertain():
     result = score_release(
         _configuration(gap=25),
         "balanced",
-        {"language": "fr"},
+        {"language": "fr", "multi_volume_bundle": False},
         current_score=40,
     )
 
