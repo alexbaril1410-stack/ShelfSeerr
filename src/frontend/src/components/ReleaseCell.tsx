@@ -258,6 +258,7 @@ export const ReleaseCell = ({
         }
       }
       const isFlags = column.color_hint?.type === 'map' && column.color_hint.value === 'flags';
+      const isIdentityWarningColumn = column.key === 'extra.identity_warnings';
 
       if (compact) {
         if (tags.length === 0) {
@@ -286,7 +287,7 @@ export const ReleaseCell = ({
       const tagKeyCounts = new Map<string, number>();
 
       return (
-        <div className={`flex flex-wrap items-center gap-1.5 ${alignClass}`}>
+        <div className={`flex min-w-0 flex-wrap items-center gap-1.5 ${alignClass}`}>
           {tags.map((tag) => {
             const normalized = isFlags ? normalizeFlagLabel(tag) : tag;
             const displayTag = column.uppercase ? normalized.toUpperCase() : normalized;
@@ -296,7 +297,7 @@ export const ReleaseCell = ({
             return (
               <span
                 key={tagKey}
-                className={`${colorStyle.bg} ${colorStyle.text} rounded-lg px-1.5 py-0.5 text-[10px] font-semibold tracking-wide whitespace-nowrap sm:px-2 sm:text-[11px]`}
+                className={`${colorStyle.bg} ${colorStyle.text} max-w-full rounded-lg px-1.5 py-0.5 text-[10px] font-semibold tracking-wide sm:px-2 sm:text-[11px] ${isIdentityWarningColumn ? 'whitespace-normal break-words text-left leading-snug' : 'whitespace-nowrap'}`}
               >
                 {displayTag}
               </span>
