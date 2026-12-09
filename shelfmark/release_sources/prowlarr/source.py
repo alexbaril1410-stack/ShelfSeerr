@@ -50,7 +50,11 @@ from shelfmark.release_sources.prowlarr.mam import (
     mam_search_options,
     mam_torrent_id,
 )
-from shelfmark.release_sources.prowlarr.release_matching import release_title_matches_book
+from shelfmark.release_sources.prowlarr.release_matching import (
+    IdentityStatus,
+    ReleaseIdentity,
+    classify_release_identity,
+)
 from shelfmark.release_sources.prowlarr.scoring_runtime import apply_scoring_v2
 from shelfmark.release_sources.prowlarr.utils import (
     build_source_id,
@@ -933,9 +937,18 @@ class ProwlarrSource(ReleaseSource):
                     align=ColumnAlign.CENTER,
                     width="64px",
                     hide_mobile=False,
-                    fallback="0",
+                    fallback="",
                     sortable=True,
                     sort_key="extra.custom_score",
+                ),
+                ColumnSchema(
+                    key="extra.identity_warnings",
+                    label="Vérification",
+                    render_type=ColumnRenderType.TAGS,
+                    align=ColumnAlign.LEFT,
+                    width="minmax(120px,1.3fr)",
+                    hide_mobile=False,
+                    fallback="",
                 ),
                 ColumnSchema(
                     key="indexer",
@@ -1000,7 +1013,7 @@ class ProwlarrSource(ReleaseSource):
                 ),
             ],
             grid_template=(
-                f"minmax(0,2fr){mam_tracks} 64px minmax(140px,1fr) 50px 50px 90px"
+                f"minmax(0,2fr){mam_tracks} 64px minmax(120px,1.3fr) minmax(140px,1fr) 50px 50px 90px"
                 f"{mam_bitrate_track} 80px"
             ),
             leading_cell=LeadingCellConfig(
@@ -1456,16 +1469,24 @@ class ProwlarrSource(ReleaseSource):
                     content_type,
                     enable_format_detection=is_enriched,
                 )
-                # Prowlarr can return fuzzy matches that are not the requested
-                # book (e.g. "d'une" for "Dune", or "(1984)" as a publication year).
-                # Manual searches are intentionally left untouched.
-                if not plan.manual_query and not release_title_matches_book(release, book):
-                    logger.debug(
-                        "Prowlarr: hiding unrelated title for '%s': '%s'",
-                        book.search_title or book.title,
-                        release.title,
+                # Identity validation is deliberately separate from quality
+                # scoring. Even rejected results remain visible with a warning;
+                # only confirmed/uncertain identities can receive a quality score.
+                identity = (
+                    ReleaseIdentity(
+                        IdentityStatus.UNCERTAIN,
+                        "Recherche manuelle : identité non vérifiée",
                     )
-                    continue
+                    if plan.manual_query
+                    else classify_release_identity(release, book)
+                )
+                release.extra["identity_status"] = identity.status.value
+                release.extra["identity_message"] = identity.message
+                release.extra["identity_warnings"] = (
+                    [identity.message or "Identité à vérifier"]
+                    if identity.status != IdentityStatus.IDENTIFIED
+                    else []
+                )
                 if hide_unsupported_formats:
                     unsupported_extension = _unsupported_title_extension(
                         release.title, content_type
@@ -1526,11 +1547,17 @@ class ProwlarrSource(ReleaseSource):
             except (OSError, RuntimeError, TypeError, ValueError):
                 logger.exception("Prowlarr V2 scoring unavailable; preserving unscored results")
                 for release in results:
-                    release.extra["custom_score"] = 0
+                    if release.extra.get("identity_status") == IdentityStatus.REJECTED.value:
+                        for key in ("custom_score", "custom_score_known", "custom_score_minimum", "custom_score_maximum", "custom_score_profile"):
+                            release.extra.pop(key, None)
+                    else:
+                        release.extra["custom_score"] = 0
 
             results.sort(
                 key=lambda r: (
+                    r.extra.get("identity_status") == IdentityStatus.REJECTED.value,
                     -int(r.extra.get("custom_score", 0)),
+                    r.extra.get("identity_status") != IdentityStatus.IDENTIFIED.value,
                     _release_indexer_rank(r, indexer_priority),
                     affinity_by_source_id.get(r.source_id, AUTHOR_UNKNOWN),
                     0 if r.source_id in enriched_source_ids else 1,
