@@ -372,7 +372,9 @@ def build_release_metadata(
                 torrent_title,
             )
         )
-    if bundle is not None:
+    # Absence of a bundle marker is UNKNOWN, not an explicit negative.
+    # Preserve a false value only when the source supplied it deliberately.
+    if bundle or ("multi_volume_bundle" in extra and extra.get("multi_volume_bundle") is not None):
         metadata["multi_volume_bundle"] = bool(bundle)
 
     for field_name in ("codec", "sample_rate", "channels", "duration"):
