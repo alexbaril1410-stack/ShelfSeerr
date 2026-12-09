@@ -951,6 +951,7 @@ class ProwlarrSource(ReleaseSource):
                     width="minmax(160px,1.5fr)",
                     hide_mobile=False,
                     fallback="",
+                    color_hint=ColumnColorHint(type="map", value="identity"),
                 ),
                 ColumnSchema(
                     key="indexer",
@@ -1485,7 +1486,12 @@ class ProwlarrSource(ReleaseSource):
                 release.extra["identity_status"] = identity.status.value
                 release.extra["identity_message"] = identity.message
                 release.extra["identity_warnings"] = (
-                    [identity.message or "Identité à vérifier"]
+                    [
+                        (
+                            "Rejeté · " if identity.status == IdentityStatus.REJECTED else "À vérifier · "
+                        )
+                        + (identity.message or "Identité à vérifier")
+                    ]
                     if identity.status != IdentityStatus.IDENTIFIED
                     else []
                 )
