@@ -34,7 +34,7 @@ def _volume_markers(title: str) -> list[tuple[float, float | None]]:
     """Return explicit volume markers and optional inclusive bundle endpoints."""
     markers: list[tuple[float, float | None]] = []
     patterns = (
-        r"\b(?:tome|tom[eé]|t)\.?\s*0*(\d+(?:\.\d{1,2})?)(?:\s*(?:à|a|[-–—])\s*(?:tome|tom[eé]|t)?\.?\s*0*(\d+))?\b",
+        r"\b(?:tome|tom[eé]|t)\.?\s*0*(\d+(?:\.\d{1,2})?)(?:[\s._]*(?:à|a|[-–—])[\s._]*(?:tome|tom[eé]|t)?\.?\s*0*(\d+))?\b",
         r"\b(?:vol(?:ume)?)\.?\s*0*(\d+(?:\.\d{1,2})?)\b",
         r"\b(?:season|saison)\s*0*(\d+(?:\.\d{1,2})?)\b",
         r"\b#\s*0*(\d+(?:\.\d{1,2})?)\b",
