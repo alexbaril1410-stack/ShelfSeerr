@@ -253,7 +253,12 @@ class ReleaseIdentity:
 
 def _normalized_isbn(value: object) -> str | None:
     digits = re.sub(r"[^0-9Xx]", "", str(value or "")).upper()
-    return digits if len(digits) in (10, 13) else None
+    if len(digits) == 10:
+        # ISBN-10 and its 978-prefixed ISBN-13 identify the same edition.
+        prefix = "978" + digits[:9]
+        checksum = sum(int(char) * (1 if index % 2 == 0 else 3) for index, char in enumerate(prefix))
+        return prefix + str((10 - checksum % 10) % 10)
+    return digits if len(digits) == 13 else None
 
 
 def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
