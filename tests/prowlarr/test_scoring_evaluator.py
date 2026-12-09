@@ -33,7 +33,6 @@ def test_and_or_groups_use_three_valued_logic(operator, metadata, expected):
 
     assert evaluate_conditions(tree, metadata).state == expected
 
-
 def test_nested_and_or_groups_are_evaluated_recursively():
     tree = ConditionGroup(
         operator="all",
@@ -55,7 +54,6 @@ def test_nested_and_or_groups_are_evaluated_recursively():
     assert len(result.tree.children) == 2
     assert result.tree.children[1].state == MatchState.MATCH
 
-
 def test_missing_key_is_unknown_but_explicit_none_is_known_missing():
     condition = Condition(field="author", operator="exists")
 
@@ -76,7 +74,6 @@ def test_negation_preserves_unknown(negate, expected):
 
     assert evaluate_conditions(condition, {}).state == expected
 
-
 def test_required_false_condition_forces_group_to_no_match():
     tree = ConditionGroup(
         operator="any",
@@ -90,7 +87,6 @@ def test_required_false_condition_forces_group_to_no_match():
 
     assert result.state == MatchState.NO_MATCH
     assert result.required_failures == ("conditions.conditions[1]",)
-
 
 def test_required_unknown_prevents_positive_match_and_is_reported():
     tree = ConditionGroup(
@@ -106,7 +102,6 @@ def test_required_unknown_prevents_positive_match_and_is_reported():
     assert result.state == MatchState.UNKNOWN
     assert result.required_unknown == ("conditions.conditions[1]",)
 
-
 def test_required_unknown_does_not_hide_an_already_failed_group():
     tree = ConditionGroup(
         operator="all",
@@ -120,7 +115,6 @@ def test_required_unknown_does_not_hide_an_already_failed_group():
 
     assert result.state == MatchState.NO_MATCH
     assert result.required_unknown == ("conditions.conditions[1]",)
-
 
 def test_missing_context_placeholder_is_unknown_and_resolves_when_available():
     condition = Condition(field="author", operator="contains", value="{{book_author}}")
@@ -151,7 +145,6 @@ def test_numeric_operators(operator, actual, expected, state):
 
     assert evaluate_conditions(condition, {"bitrate": actual}).state == state
 
-
 def test_string_operators_are_case_insensitive_and_regex_works():
     assert (
         evaluate_conditions(
@@ -175,7 +168,6 @@ def test_string_operators_are_case_insensitive_and_regex_works():
         == MatchState.MATCH
     )
 
-
 def test_negation_inverts_known_results():
     result = evaluate_conditions(
         Condition(field="codec", operator="equals", value="flac", negate=True),
@@ -183,7 +175,6 @@ def test_negation_inverts_known_results():
     )
 
     assert result.state == MatchState.MATCH
-
 
 def test_condition_tree_keeps_a_detailed_breakdown():
     result = evaluate_conditions(
@@ -200,7 +191,6 @@ def test_condition_tree_keeps_a_detailed_breakdown():
     assert result.tree.children[0].state == MatchState.MATCH
     assert result.tree.children[1].field == "codec"
     assert result.tree.children[1].state == MatchState.UNKNOWN
-
 
 def test_release_adapter_maps_only_available_source_metadata():
     release = SimpleNamespace(
@@ -234,7 +224,6 @@ def test_release_adapter_maps_only_available_source_metadata():
     assert "sample_rate" not in metadata
     assert "channels" not in metadata
 
-
 def test_release_adapter_does_not_guess_volume_or_audio_metadata():
     release = SimpleNamespace(
         title="Saga 2 - La suite",
@@ -248,7 +237,6 @@ def test_release_adapter_does_not_guess_volume_or_audio_metadata():
 
     assert metadata == {"title": "Saga 2 - La suite"}
 
-
 def test_book_context_resolves_author_and_requested_volume():
     book = SimpleNamespace(search_author=None, authors=["Ursula Le Guin", "Traducteur"])
 
@@ -256,8 +244,6 @@ def test_book_context_resolves_author_and_requested_volume():
         "book_author": "Ursula Le Guin, Traducteur",
         "requested_volume": 2,
     }
-
-
 
 def test_release_adapter_recognizes_compact_author_and_tome_without_year_collision():
     release = SimpleNamespace(
@@ -276,7 +262,6 @@ def test_release_adapter_recognizes_compact_author_and_tome_without_year_collisi
     assert metadata["author"] == "Stephen King"
     assert metadata["volume"] == 1
 
-
 def test_release_adapter_maps_requested_volume_inside_bundle_range():
     release = SimpleNamespace(
         title="Dungeon.Crawler.Carl.[T01.a.T04].Matt.Dinniman.FR.CBZ",
@@ -294,7 +279,6 @@ def test_release_adapter_maps_requested_volume_inside_bundle_range():
     assert metadata["volume"] == 3
     assert metadata["multi_volume_bundle"] is True
 
-
 def test_release_adapter_keeps_split_volume_numbering_as_detected_volume():
     release = SimpleNamespace(
         title="L.Assassin.Royal.T002.L.Assassin.du.Roi.Robin.Hobb.FR.EPUB",
@@ -310,8 +294,6 @@ def test_release_adapter_keeps_split_volume_numbering_as_detected_volume():
     )
 
     assert metadata["volume"] == 2
-
-
 
 def test_release_adapter_recognizes_trilogy_volume_list_and_requested_tome():
     release = SimpleNamespace(
@@ -334,7 +316,6 @@ def test_release_adapter_recognizes_trilogy_volume_list_and_requested_tome():
 
     assert metadata["volume"] == 2
     assert metadata["multi_volume_bundle"] is True
-
 
 def test_release_adapter_infers_first_volume_from_exact_series_title_and_author():
     release = SimpleNamespace(
