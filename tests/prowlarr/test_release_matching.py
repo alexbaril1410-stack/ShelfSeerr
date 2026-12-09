@@ -381,3 +381,31 @@ def test_passage_title_collision_with_another_author_is_rejected():
 
     assert verdict.status == IdentityStatus.REJECTED
     assert "Haruki Murakami" in verdict.message
+
+
+
+def test_apprenti_assassin_first_volume_matches_french_title_and_series_number():
+    book = _book("L'Apprenti assassin", "Robin Hobb")
+    book.series_name = "L'Assassin royal"
+    book.series_position = 1
+
+    verdict = classify_release_identity(
+        _release("L.Assassin.Royal.T001.L.Apprenti.Assassin.Robin.Hobb.FR.EPUB"),
+        book,
+    )
+
+    assert verdict.status == IdentityStatus.IDENTIFIED
+
+
+def test_assassin_du_roi_second_volume_accepts_split_edition_number_as_uncertain():
+    book = _book("L'Assassin du roi", "Robin Hobb")
+    book.series_name = "L'Assassin royal"
+    book.series_position = 2.1
+
+    verdict = classify_release_identity(
+        _release("L.Assassin.Royal.T002.L.Assassin.du.Roi.Robin.Hobb.FR.EPUB"),
+        book,
+    )
+
+    assert verdict.status == IdentityStatus.UNCERTAIN
+    assert "numérotation d’édition" in verdict.message.lower()
