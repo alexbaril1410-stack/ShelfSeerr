@@ -59,7 +59,7 @@ const SCORE_OPERATOR_LABELS: Record<string, string> = {
 const formatConditionValue = (value: unknown): string => {
   if (value === null || value === undefined || value === '') return 'Non renseigné';
   if (typeof value === 'boolean') return value ? 'Oui' : 'Non';
-  if (typeof value === 'object') return JSON.stringify(value);
+  if (typeof value === 'object') return JSON.stringify(value) ?? String(value);
   return String(value);
 };
 
@@ -70,19 +70,25 @@ const ScoreConditionDetails = ({
   node: Record<string, unknown>;
   depth?: number;
 }) => {
-  const children = Array.isArray(node.children)
-    ? node.children.filter(isRecord)
-    : [];
+  const children = Array.isArray(node.children) ? node.children.filter(isRecord) : [];
   const field = typeof node.field === 'string' ? node.field : null;
   const operator = typeof node.operator === 'string' ? node.operator : null;
   const state = typeof node.state === 'string' ? node.state : 'unknown';
 
   return (
-    <div className={depth === 0 ? 'space-y-1.5' : 'mt-1.5 space-y-1.5 border-l border-(--border-muted) pl-2'}>
+    <div
+      className={
+        depth === 0
+          ? 'space-y-1.5'
+          : 'mt-1.5 space-y-1.5 border-l border-(--border-muted) pl-2'
+      }
+    >
       <div className="flex min-w-0 items-start justify-between gap-2 text-[11px]">
         <span className="min-w-0 break-words text-(--text-muted)">
           {field || (children.length ? 'Groupe de conditions' : 'Condition')}
-          {node.required === true && <span className="ml-1 text-amber-500">· obligatoire</span>}
+          {node.required === true && (
+            <span className="ml-1 text-amber-500">· obligatoire</span>
+          )}
         </span>
         <span className="shrink-0 font-medium">
           {SCORE_STATE_LABELS[state] ?? state}
@@ -100,7 +106,11 @@ const ScoreConditionDetails = ({
       {children.length > 0 && (
         <div className="space-y-1.5">
           {children.map((child, index) => (
-            <ScoreConditionDetails key={String(child.path ?? index)} node={child} depth={depth + 1} />
+            <ScoreConditionDetails
+              key={String(child.path ?? index)}
+              node={child}
+              depth={depth + 1}
+            />
           ))}
         </div>
       )}
@@ -718,7 +728,11 @@ export const ReleaseCell = ({
           <div className="flex items-start justify-between gap-3 border-b border-(--border-muted) pb-2">
             <div className="min-w-0">
               <div className="font-semibold">Détail du score</div>
-              {profileName && <div className="mt-0.5 text-[11px] text-(--text-muted)">{profileName}</div>}
+              {profileName && (
+                <div className="mt-0.5 text-[11px] text-(--text-muted)">
+                  {profileName}
+                </div>
+              )}
             </div>
             <strong className="shrink-0 text-base tabular-nums">{displayValue} pts</strong>
           </div>
@@ -730,8 +744,14 @@ export const ReleaseCell = ({
           {(minimumScore !== undefined || targetScore !== undefined || scoreDecision) && (
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
               {minimumScore !== undefined && <span>Minimum : {minimumScore} pts</span>}
-              {targetScore !== undefined && targetScore > 0 && <span>Objectif : {targetScore} pts</span>}
-              {scoreDecision && <span className="font-medium">{decisionLabels[scoreDecision] ?? scoreDecision}</span>}
+              {targetScore !== undefined && targetScore > 0 && (
+                <span>Objectif : {targetScore} pts</span>
+              )}
+              {scoreDecision && (
+                <span className="font-medium">
+                  {decisionLabels[scoreDecision] ?? scoreDecision}
+                </span>
+              )}
             </div>
           )}
           <div className="space-y-2">
@@ -747,7 +767,9 @@ export const ReleaseCell = ({
                   <div key={key} className="min-w-0 rounded-md bg-(--bg-soft) p-2">
                     <div className="flex min-w-0 items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="break-words text-[11px] font-medium">{rule.name ?? 'Règle'}</div>
+                        <div className="break-words text-[11px] font-medium">
+                          {rule.name ?? 'Règle'}
+                        </div>
                         <div className="mt-0.5 text-[10px] text-(--text-muted)">
                           {rule.skipped_reason
                             ? SCORE_STATE_LABELS[rule.skipped_reason] ?? rule.skipped_reason
@@ -755,11 +777,23 @@ export const ReleaseCell = ({
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <div className={`text-xs font-semibold tabular-nums ${score > 0 ? 'text-emerald-500' : score < 0 ? 'text-red-400' : 'text-(--text-muted)'}`}>
-                          {score > 0 ? '+' : ''}{score} pts
+                        <div
+                          className={`text-xs font-semibold tabular-nums ${
+                            score > 0
+                              ? 'text-emerald-500'
+                              : score < 0
+                                ? 'text-red-400'
+                                : 'text-(--text-muted)'
+                          }`}
+                        >
+                          {score > 0 ? '+' : ''}
+                          {score} pts
                         </div>
                         {configuredScore !== score && (
-                          <div className="text-[10px] text-(--text-muted)">Barème : {configuredScore > 0 ? '+' : ''}{configuredScore}</div>
+                          <div className="text-[10px] text-(--text-muted)">
+                            Barème : {configuredScore > 0 ? '+' : ''}
+                            {configuredScore}
+                          </div>
                         )}
                       </div>
                     </div>
@@ -768,12 +802,16 @@ export const ReleaseCell = ({
                         <ScoreConditionDetails node={tree} />
                       </div>
                     )}
-                    {evaluation && Array.isArray(evaluation.required_failures) && evaluation.required_failures.length > 0 && (
+                    {evaluation &&
+                      Array.isArray(evaluation.required_failures) &&
+                      evaluation.required_failures.length > 0 && (
                       <p className="mt-1 text-[10px] text-red-400">
                         Critères obligatoires non satisfaits : {evaluation.required_failures.length}
                       </p>
                     )}
-                    {evaluation && Array.isArray(evaluation.required_unknown) && evaluation.required_unknown.length > 0 && (
+                    {evaluation &&
+                      Array.isArray(evaluation.required_unknown) &&
+                      evaluation.required_unknown.length > 0 && (
                       <p className="mt-1 text-[10px] text-amber-400">
                         Critères obligatoires à vérifier : {evaluation.required_unknown.length}
                       </p>
