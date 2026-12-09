@@ -1182,7 +1182,7 @@ class ProwlarrSource(ReleaseSource):
                     )
                     if numeric_volume.is_integer():
                         volume_label = volume_label.zfill(2)
-                except (TypeError, ValueError):
+                except TypeError, ValueError:
                     volume_label = ""
                 if volume_label:
                     series_query = f"{series_name} T{volume_label}"
@@ -1444,9 +1444,8 @@ class ProwlarrSource(ReleaseSource):
                     detected_type = _detect_content_type_from_categories(
                         raw_categories, fallback="other"
                     )
-                    if (
-                        (content_type == "audiobook" and detected_type == "book")
-                        or (content_type != "audiobook" and detected_type == "audiobook")
+                    if (content_type == "audiobook" and detected_type == "book") or (
+                        content_type != "audiobook" and detected_type == "audiobook"
                     ):
                         logger.debug(
                             "Prowlarr: hiding result '%s' with incompatible category type '%s' for '%s' search",
@@ -1488,7 +1487,9 @@ class ProwlarrSource(ReleaseSource):
                 release.extra["identity_warnings"] = (
                     [
                         (
-                            "Rejeté · " if identity.status == IdentityStatus.REJECTED else "À vérifier · "
+                            "Rejeté · "
+                            if identity.status == IdentityStatus.REJECTED
+                            else "À vérifier · "
                         )
                         + (identity.message or "Identité à vérifier")
                     ]
@@ -1552,7 +1553,7 @@ class ProwlarrSource(ReleaseSource):
             # V2 is the only release-scoring engine; search filters and MAM enrichment stay intact.
             try:
                 results = apply_scoring_v2(results, book, content_type)
-            except (OSError, RuntimeError, TypeError, ValueError):
+            except OSError, RuntimeError, TypeError, ValueError:
                 logger.exception("Prowlarr V2 scoring unavailable; preserving unscored results")
                 for release in results:
                     if release.extra.get("identity_status") == IdentityStatus.REJECTED.value:
