@@ -325,3 +325,40 @@ def test_bundle_without_explicit_range_remains_a_candidate_for_requested_series_
     )
 
     assert verdict.status != IdentityStatus.REJECTED
+
+
+
+def test_identity_rejects_same_title_with_a_different_trailing_author():
+    book = _book("Le Fléau", "Stephen King")
+
+    verdict = classify_release_identity(
+        _release("Rougemuraille.T01.Cluny.Le.Fleau.Brian.Jacques.2016.FR.EPUB"),
+        book,
+    )
+
+    assert verdict.status == IdentityStatus.REJECTED
+    assert "Brian Jacques" in verdict.message
+
+
+def test_identity_rejects_subtitle_collision_with_another_author():
+    book = _book("Le Fléau", "Stephen King")
+
+    verdict = classify_release_identity(
+        _release("Le.Choeur.des.dragons.01.Le.fleau.des.rois.Jenn.Lyons.FR.EPUB"),
+        book,
+    )
+
+    assert verdict.status == IdentityStatus.REJECTED
+    assert "Jenn Lyons" in verdict.message
+
+
+def test_identity_keeps_graphic_adaptation_as_uncertain():
+    book = _book("1984", "George Orwell")
+
+    verdict = classify_release_identity(
+        _release("1984.Roman.Graphique.George.Orwell.Fido.Nesti.2020.FR.PDF"),
+        book,
+    )
+
+    assert verdict.status == IdentityStatus.UNCERTAIN
+    assert "adaptation" in verdict.message.lower()
