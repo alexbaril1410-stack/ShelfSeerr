@@ -1366,7 +1366,8 @@ class TestFailedIndexerSearchIsNotNoResults:
             "get",
             lambda key, default=None: {"PROWLARR_INDEXERS": ""}.get(key, default),
         )
-        client = _FailingIndexerClient(set())
+        # Keep one enabled indexer that answers successfully with no results.
+        client = _FailingIndexerClient(set(), {1: []})
         source = ProwlarrSource()
         monkeypatch.setattr(source, "_get_client", lambda: client)
         book = BookMetadata(
