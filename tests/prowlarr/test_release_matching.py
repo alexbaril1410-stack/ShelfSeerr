@@ -247,3 +247,81 @@ def test_isbn_10_and_equivalent_isbn_13_confirm_the_same_edition():
     verdict = classify_release_identity(release, book)
 
     assert verdict.status == IdentityStatus.IDENTIFIED
+
+
+
+def test_release_author_matches_compact_and_reversed_tracker_names():
+    book = _book("Ça", "Stephen King")
+
+    assert release_author_matches_book(_release("Ca.T01.Stephen.King.2010.FR.EPUB"), book)
+    assert release_author_matches_book(_release("KingStephen-Ca-T01-2010-FR-EPUB"), book)
+
+
+def test_volume_parser_does_not_absorb_following_publication_year():
+    from shelfmark.release_sources.prowlarr.release_matching import _volume_from_title
+
+    assert _volume_from_title("Ca.T01.Stephen.King.2010.FR.EPUB") == 1
+    assert _volume_from_title("La.Cite.des.Tenebres.Tome.03.2010.FR.EPUB") == 3
+    assert _volume_from_title("Tome 2.1 - Edition française") == 2.1
+
+
+def test_numeric_title_does_not_match_a_year_inside_another_title():
+    book = _book("1984", "George Orwell")
+
+    assert not release_title_matches_book(
+        _release("George.Orwell.De.La.Guerre.Civile.Espagnole.A.1984.Louis.Gill.FR.EPUB"),
+        book,
+    )
+    assert not release_title_matches_book(
+        _release("Stephen.King.Christine.1984.FR.EPUB"),
+        book,
+    )
+    assert release_title_matches_book(_release("George.Orwell.1984.2013.FR.EPUB"), book)
+    assert release_title_matches_book(_release("OrwellGeorge.1984.Traduction.2018.FR.EPUB"), book)
+
+
+def test_requested_volume_is_included_in_a_multi_volume_range():
+    from shelfmark.release_sources.prowlarr.release_matching import _volume_relation
+
+    book = _book("Dungeon Crawler Carl", "Matt Dinniman")
+    book.series_name = "Dungeon Crawler Carl"
+    book.series_position = 1
+
+    assert release_title_matches_book(
+        _release("Dungeon.Crawler.Carl.[T01.a.T04].Matt.Dinniman.FR.CBZ"),
+        book,
+    )
+    assert _volume_relation("Dungeon.Crawler.Carl.T01.a.T04", "Dungeon Crawler Carl", 3) == "included"
+
+
+def test_series_number_in_square_brackets_is_detected():
+    from shelfmark.release_sources.prowlarr.release_matching import _volume_from_title
+
+    assert _volume_from_title("Dungeon Crawler Carl [02] - Carl's Doomsday Scenario", "Dungeon Crawler Carl") == 2
+
+
+def test_split_edition_numbering_is_uncertain_not_rejected():
+    book = _book("L'Assassin du roi", "Robin Hobb")
+    book.series_name = "L'Assassin royal"
+    book.series_position = 2.1
+
+    verdict = classify_release_identity(
+        _release("L.Assassin.Royal.T002.L.Assassin.du.Roi.Robin.Hobb.FR.EPUB"),
+        book,
+    )
+
+    assert verdict.status == IdentityStatus.UNCERTAIN
+    assert "numérotation d’édition" in verdict.message.lower()
+
+
+def test_bundle_without_explicit_range_remains_a_candidate_for_requested_series_volume():
+    book = _book("Le Fléau", "Stephen King")
+    book.series_name = "Le Fléau"
+    book.series_position = 1
+
+    verdict = classify_release_identity(
+        _release("Le.Fleau.Stephen.King.INTEGRALE.FR.EPUB"),
+        book,
+    )
+
+    assert verdict.status != IdentityStatus.REJECTED
