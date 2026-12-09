@@ -179,7 +179,6 @@ def test_release_object_adapter_maps_source_metadata_before_simulation():
     assert result.profiles[0].result.known_score == 70
 
 
-
 def test_release_object_adapter_uses_context_for_metadata_inference():
     title = "Roman - Ursula Le Guin [FR] EPUB"
     release = SimpleNamespace(
