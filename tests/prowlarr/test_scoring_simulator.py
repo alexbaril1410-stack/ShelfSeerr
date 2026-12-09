@@ -198,6 +198,7 @@ def test_release_object_adapter_uses_context_for_metadata_inference():
 
     assert result.metadata["author"] == "Ursula Le Guin"
 
+
 def test_simulation_does_not_mutate_configuration_or_release_metadata():
     configuration = _configuration()
     metadata = {"language": "fr", "format": "epub"}
