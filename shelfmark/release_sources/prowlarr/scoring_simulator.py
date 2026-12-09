@@ -155,7 +155,7 @@ def simulate_release_object(
     return simulate_release(
         configuration=configuration,
         content_type=content_type,
-        metadata=build_release_metadata(release),
+        metadata=build_release_metadata(release, context),
         context=context,
         current_scores=current_scores,
         profile_ids=profile_ids,

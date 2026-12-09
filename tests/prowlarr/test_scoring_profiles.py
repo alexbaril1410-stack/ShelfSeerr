@@ -98,7 +98,7 @@ def test_unknown_positive_format_can_make_minimum_threshold_uncertain():
     result = score_release(
         _configuration(minimum=60),
         "balanced",
-        {"language": "fr"},
+        {"language": "fr", "multi_volume_bundle": False},
     )
 
     assert result.minimum_possible_score == 50

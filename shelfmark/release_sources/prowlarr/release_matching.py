@@ -215,6 +215,20 @@ def release_author_matches_book(release: Any, book: Any) -> bool:
 
 def _filename_author_after_title(release: Release, book: Any) -> str | None:
     """Infer an explicit trailing author only when it follows the matched title."""
+
+    def tokens_with_display(value: object) -> tuple[list[str], list[str]]:
+        display = re.findall(r"\\w+", str(value or ""), flags=re.UNICODE)
+        normalized = [_text(token) for token in display]
+        index = 0
+        while index < len(normalized):
+            if normalized[index] == "l" and index + 1 < len(normalized):
+                normalized[index] += normalized[index + 1]
+                display[index] = f"{display[index]}'{display[index + 1]}"
+                del normalized[index + 1]
+                del display[index + 1]
+            index += 1
+        return normalized, display
+
     requested_titles = [
         getattr(book, "search_title", None),
         getattr(book, "title", None),
@@ -256,22 +270,24 @@ def _filename_author_after_title(release: Release, book: Any) -> str | None:
         release.extra.get("torrent_title"),
         release.title,
     ):
-        offered = _title_tokens(raw)
+        offered, display_tokens = tokens_with_display(raw)
         for value in requested_titles:
             wanted = _title_tokens(value)
-            if not wanted or len(wanted) == 1 and wanted[0].isdigit():
+            if not wanted or (len(wanted) == 1 and wanted[0].isdigit()):
                 continue
             width = len(wanted)
             for position in range(len(offered) - width + 1):
                 if offered[position : position + width] != wanted:
                     continue
                 suffix = offered[position + width :]
+                display_suffix = display_tokens[position + width :]
                 while suffix and (
                     suffix[-1] in ignored
                     or suffix[-1].isdigit()
-                    or re.fullmatch(r"\d{4}", suffix[-1])
+                    or re.fullmatch(r"\\d{4}", suffix[-1])
                 ):
                     suffix.pop()
+                    display_suffix.pop()
                 if len(suffix) < 2:
                     continue
                 candidate = suffix[-2:]
@@ -279,9 +295,8 @@ def _filename_author_after_title(release: Release, book: Any) -> str | None:
                     len(token) >= 3 and token not in ignored and token.isalpha()
                     for token in candidate
                 ):
-                    return " ".join(candidate)
+                    return " ".join(display_suffix[-2:])
     return None
-
 
 def _single_token_title_matches(
     wanted: list[str],
@@ -307,9 +322,7 @@ def _single_token_title_matches(
         ("adaptation",),
     )
     return index == 0 and any(
-        any(offered[position : position + len(marker)] == list(marker)
-            for position in range(len(offered) - len(marker) + 1))
-        for marker in adaptation_markers
+        _contains_title(offered, list(marker)) for marker in adaptation_markers
     )
 
 
