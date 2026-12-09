@@ -105,6 +105,23 @@ def test_admin_endpoints_reject_non_admin_users(
     assert response.status_code == 403
 
 
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("get", "/api/admin/users/9999/delivery-preferences"),
+        ("get", "/api/admin/users/9999/search-preferences"),
+        ("get", "/api/admin/users/9999/notification-preferences"),
+        ("post", "/api/admin/users/9999/notification-preferences/test"),
+        ("get", "/api/admin/users/9999/effective-settings"),
+    ],
+)
+def test_admin_user_settings_endpoints_return_404_for_unknown_user(admin_client, method, path):
+    request = getattr(admin_client, method)
+    response = request(path, json={}) if method == "post" else request(path)
+
+    assert response.status_code == 404
+
+
 # ---------------------------------------------------------------------------
 # GET /api/admin/users
 # ---------------------------------------------------------------------------
@@ -1361,10 +1378,6 @@ class TestAdminDeliveryPreferences:
         assert data["effective"]["DESTINATION_AUDIOBOOK"]["source"] == "user_override"
         assert data["effective"]["DESTINATION_AUDIOBOOK"]["value"] == "/audiobooks/alice"
 
-    def test_returns_404_for_unknown_user(self, admin_client):
-        resp = admin_client.get("/api/admin/users/9999/delivery-preferences")
-        assert resp.status_code == 404
-
 
 # ---------------------------------------------------------------------------
 # GET /api/admin/users/<id>/search-preferences
@@ -1466,10 +1479,6 @@ class TestAdminSearchPreferences:
         }
         assert data["globalValues"]["BOOK_LANGUAGE"] == ["en"]
 
-    def test_returns_404_for_unknown_user(self, admin_client):
-        resp = admin_client.get("/api/admin/users/9999/search-preferences")
-        assert resp.status_code == 404
-
 
 # ---------------------------------------------------------------------------
 # GET /api/admin/users/<id>/notification-preferences
@@ -1536,10 +1545,6 @@ class TestAdminNotificationPreferences:
 
         assert data["effective"]["USER_NOTIFICATION_ROUTES"]["source"] == "user_override"
 
-    def test_returns_404_for_unknown_user(self, admin_client):
-        resp = admin_client.get("/api/admin/users/9999/notification-preferences")
-        assert resp.status_code == 404
-
 
 # ---------------------------------------------------------------------------
 # POST /api/admin/users/<id>/notification-preferences/test
@@ -1573,10 +1578,6 @@ class TestAdminNotificationPreferencesTestAction:
         from shelfmark.core.config import config as app_config
 
         app_config.refresh(force=True)
-
-    def test_returns_404_for_unknown_user(self, admin_client):
-        resp = admin_client.post("/api/admin/users/9999/notification-preferences/test", json={})
-        assert resp.status_code == 404
 
     def test_uses_payload_routes_when_provided(self, admin_client, user_db):
         user = user_db.create_user(username="alice")
@@ -1742,10 +1743,6 @@ class TestAdminEffectiveSettings:
 
         assert data["EMAIL_RECIPIENT"]["value"] == "alice@kindle.com"
         assert data["EMAIL_RECIPIENT"]["source"] == "user_override"
-
-    def test_returns_404_for_unknown_user(self, admin_client):
-        resp = admin_client.get("/api/admin/users/9999/effective-settings")
-        assert resp.status_code == 404
 
 
 # ---------------------------------------------------------------------------
