@@ -64,6 +64,12 @@ def apply_scoring_v2(
         release.extra["custom_score_minimum"] = result.minimum_possible_score
         release.extra["custom_score_maximum"] = result.maximum_possible_score
         release.extra["custom_score_profile"] = profile.id
-        if result.maximum_possible_score >= profile.minimum_score:
+        if (
+            result.maximum_possible_score >= profile.minimum_score
+            or release.extra.get("identity_status") == "uncertain"
+        ):
+            # Uncertain identity is still a useful, scoreable search result.
+            # Keep it visible even when the profile's minimum would otherwise
+            # hide it; the score and warning let the user judge the trade-off.
             eligible.append(release)
     return eligible
