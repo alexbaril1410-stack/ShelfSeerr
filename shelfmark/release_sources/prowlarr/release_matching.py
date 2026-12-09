@@ -93,7 +93,7 @@ def _is_bundle_title(title: str) -> bool:
         or len(markers) > 1
         or bool(
             re.search(
-                r"\b(?:integrale|intégrale|omnibus|coffret|bundle|trilogie|trilogy|cycle|saga|"
+                r"\b(?:integrale|intégrale|omnibus|coffret|bundle|trilogie|trilogy|cycle|saga\s+(?:compl[eè]te|int[eé]grale)|"
                 r"collection|complete\s+collection|collection\s+complete|pack|volumes?\s+complets?)\b",
                 _text(title),
             )
