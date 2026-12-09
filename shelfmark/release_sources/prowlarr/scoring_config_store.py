@@ -67,7 +67,9 @@ def default_scoring_configuration() -> ScoringConfiguration:
             description="La publication appartient à la série recherchée.",
             content_types=("ebook", "audiobook"),
             conditions=ConditionGroup(
-                conditions=(Condition(field="series", operator="contains", value="{{series_name}}"),)
+                conditions=(
+                    Condition(field="series", operator="contains", value="{{series_name}}"),
+                )
             ),
         ),
         CustomFormat(
