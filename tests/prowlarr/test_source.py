@@ -322,7 +322,7 @@ class TestProwlarrIndexerSeedSettings:
 
 
 class TestProwlarrLocalizedQueries:
-    def test_manual_query_still_applies_content_type_categories(self, monkeypatch):
+    def test_manual_query_uses_custom_query_and_content_type_categories(self, monkeypatch):
         import shelfmark.release_sources.prowlarr.source as prowlarr_source
 
         def fake_get(key: str, default=None):
@@ -350,7 +350,7 @@ class TestProwlarrLocalizedQueries:
         plan = build_release_search_plan(book, languages=["en"], manual_query="my custom")
         source.search(book, plan, content_type="audiobook")
 
-        assert fake_client.calls == [("Anything", [3030]), ("my custom", [3030])]
+        assert fake_client.calls == [("my custom", [3030])]
 
     def test_manual_query_expand_keeps_content_type_categories(self, monkeypatch):
         import shelfmark.release_sources.prowlarr.source as prowlarr_source
@@ -380,7 +380,7 @@ class TestProwlarrLocalizedQueries:
         plan = build_release_search_plan(book, languages=["en"], manual_query="my custom")
         source.search(book, plan, expand_search=True, content_type="audiobook")
 
-        assert fake_client.calls == [("Anything", [3030]), ("my custom", [3030])]
+        assert fake_client.calls == [("my custom", [3030])]
 
     def test_search_attaches_configured_seed_time_minutes_to_release(self, monkeypatch):
         import shelfmark.release_sources.prowlarr.source as prowlarr_source
