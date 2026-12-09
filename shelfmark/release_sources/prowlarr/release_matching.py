@@ -69,15 +69,21 @@ def _volume_from_title(title: str, series_name: str | None = None) -> float | No
 
 
 def _volume_contains_requested(title: str, series_name: str, requested: float) -> bool:
-    for start, end in _volume_markers(title):
+    markers = _volume_markers(title)
+    for start, end in markers:
         if start == requested or (end is not None and start <= requested <= end):
+            return True
+    if len(markers) > 1 and _is_bundle_title(title):
+        starts = [start for start, _end in markers]
+        if min(starts) <= requested <= max(starts):
             return True
     detected = _volume_from_title(title, series_name)
     return detected is not None and detected == requested
 
 
 def _is_bundle_title(title: str) -> bool:
-    return len(_volume_markers(title)) > 1 or bool(
+    markers = _volume_markers(title)
+    return any(end is not None for _start, end in markers) or len(markers) > 1 or bool(
         re.search(
             r"\b(?:integrale|intégrale|omnibus|coffret|bundle|trilogie|trilogy|"
             r"complete\s+collection|collection\s+complete|pack|volumes?\s+complets?)\b",
