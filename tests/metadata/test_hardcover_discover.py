@@ -6,6 +6,7 @@ from shelfmark.metadata_providers.hardcover import (
     HardcoverProvider,
 )
 
+
 def _book(book_id: int, title: str) -> dict:
     return {
         "id": book_id,

@@ -2,6 +2,7 @@ import pytest
 
 from shelfmark.release_sources.prowlarr import scoring_config_store as store
 
+
 def test_default_configuration_contains_reusable_formats_and_active_balanced_profiles():
     configuration = store.default_scoring_configuration()
 

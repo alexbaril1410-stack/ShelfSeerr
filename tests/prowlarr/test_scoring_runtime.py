@@ -5,6 +5,7 @@ from shelfmark.release_sources import Release
 from shelfmark.release_sources.prowlarr.scoring_config_store import default_scoring_configuration
 from shelfmark.release_sources.prowlarr.scoring_runtime import apply_scoring_v2
 
+
 def _book():
     return SimpleNamespace(
         title="Dune",

@@ -7,6 +7,7 @@ from shelfmark.release_sources.prowlarr.release_matching import (
     release_title_matches_book,
 )
 
+
 def _book(title, author=""):
     return BookMetadata(
         provider="hardcover",
