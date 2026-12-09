@@ -256,3 +256,57 @@ def test_book_context_resolves_author_and_requested_volume():
         "book_author": "Ursula Le Guin, Traducteur",
         "requested_volume": 2,
     }
+
+
+
+def test_release_adapter_recognizes_compact_author_and_tome_without_year_collision():
+    release = SimpleNamespace(
+        title="Ca.T01.Stephen.King.2010.FR.[EPUB]",
+        format=None,
+        language=None,
+        indexer=None,
+        extra={"torrent_title": "Ca.T01.Stephen.King.2010.FR.[EPUB]"},
+    )
+
+    metadata = build_release_metadata(
+        release,
+        {"book_author": "Stephen King", "requested_volume": 1},
+    )
+
+    assert metadata["author"] == "Stephen King"
+    assert metadata["volume"] == 1
+
+
+def test_release_adapter_maps_requested_volume_inside_bundle_range():
+    release = SimpleNamespace(
+        title="Dungeon.Crawler.Carl.[T01.a.T04].Matt.Dinniman.FR.CBZ",
+        format=None,
+        language=None,
+        indexer=None,
+        extra={"torrent_title": "Dungeon.Crawler.Carl.[T01.a.T04].Matt.Dinniman.FR.CBZ"},
+    )
+
+    metadata = build_release_metadata(
+        release,
+        {"book_author": "Matt Dinniman", "series_name": "Dungeon Crawler Carl", "requested_volume": 3},
+    )
+
+    assert metadata["volume"] == 3
+    assert metadata["multi_volume_bundle"] is True
+
+
+def test_release_adapter_keeps_split_volume_numbering_as_detected_volume():
+    release = SimpleNamespace(
+        title="L.Assassin.Royal.T002.L.Assassin.du.Roi.Robin.Hobb.FR.EPUB",
+        format=None,
+        language=None,
+        indexer=None,
+        extra={"torrent_title": "L.Assassin.Royal.T002.L.Assassin.du.Roi.Robin.Hobb.FR.EPUB"},
+    )
+
+    metadata = build_release_metadata(
+        release,
+        {"book_author": "Robin Hobb", "requested_volume": 2.1},
+    )
+
+    assert metadata["volume"] == 2
