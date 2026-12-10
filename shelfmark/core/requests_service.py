@@ -525,7 +525,7 @@ def reject_request(
     try:
         return user_db.update_request(
             request_id,
-            expected_current_status=RequestStatus.PENDING,
+            expected_current_status=request_row["status"],
             status=RequestStatus.REJECTED,
             admin_note=normalized_admin_note,
             reviewed_by=admin_user_id,
