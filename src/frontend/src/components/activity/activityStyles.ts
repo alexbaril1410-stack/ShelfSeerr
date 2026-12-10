@@ -151,6 +151,7 @@ export const getProgressConfig = (
     case 'cancelled':
       return { percent: 100, color: 'bg-gray-500', animated: false };
     case 'pending':
+    case 'approved':
     default:
       return { percent: 0, color: 'bg-amber-600', animated: false };
   }
