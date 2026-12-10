@@ -117,8 +117,10 @@ def _find_duplicate_pending_request(
     author: str,
     content_type: str,
 ) -> dict[str, Any] | None:
-    pending_rows = user_db.list_requests(user_id=user_id, status=RequestStatus.PENDING)
+    pending_rows = user_db.list_requests(user_id=user_id)
     for row in pending_rows:
+        if row.get("status") not in {RequestStatus.PENDING, RequestStatus.APPROVED}:
+            continue
         row_book_data = row.get("book_data") or {}
         if not isinstance(row_book_data, dict):
             continue
@@ -457,7 +459,7 @@ def ensure_request_access(
 
 
 def _require_pending(request_row: dict[str, Any]) -> None:
-    if request_row["status"] != RequestStatus.PENDING:
+    if request_row["status"] not in {RequestStatus.PENDING, RequestStatus.APPROVED}:
         msg = "Request is already in a terminal state"
         raise RequestServiceError(
             msg,
@@ -484,7 +486,7 @@ def cancel_request(
     try:
         return user_db.update_request(
             request_id,
-            expected_current_status=RequestStatus.PENDING,
+            expected_current_status=request_row["status"],
             status=RequestStatus.CANCELLED,
         )
     except TypeError as exc:
@@ -633,11 +635,11 @@ def fulfil_request(
         try:
             return user_db.update_request(
                 request_id,
-                expected_current_status=RequestStatus.PENDING,
-                status=RequestStatus.FULFILLED,
+                expected_current_status=request_row["status"],
+                status=RequestStatus.APPROVED,
                 release_data=None,
-                delivery_state=QueueStatus.COMPLETE,
-                delivery_updated_at=_now_timestamp(),
+                delivery_state=DELIVERY_STATE_NONE,
+                delivery_updated_at=None,
                 last_failure_reason=None,
                 admin_note=normalized_admin_note,
                 reviewed_by=admin_user_id,
@@ -666,7 +668,7 @@ def fulfil_request(
     try:
         claimed_request = user_db.update_request(
             request_id,
-            expected_current_status=RequestStatus.PENDING,
+            expected_current_status=request_row["status"],
             status=RequestStatus.FULFILLED,
             release_data=selected_release_data,
             delivery_state=QueueStatus.QUEUED,
