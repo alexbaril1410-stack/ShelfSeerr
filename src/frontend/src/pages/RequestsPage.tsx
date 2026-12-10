@@ -292,14 +292,14 @@ export const RequestsPage = ({ isAdmin, onApprove, onReject, onReopen, onCancel 
                   )}
                 </div>
                 <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-2 sm:col-start-auto sm:flex-col sm:items-stretch sm:justify-center">
-                  {isAdmin && current === 'pending' && (
+                  {isAdmin && (current === 'pending' || current === 'approved') && (
                     <>
                       <button
                         type="button"
                         onClick={() => onApprove(r)}
                         className="rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-violet-500"
                       >
-                        {t('Examiner / approuver')}
+                        {t(current === 'approved' ? 'Choisir une release' : 'Examiner / approuver')}
                       </button>
                       <button
                         type="button"
