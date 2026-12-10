@@ -1221,7 +1221,7 @@ class UserDB:
         conn = self._connect()
         try:
             row = conn.execute(
-                "SELECT COUNT(*) AS count FROM download_requests WHERE user_id = ? AND status = 'pending'",
+                "SELECT COUNT(*) AS count FROM download_requests WHERE user_id = ? AND status IN ('pending', 'approved')",
                 (user_id,),
             ).fetchone()
             return int(row["count"]) if row else 0
