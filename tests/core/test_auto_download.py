@@ -3845,7 +3845,9 @@ class TestRecentReleaseFeedMatching:
         assert queued == []
 
     def test_an_ebook_release_cannot_satisfy_an_audiobook_request(self, user_db, monkeypatch):
-        release = _release(source_id="rss-ebook", title="Dungeon Crawler Carl - Matt Dinniman.epub", format="epub")
+        release = _release(
+            source_id="rss-ebook", title="Dungeon Crawler Carl - Matt Dinniman.epub", format="epub"
+        )
 
         outcome, queued, _searched = self._attempt(user_db, monkeypatch, release)
 
