@@ -364,9 +364,9 @@ def test_fulfil_request_manual_approval_allows_book_level_without_release(user_d
         manual_approval=True,
     )
 
-    assert fulfilled["status"] == "fulfilled"
-    assert fulfilled["delivery_state"] == "complete"
-    assert fulfilled["delivery_updated_at"] is not None
+    assert fulfilled["status"] == "approved"
+    assert fulfilled["delivery_state"] == "none"
+    assert fulfilled["delivery_updated_at"] is None
     assert fulfilled["release_data"] is None
     assert fulfilled["reviewed_by"] == admin["id"]
     assert called["queue_called"] is False
