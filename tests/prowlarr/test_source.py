@@ -1857,9 +1857,7 @@ class TestFetchRecentReleases:
         ("content_type", "category"),
         [("ebook", 7000), ("audiobook", 3030)],
     )
-    def test_fetches_only_the_requested_content_category(
-        self, monkeypatch, content_type, category
-    ):
+    def test_fetches_only_the_requested_content_category(self, monkeypatch, content_type, category):
         source = ProwlarrSource()
 
         class Client:

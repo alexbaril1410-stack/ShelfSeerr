@@ -69,9 +69,7 @@ def test_prowlarr_torznab_search_passes_configured_http_proxy(monkeypatch, http_
 
 
 
-def test_prowlarr_recent_feed_omits_query_and_requests_categories(
-    monkeypatch, http_proxy
-):
+def test_prowlarr_recent_feed_omits_query_and_requests_categories(monkeypatch, http_proxy):
     client = ProwlarrClient("http://prowlarr:9696", "apikey", indexer_timeout=90)
     captured: dict[str, object] = {}
 

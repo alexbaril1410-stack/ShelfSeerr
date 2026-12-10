@@ -1185,7 +1185,10 @@ class ProwlarrSource(ReleaseSource):
                 continue
             for raw in raw_results:
                 release = _prowlarr_result_to_release(raw, content_type)
-                if release.content_type not in {content_type, "book" if content_type == "ebook" else content_type}:
+                if release.content_type not in {
+                    content_type,
+                    "book" if content_type == "ebook" else content_type,
+                }:
                     continue
                 identity = (release.source, release.source_id)
                 if identity in seen:

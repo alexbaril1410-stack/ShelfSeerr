@@ -1507,6 +1507,7 @@ def auto_download_request(
     dead_peers: frozenset[str] = frozenset(),
     dead_releases: frozenset[tuple[str, str]] = frozenset(),
     recent_failures: frozenset[tuple[str, str]] | None = None,
+    recent_releases: list[Release] | None = None,
 ) -> AutoDownloadOutcome:
     """Search, strict-match, and queue a single pending request.
 
@@ -1611,6 +1612,14 @@ def auto_download_request(
             )
             if search_error:
                 source_errors.append(f"{source_name}: {search_error}")
+            if source_name == "prowlarr" and recent_releases:
+                known = {(release.source, release.source_id) for release in releases}
+                releases.extend(
+                    release
+                    for release in recent_releases
+                    if release.source == "prowlarr"
+                    and (release.source, release.source_id) not in known
+                )
             match_kwargs: dict[str, Any] = {
                 "content_type": content_type,
                 "min_seeders": min_seeders,
@@ -1837,6 +1846,7 @@ def auto_download_pending(
     pending = user_db.list_requests(status="pending") + user_db.list_requests(status="approved")
     summary = dict(zeros)
     providers: dict[str, Any] = {}
+    recent_releases_by_type: dict[str, list[Release]] = {}
     backoff_days = (
         0
         if ignore_backoff
@@ -1890,6 +1900,26 @@ def auto_download_pending(
             summary["skipped"] += 1
             continue
 
+        if "prowlarr" in sources and content_type not in recent_releases_by_type:
+            try:
+                from shelfmark.release_sources import get_source
+
+                prowlarr = get_source("prowlarr")
+                fetch_recent = getattr(prowlarr, "fetch_recent_releases", None)
+                recent_releases_by_type[content_type] = (
+                    fetch_recent(content_type=content_type)
+                    if callable(fetch_recent)
+                    else []
+                )
+                logger.info(
+                    "auto-download: collected %d recent Prowlarr %s release(s)",
+                    len(recent_releases_by_type[content_type]),
+                    content_type,
+                )
+            except Exception as exc:  # noqa: BLE001 - RSS failure must not stop regular search
+                logger.warning("auto-download: Prowlarr RSS collection failed: %s", exc)
+                recent_releases_by_type[content_type] = []
+
         started = time.monotonic()
         try:
             outcome = auto_download_request(
@@ -1904,6 +1934,7 @@ def auto_download_pending(
                 dead_peers=dead_peers,
                 dead_releases=dead_releases,
                 recent_failures=recent_failures,
+                recent_releases=recent_releases_by_type.get(content_type),
             )
         except Exception:
             # One bad request must not take the rest of the pass with it.
