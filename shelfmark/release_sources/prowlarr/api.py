@@ -397,7 +397,7 @@ class ProwlarrClient:
         self,
         *,
         indexer_id: int,
-        query: str,
+        query: str | None,
         categories: list[int] | None = None,
         search_type: str = "book",
         limit: int = 100,
@@ -414,7 +414,7 @@ class ProwlarrClient:
                 the request timed out or errored.
 
         """
-        if not query:
+        if query == "":
             return []
 
         endpoint = f"/api/v1/indexer/{int(indexer_id)}/newznab"
@@ -422,10 +422,11 @@ class ProwlarrClient:
 
         params: dict[str, Any] = {
             "t": search_type,
-            "q": query,
             "limit": limit,
             "offset": offset,
         }
+        if query is not None:
+            params["q"] = query
         if categories:
             params["cat"] = ",".join(str(c) for c in categories)
 
@@ -480,6 +481,29 @@ class ProwlarrClient:
             raise ProwlarrSearchError(msg) from e
         else:
             return results
+
+    def torznab_recent(
+        self,
+        *,
+        indexer_id: int,
+        categories: list[int],
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        """Fetch the newest releases from one indexer without a search query.
+
+        This is the RSS Sync entry point. Keep it separate from query-driven
+        searches so an empty search term can never silently become a broad feed.
+        """
+        if not categories:
+            return []
+        return self.torznab_search(
+            indexer_id=indexer_id,
+            query=None,
+            categories=categories,
+            search_type="search",
+            limit=limit,
+            offset=0,
+        )
 
     def _has_book_categories(self, categories: list[dict[str, Any]]) -> bool:
         """Check if any category or subcategory is in the book range (7000-7999)."""

@@ -66,3 +66,31 @@ def test_prowlarr_torznab_search_passes_configured_http_proxy(monkeypatch, http_
 
     assert client.torznab_search(indexer_id=1, query="Dune") == []
     assert captured.get("proxies") == http_proxy
+
+
+
+def test_prowlarr_recent_feed_omits_query_and_requests_categories(monkeypatch, http_proxy):
+    client = ProwlarrClient("http://prowlarr:9696", "apikey", indexer_timeout=90)
+    captured: dict[str, object] = {}
+
+    def fake_get(_session, **kwargs):
+        captured.update(kwargs)
+        return _Response(_TORZNAB_EMPTY)
+
+    monkeypatch.setattr(requests.Session, "get", fake_get)
+
+    assert client.torznab_recent(indexer_id=42, categories=[7000], limit=75) == []
+
+    assert captured["params"] == {"t": "search", "limit": 75, "offset": 0, "cat": "7000"}
+    assert captured.get("proxies") == http_proxy
+
+
+def test_empty_query_does_not_turn_into_recent_feed(monkeypatch):
+    client = ProwlarrClient("http://prowlarr:9696", "apikey")
+    monkeypatch.setattr(
+        requests.Session,
+        "get",
+        lambda *_args, **_kwargs: pytest.fail("empty query must not call Torznab"),
+    )
+
+    assert client.torznab_search(indexer_id=1, query="") == []
