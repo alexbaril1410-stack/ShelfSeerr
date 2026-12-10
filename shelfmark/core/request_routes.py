@@ -1081,13 +1081,22 @@ def register_request_routes(
             normalize_optional_text(session.get("user_id")), admin_user_id
         )
         requester_label = _format_requester_label(user_db, updated)
-        logger.info(
-            "Request fulfilled #%s for '%s' by %s (requested by %s)",
-            updated["id"],
-            event_payload["title"],
-            admin_label,
-            requester_label,
-        )
+        if updated["status"] == RequestStatus.APPROVED:
+            logger.info(
+                "Request approved and monitored #%s for '%s' by %s (requested by %s)",
+                updated["id"],
+                event_payload["title"],
+                admin_label,
+                requester_label,
+            )
+        else:
+            logger.info(
+                "Request fulfilled #%s for '%s' by %s (requested by %s)",
+                updated["id"],
+                event_payload["title"],
+                admin_label,
+                requester_label,
+            )
         emit_ws_event(
             ws_manager,
             event_name="request_update",
@@ -1101,11 +1110,12 @@ def register_request_routes(
             room="admins",
         )
 
-        _notify_admin_for_request_event(
-            user_db,
-            event=NotificationEvent.REQUEST_FULFILLED,
-            request_row=updated,
-        )
+        if updated["status"] != RequestStatus.APPROVED:
+            _notify_admin_for_request_event(
+                user_db,
+                event=NotificationEvent.REQUEST_FULFILLED,
+                request_row=updated,
+            )
 
         return jsonify(updated)
 
