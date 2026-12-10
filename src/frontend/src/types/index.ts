@@ -243,7 +243,7 @@ export interface CreateRequestPayload {
 export interface RequestRecord {
   id: number;
   user_id: number;
-  status: 'pending' | 'fulfilled' | 'rejected' | 'cancelled';
+  status: 'pending' | 'approved' | 'fulfilled' | 'rejected' | 'cancelled';
   delivery_state?:
     | 'none'
     | 'queued'
