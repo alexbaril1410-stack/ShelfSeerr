@@ -3786,3 +3786,68 @@ class TestOwnerPolicyGate:
         )
         expected = "pending" if reopened else "fulfilled"
         assert user_db.get_request(row["id"])["status"] == expected
+
+
+class TestRecentReleaseFeedMatching:
+    """RSS candidates use the same strict identity and content-type guards as searches."""
+
+    @pytest.fixture(autouse=True)
+    def _library_check_off(self, monkeypatch):
+        monkeypatch.setattr(auto_download, "app_config", _Config())
+        monkeypatch.setattr(
+            "shelfmark.core.library_index.is_in_library", lambda *_args, **_kwargs: False
+        )
+
+    def _attempt(self, user_db, monkeypatch, release):
+        admin = user_db.create_user(username="admin", role="admin")
+        reader = user_db.create_user(username="reader", role="user")
+        row = _pending_request(user_db, reader["id"])
+        _stub_provider(monkeypatch, _book())
+        searched = []
+        monkeypatch.setattr(
+            auto_download,
+            "search_source_releases",
+            lambda source, *_args, **_kwargs: (searched.append(source) or None, [], None),
+        )
+        queued = []
+
+        def _queue(release_data, _priority, *, user_id, username):
+            queued.append(release_data["source_id"])
+            return True, None
+
+        outcome = auto_download.auto_download_request(
+            user_db,
+            row,
+            sources=["prowlarr"],
+            content_type="audiobook",
+            min_seeders=1,
+            queue_release=_queue,
+            admin_user_id=admin["id"],
+            recent_releases=[release],
+        )
+        return outcome, queued, searched
+
+    def test_a_matching_recent_release_is_queued(self, user_db, monkeypatch):
+        release = _release(source_id="rss-match")
+
+        outcome, queued, searched = self._attempt(user_db, monkeypatch, release)
+
+        assert outcome.status == "queued"
+        assert queued == ["rss-match"]
+        assert searched == ["prowlarr"]
+
+    def test_a_recent_release_for_another_volume_is_rejected(self, user_db, monkeypatch):
+        release = _release(source_id="rss-volume-2", title="Dungeon Crawler Carl 2 - Matt Dinniman")
+
+        outcome, queued, _searched = self._attempt(user_db, monkeypatch, release)
+
+        assert outcome.status == "no_match"
+        assert queued == []
+
+    def test_an_ebook_release_cannot_satisfy_an_audiobook_request(self, user_db, monkeypatch):
+        release = _release(source_id="rss-ebook", title="Dungeon Crawler Carl - Matt Dinniman.epub", format="epub")
+
+        outcome, queued, _searched = self._attempt(user_db, monkeypatch, release)
+
+        assert outcome.status == "no_match"
+        assert queued == []
