@@ -116,6 +116,8 @@ def test_validate_request_level_payload_requires_null_release_data_for_book_leve
 
 
 def test_validate_status_transition_allows_pending_to_terminal():
+    assert validate_status_transition("pending", "approved") == ("pending", "approved")
+    assert validate_status_transition("approved", "fulfilled") == ("approved", "fulfilled")
     assert validate_status_transition("pending", "fulfilled") == ("pending", "fulfilled")
     assert validate_status_transition("pending", "rejected") == ("pending", "rejected")
     assert validate_status_transition("pending", "cancelled") == ("pending", "cancelled")
