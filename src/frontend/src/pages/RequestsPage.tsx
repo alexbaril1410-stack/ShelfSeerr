@@ -13,7 +13,7 @@ type SortDirection = 'asc' | 'desc';
 
 const STATUSES: { id: RequestStatus; label: string }[] = [
   { id: 'pending', label: 'En attente de validation' },
-  { id: 'approved', label: 'Approuvées' },
+  { id: 'approved', label: 'En attente d’une release' },
   { id: 'processing', label: 'En cours de traitement' },
   { id: 'completed', label: 'Terminées' },
   { id: 'problem', label: 'Problème' },
@@ -25,6 +25,7 @@ const STATUS_FILTERS: { id: StatusFilter; label: string }[] = [
 ];
 const getStatus = (r: RequestRecord): RequestStatus => {
   if (r.status === 'pending') return 'pending';
+  if (r.status === 'approved' && (r.delivery_state || 'none') === 'none') return 'approved';
   if (r.status === 'rejected' || r.status === 'cancelled') return 'rejected';
   if (r.delivery_state === 'complete') return 'completed';
   if (['queued', 'resolving', 'locating', 'downloading'].includes(r.delivery_state || ''))
