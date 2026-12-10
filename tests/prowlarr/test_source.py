@@ -1851,7 +1851,6 @@ def test_search_keeps_rejected_identity_visible_without_score(monkeypatch):
     assert "custom_score" not in releases[0].extra
 
 
-
 class TestFetchRecentReleases:
     @pytest.mark.parametrize(
         ("content_type", "category"),
