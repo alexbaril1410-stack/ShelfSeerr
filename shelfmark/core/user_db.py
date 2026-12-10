@@ -981,14 +981,18 @@ class UserDB:
         failure_reason: str | None = None,
         remember_failed_release: bool = False,
         admin_note: str | None = None,
+        reopen_status: str = RequestStatus.PENDING,
     ) -> dict[str, Any] | None:
-        """Reopen a failed fulfilled request so admins can re-approve it.
+        """Reopen a failed fulfilled request for another release attempt.
 
         With ``remember_failed_release``, the release it was fulfilled with is added to
         ``book_data["failed_releases"]`` in the same write that reopens it, so a search that
         picks the request up as soon as it is pending already skips that release. An
         ``admin_note`` is written in that same write; None leaves the current note alone.
         """
+        normalized_reopen_status = normalize_request_status(reopen_status)
+        if normalized_reopen_status not in {RequestStatus.PENDING, RequestStatus.APPROVED}:
+            raise ValueError("A failed request can only be reopened as pending or approved")
         normalized_failure_reason = None
         if isinstance(failure_reason, str):
             normalized_failure_reason = failure_reason.strip() or None
@@ -1035,18 +1039,26 @@ class UserDB:
                 conn.execute(
                     """
                     UPDATE download_requests
-                    SET status = 'pending',
+                    SET status = ?,
                         delivery_state = 'none',
                         delivery_updated_at = NULL,
                         release_data = NULL,
                         book_data = COALESCE(?, book_data),
                         last_failure_reason = ?,
                         admin_note = COALESCE(?, admin_note),
-                        reviewed_by = NULL,
-                        reviewed_at = NULL
+                        reviewed_by = CASE WHEN ? = 'approved' THEN reviewed_by ELSE NULL END,
+                        reviewed_at = CASE WHEN ? = 'approved' THEN reviewed_at ELSE NULL END
                     WHERE id = ?
                     """,
-                    (book_data_json, normalized_failure_reason, normalized_admin_note, request_id),
+                    (
+                        normalized_reopen_status,
+                        book_data_json,
+                        normalized_failure_reason,
+                        normalized_admin_note,
+                        normalized_reopen_status,
+                        normalized_reopen_status,
+                        request_id,
+                    ),
                 )
                 updated_row = conn.execute(
                     "SELECT * FROM download_requests WHERE id = ?",

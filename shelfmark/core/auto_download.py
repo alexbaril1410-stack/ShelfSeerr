@@ -1165,7 +1165,7 @@ def reopen_stale_failures(
     *,
     cooldown_days: int,
     db_path: str | None,
-    provider_filter: str | None = "hardcover",
+    provider_filter: str | None = None,
     max_reopen: int = MAX_RETRIES_PER_PASS,
     now: datetime | None = None,
     failure_cooldown: timedelta | None = None,
@@ -1265,7 +1265,9 @@ def reopen_stale_failures(
                 else f"{cooldown_days}-day"
             )
             reason = f"Retrying after a {wait} cooldown ({kind}; delivery was {state})"
-            result = user_db.reopen_failed_request(request_id, failure_reason=reason)
+            result = user_db.reopen_failed_request(
+                request_id, failure_reason=reason, reopen_status=RequestStatus.APPROVED
+            )
         except sqlite3.Error as exc:
             logger.warning("auto-download: could not reopen request %s: %s", request_id, exc)
             continue
@@ -1729,7 +1731,7 @@ def retry_failed_downloads(
     user_db: UserDB,
     *,
     queue_release: Callable[..., tuple[bool, str | None]],
-    provider_filter: str | None = "hardcover",
+    provider_filter: str | None = None,
     admin_user_id: int | None = None,
     db_path: str | None = None,
 ) -> dict[str, int] | None:
@@ -1758,7 +1760,7 @@ def retry_failed_downloads(
     # are searched here as well, so they are not left for the next full pass.
     pending_after_failure = {
         int(row["id"])
-        for row in user_db.list_requests(status="pending")
+        for row in user_db.list_requests(status="approved")
         if row.get("last_failure_reason")
         and str(row.get("delivery_state") or "none").lower() in {"none", ""}
         and isinstance(row.get("book_data"), dict)
@@ -1783,7 +1785,7 @@ def auto_download_pending(
     user_db: UserDB,
     *,
     queue_release: Callable[..., tuple[bool, str | None]],
-    provider_filter: str | None = "hardcover",
+    provider_filter: str | None = None,
     admin_user_id: int | None = None,
     db_path: str | None = None,
     ignore_backoff: bool = False,
@@ -1843,7 +1845,7 @@ def auto_download_pending(
     min_seeders = coerce_int(app_config.get("AUTO_DOWNLOAD_MIN_SEEDERS", 1), 1)
     sources_by_type: dict[str, list[str]] = {}
 
-    pending = user_db.list_requests(status="pending") + user_db.list_requests(status="approved")
+    pending = user_db.list_requests(status="approved")
     summary = dict(zeros)
     providers: dict[str, Any] = {}
     recent_releases_by_type: dict[str, list[Release]] = {}

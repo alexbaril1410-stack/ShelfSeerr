@@ -2559,7 +2559,7 @@ class TestRetryAfterCooldown:
         assert self._reopen(user_db) == 1
 
         stored = user_db.get_request(row["id"])
-        assert stored["status"] == "pending"
+        assert stored["status"] == "approved"
         assert stored["delivery_state"] == "none"
         assert stored["release_data"] is None
         assert "interrupted" in stored["last_failure_reason"]
@@ -2588,7 +2588,7 @@ class TestRetryAfterCooldown:
         )
 
         assert self._reopen(user_db) == 1
-        assert user_db.get_request(row["id"])["status"] == "pending"
+        assert user_db.get_request(row["id"])["status"] == "approved"
 
     def test_a_genuine_failure_is_reopened_and_its_release_is_remembered(self, user_db):
         row = self._request(user_db, self._user(user_db)["id"], provider_id="1", history="error")
@@ -2596,7 +2596,7 @@ class TestRetryAfterCooldown:
         assert self._reopen(user_db) == 1
 
         stored = user_db.get_request(row["id"])
-        assert stored["status"] == "pending"
+        assert stored["status"] == "approved"
         assert "failed" in stored["last_failure_reason"]
         assert stored["book_data"]["failed_releases"] == [
             {"source": "audiobookbay", "source_id": "rel-1"}
@@ -2655,7 +2655,7 @@ class TestRetryAfterCooldown:
         assert self._reopen(user_db) == 1
 
         assert user_db.get_request(spent["id"])["status"] == "fulfilled"
-        assert user_db.get_request(left["id"])["status"] == "pending"
+        assert user_db.get_request(left["id"])["status"] == "approved"
         assert len(user_db.get_request(left["id"])["book_data"]["failed_releases"]) == 3
 
     def test_a_cancelled_download_is_never_retried(self, user_db):
@@ -2688,7 +2688,7 @@ class TestRetryAfterCooldown:
         assert self._reopen(user_db) == 1
 
         stored = user_db.get_request(row["id"])
-        assert stored["status"] == "pending"
+        assert stored["status"] == "approved"
         assert "stalled" in stored["last_failure_reason"]
         assert stored["book_data"]["failed_releases"] == [
             {"source": "audiobookbay", "source_id": "rel-1"}
@@ -2726,7 +2726,7 @@ class TestRetryAfterCooldown:
         assert count == 1
         assert ids == [failed["id"]]
         stored = user_db.get_request(failed["id"])
-        assert stored["status"] == "pending"
+        assert stored["status"] == "approved"
         assert "20-minute cooldown" in stored["last_failure_reason"]
         assert stored["book_data"]["failed_releases"] == [
             {"source": "audiobookbay", "source_id": "rel-1"}
@@ -2752,7 +2752,7 @@ class TestRetryAfterCooldown:
         )
 
         assert self._reopen(user_db, cooldown_days=0, failure_cooldown=timedelta(minutes=20)) == 1
-        assert user_db.get_request(row["id"])["status"] == "pending"
+        assert user_db.get_request(row["id"])["status"] == "approved"
 
     def test_an_interrupted_download_keeps_the_long_wait(self, user_db):
         row = self._request(
@@ -2944,7 +2944,7 @@ class TestRetryAfterCooldown:
         reopened = {
             days
             for days, row in rows.items()
-            if user_db.get_request(row["id"])["status"] == "pending"
+            if user_db.get_request(row["id"])["status"] == "approved"
         }
         assert reopened == {30, 25, 20, 15, 12}  # the five oldest; 9 and 8 wait for the next pass
         assert self._reopen(user_db, max_reopen=5) == 2

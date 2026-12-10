@@ -94,7 +94,6 @@ def run_once(*, force: bool = False) -> dict[str, Any]:
         auto_summary = auto_download_pending(
             user_db,
             queue_release=queue_release,
-            provider_filter=None,
             db_path=db_path,
             ignore_backoff=force,
         )

@@ -994,6 +994,24 @@ class TestDownloadRequests:
         assert reopened["reviewed_by"] is None
         assert reopened["reviewed_at"] is None
 
+    def test_reopen_failed_request_can_keep_approved_status_and_review(self, user_db):
+        user = user_db.create_user(username="admin", role="admin")
+        created = user_db.create_request(
+            user_id=user["id"], content_type="ebook", request_level="release",
+            policy_mode="request_release", book_data=self._book_data(),
+            release_data=self._release_data(), status="fulfilled", delivery_state="error",
+            reviewed_by=user["id"], reviewed_at="2026-01-01T00:00:00+00:00",
+        )
+        reopened = user_db.reopen_failed_request(
+            created["id"], failure_reason="Timed out", reopen_status="approved"
+        )
+        assert reopened is not None
+        assert reopened["status"] == "approved"
+        assert reopened["reviewed_by"] == user["id"]
+        assert reopened["reviewed_at"] == "2026-01-01T00:00:00+00:00"
+        assert reopened["delivery_state"] == "none"
+        assert reopened["release_data"] is None
+
     def test_reopen_failed_request_requires_reason_for_non_failure_states(self, user_db):
         user = user_db.create_user(username="alice")
         created = user_db.create_request(
