@@ -1849,3 +1849,83 @@ def test_search_keeps_rejected_identity_visible_without_score(monkeypatch):
     assert releases[0].extra["identity_status"] == "rejected"
     assert releases[0].extra["identity_warnings"][0].startswith("Rejeté ·")
     assert "custom_score" not in releases[0].extra
+
+
+
+class TestFetchRecentReleases:
+    @pytest.mark.parametrize(
+        ("content_type", "category"),
+        [("ebook", 7000), ("audiobook", 3030)],
+    )
+    def test_fetches_only_the_requested_content_category(
+        self, monkeypatch, content_type, category
+    ):
+        source = ProwlarrSource()
+
+        class Client:
+            def get_enabled_indexers_detailed(self, *, raise_on_error=False):
+                assert raise_on_error is True
+                return [
+                    {
+                        "id": 7,
+                        "name": "Books",
+                        "capabilities": {"categories": [{"id": category}]},
+                    }
+                ]
+
+            def torznab_recent(self, **kwargs):
+                assert kwargs == {
+                    "indexer_id": 7,
+                    "categories": [category],
+                    "limit": 25,
+                }
+                return [
+                    {
+                        "title": "Example release",
+                        "protocol": "torrent",
+                        "categories": [{"id": category}],
+                        "indexerId": 7,
+                        "guid": f"https://example.test/{category}",
+                    }
+                ]
+
+        monkeypatch.setattr(source, "_get_client", lambda: Client())
+        monkeypatch.setattr(source, "_get_selected_indexer_ids", lambda: None)
+
+        releases = source.fetch_recent_releases(content_type=content_type, limit=25)
+
+        assert len(releases) == 1
+        assert releases[0].content_type in (
+            {content_type, "book"} if content_type == "ebook" else {content_type}
+        )
+
+    def test_selected_indexers_are_respected(self, monkeypatch):
+        source = ProwlarrSource()
+        calls = []
+
+        class Client:
+            def get_enabled_indexers_detailed(self, *, raise_on_error=False):
+                return [
+                    {
+                        "id": 7,
+                        "capabilities": {"categories": [{"id": 7000}]},
+                    },
+                    {
+                        "id": 8,
+                        "capabilities": {"categories": [{"id": 7000}]},
+                    },
+                ]
+
+            def torznab_recent(self, **kwargs):
+                calls.append(kwargs["indexer_id"])
+                return []
+
+        monkeypatch.setattr(source, "_get_client", lambda: Client())
+        monkeypatch.setattr(source, "_get_selected_indexer_ids", lambda: [8])
+
+        assert source.fetch_recent_releases(content_type="ebook") == []
+        assert calls == [8]
+
+    def test_rejects_unknown_content_type(self):
+        with pytest.raises(ValueError, match="Unsupported RSS content type"):
+            ProwlarrSource().fetch_recent_releases(content_type="both")
