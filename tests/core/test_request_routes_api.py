@@ -1824,7 +1824,7 @@ class TestRequestRoutes:
         assert fulfil_resp.status_code == 200
         # Manual approval keeps the request monitored until a matching release is found.
         assert fulfil_resp.json["status"] == "approved"
-        assert fulfil_resp.json["delivery_state"] is None
+        assert fulfil_resp.json["delivery_state"] == "none"
         assert fulfil_resp.json["release_data"] is None
         assert fulfil_resp.json["admin_note"] == "Added manually"
         mock_queue.assert_not_called()

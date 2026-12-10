@@ -3,6 +3,7 @@ import type { ActivityVisualStatus } from './activityTypes';
 export const STATUS_ACCENT_CLASSES: Record<ActivityVisualStatus, string> = {
   queued: 'border-l-amber-500',
   pending: 'border-l-amber-500',
+  approved: 'border-l-amber-500',
   resolving: 'border-l-indigo-500',
   locating: 'border-l-teal-500',
   downloading: 'border-l-sky-500',
@@ -16,6 +17,7 @@ export const STATUS_ACCENT_CLASSES: Record<ActivityVisualStatus, string> = {
 export const STATUS_LABELS: Record<ActivityVisualStatus, string> = {
   queued: 'Queued',
   pending: 'Pending',
+  approved: 'Awaiting release',
   resolving: 'Resolving',
   locating: 'Locating files',
   downloading: 'Downloading',
@@ -41,6 +43,10 @@ export const STATUS_BADGE_STYLES: Record<ActivityVisualStatus, StatusBadgeStyle>
     fillColor: 'rgba(217, 119, 6, 0.4)',
   },
   pending: {
+    bg: 'bg-amber-500/15',
+    text: 'text-amber-700 dark:text-amber-300',
+  },
+  approved: {
     bg: 'bg-amber-500/15',
     text: 'text-amber-700 dark:text-amber-300',
   },
@@ -88,6 +94,8 @@ export const STATUS_TOOLTIP_CLASSES: Record<ActivityVisualStatus, string> = {
   queued:
     'bg-amber-50 text-amber-800 border border-amber-300/50 dark:bg-amber-950 dark:text-amber-200 dark:border-amber-700/50',
   pending:
+    'bg-amber-50 text-amber-800 border border-amber-300/50 dark:bg-amber-950 dark:text-amber-200 dark:border-amber-700/50',
+  approved:
     'bg-amber-50 text-amber-800 border border-amber-300/50 dark:bg-amber-950 dark:text-amber-200 dark:border-amber-700/50',
   resolving:
     'bg-indigo-50 text-indigo-800 border border-indigo-300/50 dark:bg-indigo-950 dark:text-indigo-200 dark:border-indigo-700/50',
