@@ -997,10 +997,16 @@ class TestDownloadRequests:
     def test_reopen_failed_request_can_keep_approved_status_and_review(self, user_db):
         user = user_db.create_user(username="admin", role="admin")
         created = user_db.create_request(
-            user_id=user["id"], content_type="ebook", request_level="release",
-            policy_mode="request_release", book_data=self._book_data(),
-            release_data=self._release_data(), status="fulfilled", delivery_state="error",
-            reviewed_by=user["id"], reviewed_at="2026-01-01T00:00:00+00:00",
+            user_id=user["id"],
+            content_type="ebook",
+            request_level="release",
+            policy_mode="request_release",
+            book_data=self._book_data(),
+            release_data=self._release_data(),
+            status="fulfilled",
+            delivery_state="error",
+            reviewed_by=user["id"],
+            reviewed_at="2026-01-01T00:00:00+00:00",
         )
         reopened = user_db.reopen_failed_request(
             created["id"], failure_reason="Timed out", reopen_status="approved"
