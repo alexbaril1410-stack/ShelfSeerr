@@ -109,6 +109,7 @@ class TestRunOnce:
                     "queue_release": queue_release,
                     "db_path": "/data/users.db",
                     "ignore_backoff": False,
+                    "request_statuses": ("approved",),
                 },
             )
         ]
