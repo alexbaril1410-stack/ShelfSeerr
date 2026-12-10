@@ -360,7 +360,7 @@ export const RequestsPage = ({ isAdmin, onApprove, onReject, onReopen, onCancel 
                         {t('Supprimer la demande')}
                       </button>
                     ))}
-                  {!isAdmin && current === 'pending' && (
+                  {!isAdmin && (current === 'pending' || current === 'approved') && (
                     <button
                       type="button"
                       onClick={() => onCancel(r.id)}
