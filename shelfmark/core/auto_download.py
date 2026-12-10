@@ -1834,7 +1834,7 @@ def auto_download_pending(
     min_seeders = coerce_int(app_config.get("AUTO_DOWNLOAD_MIN_SEEDERS", 1), 1)
     sources_by_type: dict[str, list[str]] = {}
 
-    pending = user_db.list_requests(status="pending")
+    pending = user_db.list_requests(status="pending") + user_db.list_requests(status="approved")
     summary = dict(zeros)
     providers: dict[str, Any] = {}
     backoff_days = (
