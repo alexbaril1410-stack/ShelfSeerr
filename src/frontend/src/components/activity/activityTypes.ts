@@ -11,6 +11,7 @@ export type ActivityVisualStatus =
   | 'error'
   | 'cancelled'
   | 'pending'
+  | 'approved'
   | 'fulfilled'
   | 'rejected';
 
