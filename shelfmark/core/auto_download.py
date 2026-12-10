@@ -1908,7 +1908,9 @@ def auto_download_pending(
                 fetch_recent = getattr(prowlarr, "fetch_recent_releases", None)
                 if callable(fetch_recent):
                     recent = fetch_recent(content_type=content_type)
-                    recent_releases_by_type[content_type] = recent if isinstance(recent, list) else []
+                    recent_releases_by_type[content_type] = (
+                        recent if isinstance(recent, list) else []
+                    )
                 else:
                     recent_releases_by_type[content_type] = []
                 logger.info(
