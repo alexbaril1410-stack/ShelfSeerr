@@ -1565,7 +1565,7 @@ def auto_download_request(
         try:
             user_db.update_request(
                 request_id,
-                expected_current_status=RequestStatus.PENDING,
+                expected_current_status=request_row.get("status", RequestStatus.PENDING),
                 status=RequestStatus.FULFILLED,
                 delivery_state=QueueStatus.COMPLETE,
                 delivery_updated_at=datetime.now(UTC).isoformat(timespec="seconds"),
