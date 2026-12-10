@@ -107,6 +107,7 @@ class TestRunOnce:
                 user_db,
                 {
                     "queue_release": queue_release,
+                    "provider_filter": None,
                     "db_path": "/data/users.db",
                     "ignore_backoff": False,
                 },
