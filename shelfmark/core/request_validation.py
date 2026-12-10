@@ -12,6 +12,7 @@ class RequestStatus(StrEnum):
     """Enum for request lifecycle statuses."""
 
     PENDING = "pending"
+    APPROVED = "approved"
     FULFILLED = "fulfilled"
     REJECTED = "rejected"
     CANCELLED = "cancelled"
