@@ -1147,6 +1147,53 @@ class ProwlarrSource(ReleaseSource):
 
         return indexer_ids
 
+    def fetch_recent_releases(
+        self,
+        *,
+        content_type: str,
+        limit: int = 100,
+    ) -> list[Release]:
+        """Fetch queryless recent releases, separated by ebook/audiobook category."""
+        if content_type not in {"ebook", "audiobook"}:
+            raise ValueError(f"Unsupported RSS content type: {content_type}")
+        self.last_search_warnings = []
+        client = self._get_client()
+        if not client:
+            return []
+        categories = [3030] if content_type == "audiobook" else [7000]
+        try:
+            indexers = client.get_enabled_indexers_detailed(raise_on_error=True)
+        except _PROWLARR_REQUEST_ERRORS as exc:
+            raise SourceUnavailableError(f"could not reach Prowlarr: {exc}") from exc
+        selected_ids = self._get_selected_indexer_ids()
+        selected = set(selected_ids) if selected_ids is not None else None
+        releases: list[Release] = []
+        seen: set[tuple[str, str]] = set()
+        for indexer in indexers:
+            indexer_id = _coerce_indexer_id(indexer.get("id"))
+            if indexer_id is None or (selected is not None and indexer_id not in selected):
+                continue
+            if not _indexer_supports_search_categories(indexer, categories):
+                continue
+            try:
+                raw_results = client.torznab_recent(
+                    indexer_id=indexer_id, categories=categories, limit=max(1, min(int(limit), 500))
+                )
+            except _PROWLARR_REQUEST_ERRORS as exc:
+                self.last_search_warnings.append(f"{indexer.get('name') or indexer_id}: {exc}")
+                logger.warning("Prowlarr RSS feed failed for indexer %s: %s", indexer_id, exc)
+                continue
+            for raw in raw_results:
+                release = _prowlarr_result_to_release(raw, content_type)
+                if release.content_type not in {content_type, "book" if content_type == "ebook" else content_type}:
+                    continue
+                identity = (release.source, release.source_id)
+                if identity in seen:
+                    continue
+                seen.add(identity)
+                releases.append(release)
+        return releases
+
     def search(
         self,
         book: BookMetadata,
