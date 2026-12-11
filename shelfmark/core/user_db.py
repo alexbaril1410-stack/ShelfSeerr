@@ -1019,6 +1019,15 @@ class UserDB:
 
                 current_delivery_state = current_request.get("delivery_state", DELIVERY_STATE_NONE)
 
+                # A terminal hook may already have reopened this approved request before the
+                # queue-status poll sees the same failed task. Keep that transition idempotent.
+                if (
+                    current_request.get("status") == RequestStatus.APPROVED
+                    and current_delivery_state == DELIVERY_STATE_NONE
+                    and current_request.get("release_data") is None
+                ):
+                    return None
+
                 # Terminal hook callbacks can run before delivery-state sync persists "error".
                 # Allow reopening fulfilled requests unless they are already complete.
                 if current_delivery_state == QueueStatus.COMPLETE:
