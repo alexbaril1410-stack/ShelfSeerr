@@ -145,7 +145,9 @@ def _persist_state(job: str) -> None:
                     row["last_started_at"],
                     row["last_finished_at"],
                     row["next_run_at"],
-                    json.dumps(row["last_result"], default=str) if row["last_result"] is not None else None,
+                    json.dumps(row["last_result"], default=str)
+                    if row["last_result"] is not None
+                    else None,
                     row["last_error"],
                     row["duration_seconds"],
                 ),
@@ -185,9 +187,7 @@ def interval_seconds(job: str) -> float:
     if job == "hardcover":
         value = _number(app_config.get("HARDCOVER_SYNC_INTERVAL", 6), 6)
         unit = (
-            str(app_config.get("HARDCOVER_SYNC_INTERVAL_UNIT", "hours") or "hours")
-            .strip()
-            .lower()
+            str(app_config.get("HARDCOVER_SYNC_INTERVAL_UNIT", "hours") or "hours").strip().lower()
         )
         return max(value * (60 if unit == "minutes" else 3600), _MIN_INTERVAL_SECONDS)
     raise ValueError(f"Unknown scheduler job: {job}")

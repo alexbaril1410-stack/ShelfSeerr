@@ -85,9 +85,7 @@ def test_rss_and_historical_workers_use_approved_requests_and_separate_modes(mon
     assert all(item[1]["reopen_status"] == "approved" for item in calls)
     assert calls[0][1]["ignore_backoff"] is True
     assert calls[1][1]["ignore_backoff"] is False
-    assert all(
-        item[0] is user_db and item[1]["queue_release"] is queue_release for item in calls
-    )
+    assert all(item[0] is user_db and item[1]["queue_release"] is queue_release for item in calls)
 
 
 def test_hardcover_worker_only_imports_wishlist_as_requests(monkeypatch):
