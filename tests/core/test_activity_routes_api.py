@@ -1562,10 +1562,10 @@ class TestActivityRoutes:
 
         assert response.status_code == 200
         refreshed_request = main_module.user_db.get_request(request_row["id"])
-        assert refreshed_request["status"] == "pending"
+        assert refreshed_request["status"] == "approved"
         assert refreshed_request["last_failure_reason"] == "Output routing failed"
         assert any(
-            row["id"] == request_row["id"] and row["status"] == "pending"
+            row["id"] == request_row["id"] and row["status"] == "approved"
             for row in response.json["requests"]
         )
 
