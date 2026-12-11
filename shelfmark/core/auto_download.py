@@ -1107,8 +1107,9 @@ def settle_delivery_states_from_history(user_db: UserDB, *, db_path: str | None)
         return 0
     candidates = [
         row
-        for row in user_db.list_requests(status=RequestStatus.FULFILLED)
-        if str(row.get("delivery_state") or "none").lower() in _LIVE_DELIVERY_STATES
+        for row in user_db.list_requests()
+        if row.get("status") in {RequestStatus.APPROVED, RequestStatus.FULFILLED}
+        and str(row.get("delivery_state") or "none").lower() in _LIVE_DELIVERY_STATES
     ]
     if not candidates:
         return 0
@@ -1142,11 +1143,13 @@ def settle_delivery_states_from_history(user_db: UserDB, *, db_path: str | None)
         if ended is None or (changed is not None and ended <= changed):
             continue
         try:
-            user_db.update_request(
-                request_id,
-                delivery_state=entry[0],
-                delivery_updated_at=ended.isoformat(timespec="seconds"),
-            )
+            updates: dict[str, Any] = {
+                "delivery_state": entry[0],
+                "delivery_updated_at": ended.isoformat(timespec="seconds"),
+            }
+            if entry[0] == QueueStatus.COMPLETE and row.get("status") == RequestStatus.APPROVED:
+                updates["status"] = RequestStatus.FULFILLED
+            user_db.update_request(request_id, **updates)
         except sqlite3.Error as exc:
             logger.warning("auto-download: could not settle request %s: %s", request_id, exc)
             continue
@@ -1206,7 +1209,9 @@ def reopen_stale_failures(
     earliest = max(c for c in (cutoff, failure_cutoff) if c is not None)
 
     stale: list[tuple[datetime, dict[str, Any], str]] = []
-    for row in user_db.list_requests(status=RequestStatus.FULFILLED):
+    for row in user_db.list_requests():
+        if row.get("status") not in {RequestStatus.APPROVED, RequestStatus.FULFILLED}:
+            continue
         state = str(row.get("delivery_state") or "none").lower()
         if state not in _RETRYABLE_DELIVERY_STATES and state != _CANCELLED:
             continue
