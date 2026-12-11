@@ -55,7 +55,9 @@ def test_action_buttons_are_registered():
 
 
 def test_sync_now_reports_busy_when_a_run_is_active(monkeypatch):
-    monkeypatch.setattr("shelfmark.core.hardcover_scheduler.trigger_async", lambda **_: False)
+    monkeypatch.setattr(
+        "shelfmark.core.request_scheduler.trigger_async", lambda _job, **_: False
+    )
 
     result = settings_registry.execute_action("hardcover_sync", "sync_now")
 
@@ -66,16 +68,16 @@ def test_sync_now_reports_busy_when_a_run_is_active(monkeypatch):
 def test_sync_now_starts_a_forced_run(monkeypatch):
     seen = []
 
-    def _trigger(**kwargs):
-        seen.append(kwargs)
+    def _trigger(job, **kwargs):
+        seen.append((job, kwargs))
         return True
 
-    monkeypatch.setattr("shelfmark.core.hardcover_scheduler.trigger_async", _trigger)
+    monkeypatch.setattr("shelfmark.core.request_scheduler.trigger_async", _trigger)
 
     result = settings_registry.execute_action("hardcover_sync", "sync_now")
 
     assert result["success"] is True
-    assert seen == [{"force": True}]
+    assert seen == [("hardcover", {"force": True})]
 
 
 def test_request_as_offers_both_and_ebook_sources_have_their_own_priority_list():

@@ -49,7 +49,7 @@ def _isolated(monkeypatch):
 
 def _configure_runtime():
     user_db, queue_release = object(), object()
-    scheduler.configure(user_db, queue_release, "/config/users.db")
+    scheduler.configure(user_db, queue_release, None)
     return user_db, queue_release
 
 
@@ -96,7 +96,7 @@ def test_hardcover_worker_only_imports_wishlist_as_requests(monkeypatch):
         lambda db, **kwargs: calls.append((db, kwargs)) or {"added": 2},
     )
     assert scheduler.run_once("hardcover")["status"] == "success"
-    assert calls == [(user_db, {"db_path": "/config/users.db"})]
+    assert calls == [(user_db, {"db_path": None})]
 
 
 def test_retry_worker_is_independent_and_scoped_to_approved(monkeypatch):
@@ -157,6 +157,9 @@ def test_job_exception_is_recorded_without_poisoning_other_jobs(monkeypatch):
         raise RuntimeError("RSS provider unavailable")
 
     monkeypatch.setattr("shelfmark.core.auto_download.auto_download_pending", fail)
+    monkeypatch.setattr(
+        "shelfmark.core.hardcover_sync.sync_wishlist", lambda *_args, **_kwargs: {"added": 0}
+    )
     assert scheduler.run_once("rss")["status"] == "error"
     assert scheduler.get_status()["rss"]["last_error"] == "RSS provider unavailable"
     assert scheduler.run_once("hardcover")["status"] == "success"
