@@ -2923,13 +2923,13 @@ class TestRetryAfterCooldown:
         assert self._reopen(user_db) == 0
         assert user_db.get_request(row["id"])["status"] == status
 
-    def test_requests_from_other_providers_are_left_alone(self, user_db):
+    def test_requests_from_any_metadata_provider_can_be_retried(self, user_db):
         row = self._request(
             user_db, self._user(user_db)["id"], provider_id="1", provider="openlibrary"
         )
 
-        assert self._reopen(user_db) == 0
-        assert user_db.get_request(row["id"])["status"] == "fulfilled"
+        assert self._reopen(user_db) == 1
+        assert user_db.get_request(row["id"])["status"] == "approved"
 
     def test_a_backlog_is_spread_over_passes_oldest_first(self, user_db):
         user_id = self._user(user_db)["id"]
