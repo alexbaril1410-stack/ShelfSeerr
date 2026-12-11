@@ -272,6 +272,12 @@ def sync_delivery_states_from_queue_status(
         task_payload = request_delivery_payloads.get(request_id) or {}
         retry_available = task_payload.get("retry_available")
         if delivery_state == QueueStatus.ERROR and retry_available is False:
+            if (
+                row.get("status") == RequestStatus.APPROVED
+                and row.get("delivery_state", DELIVERY_STATE_NONE) == DELIVERY_STATE_NONE
+                and row.get("release_data") is None
+            ):
+                continue
             raw_status_message = task_payload.get("status_message")
             failure_reason = (
                 raw_status_message.strip()
