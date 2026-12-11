@@ -442,7 +442,7 @@ def test_fulfil_request_queues_as_requesting_user(user_db):
         admin_note="Approved",
     )
 
-    assert fulfilled["status"] == "fulfilled"
+    assert fulfilled["status"] == "approved"
     assert fulfilled["delivery_state"] == "queued"
     assert fulfilled["delivery_updated_at"] is not None
     assert fulfilled["reviewed_by"] == admin["id"]
@@ -471,7 +471,7 @@ def test_fulfil_request_claims_request_before_queue_dispatch(user_db):
     def fake_queue_release(_release_data_arg, _priority, user_id=None, username=None):
         in_flight = user_db.get_request(created["id"])
         assert in_flight is not None
-        assert in_flight["status"] == "fulfilled"
+        assert in_flight["status"] == "approved"
         assert in_flight["delivery_state"] == "queued"
         assert in_flight["reviewed_by"] == admin["id"]
         return True, None
@@ -483,8 +483,8 @@ def test_fulfil_request_claims_request_before_queue_dispatch(user_db):
         queue_release=fake_queue_release,
     )
 
-    assert fulfilled["status"] == "fulfilled"
-    assert user_db.get_request(created["id"])["status"] == "fulfilled"
+    assert fulfilled["status"] == "approved"
+    assert user_db.get_request(created["id"])["status"] == "approved"
 
 
 def test_fulfil_book_level_request_stores_selected_release_data(user_db):
@@ -520,7 +520,7 @@ def test_fulfil_book_level_request_stores_selected_release_data(user_db):
         release_data=selected_release,
     )
 
-    assert fulfilled["status"] == "fulfilled"
+    assert fulfilled["status"] == "approved"
     assert fulfilled["delivery_state"] == "queued"
     assert fulfilled["delivery_updated_at"] is not None
     assert fulfilled["request_level"] == "book"
@@ -550,7 +550,7 @@ def test_reopen_failed_request_reverts_to_pending_from_queued_and_clears_on_refu
         admin_user_id=admin["id"],
         queue_release=lambda *_args, **_kwargs: (True, None),
     )
-    assert fulfilled["status"] == "fulfilled"
+    assert fulfilled["status"] == "approved"
     assert fulfilled["delivery_state"] == "queued"
     assert fulfilled["reviewed_by"] == admin["id"]
 
@@ -560,7 +560,7 @@ def test_reopen_failed_request_reverts_to_pending_from_queued_and_clears_on_refu
         failure_reason="Download failed: Timeout",
     )
     assert reopened is not None
-    assert reopened["status"] == "pending"
+    assert reopened["status"] == "approved"
     assert reopened["delivery_state"] == "none"
     assert reopened["release_data"] is None
     assert reopened["last_failure_reason"] == "Download failed: Timeout"
@@ -576,7 +576,7 @@ def test_reopen_failed_request_reverts_to_pending_from_queued_and_clears_on_refu
         queue_release=lambda *_args, **_kwargs: (True, None),
         release_data=replacement_release,
     )
-    assert refulfilled["status"] == "fulfilled"
+    assert refulfilled["status"] == "approved"
     assert refulfilled["release_data"]["source_id"] == "release-456"
     assert refulfilled["last_failure_reason"] is None
 
@@ -592,9 +592,10 @@ def test_reopen_failed_request_delegates_to_user_db_public_api():
             *,
             failure_reason: str | None = None,
             remember_failed_release: bool = False,
+            reopen_status: str = "approved",
         ) -> dict[str, object]:
-            self.calls.append((request_id, failure_reason, remember_failed_release))
-            return {"id": request_id, "status": "pending"}
+            self.calls.append((request_id, failure_reason, remember_failed_release, reopen_status))
+            return {"id": request_id, "status": reopen_status}
 
     user_db = StubUserDB()
 
@@ -604,9 +605,9 @@ def test_reopen_failed_request_delegates_to_user_db_public_api():
         failure_reason="  Download failed: Timeout  ",
     )
 
-    assert reopened == {"id": 7, "status": "pending"}
+    assert reopened == {"id": 7, "status": "approved"}
     # Service layer passes failure_reason through; normalization happens in UserDB.
-    assert user_db.calls == [(7, "  Download failed: Timeout  ", True)]
+    assert user_db.calls == [(7, "  Download failed: Timeout  ", True, "approved")]
 
 
 def test_reopen_failed_request_does_not_reopen_completed_delivery(user_db):
@@ -629,7 +630,7 @@ def test_reopen_failed_request_does_not_reopen_completed_delivery(user_db):
         admin_user_id=admin["id"],
         queue_release=lambda *_args, **_kwargs: (True, None),
     )
-    assert fulfilled["status"] == "fulfilled"
+    assert fulfilled["status"] == "approved"
 
     user_db.update_request(
         created["id"],
@@ -687,6 +688,36 @@ def test_sync_delivery_states_from_queue_status_updates_matching_fulfilled_reque
     assert refreshed_alice["delivery_state"] == "downloading"
     assert refreshed_alice["delivery_updated_at"] is not None
     assert refreshed_bob["delivery_state"] == "queued"
+
+
+def test_sync_delivery_states_marks_an_approved_request_fulfilled_only_on_complete(user_db):
+    user = user_db.create_user(username="alice")
+    request = user_db.create_request(
+        user_id=user["id"],
+        source_hint="prowlarr",
+        content_type="ebook",
+        request_level="release",
+        policy_mode="request_release",
+        book_data=_book_data(),
+        release_data={"source": "prowlarr", "source_id": "approved-rel", "title": "Approved"},
+        status="approved",
+        delivery_state="queued",
+    )
+
+    updated = sync_delivery_states_from_queue_status(
+        user_db,
+        queue_status={
+            "complete": {
+                "approved-rel": {"id": "approved-rel", "request_id": request["id"]},
+            },
+        },
+        user_id=user["id"],
+    )
+
+    assert [row["id"] for row in updated] == [request["id"]]
+    refreshed = user_db.get_request(request["id"])
+    assert refreshed["status"] == "fulfilled"
+    assert refreshed["delivery_state"] == "complete"
 
 
 def test_sync_delivery_states_from_queue_status_uses_request_id_for_duplicate_source_ids(user_db):
@@ -833,7 +864,7 @@ def test_sync_delivery_states_does_not_blame_the_release_when_the_client_was_unr
     )
 
     refreshed = user_db.get_request(fulfilled_request["id"])
-    assert refreshed["status"] == "pending"  # still reopened
+    assert refreshed["status"] == "approved"  # still eligible for retry
     assert "failed_releases" not in refreshed["book_data"]  # but the release is not held against
 
 
@@ -1087,7 +1118,7 @@ def test_reopening_after_a_failed_download_remembers_the_release(user_db):
         failure_reason="Peer transfer failed: Rejected (01.mp3)",
     )
 
-    assert reopened["status"] == "pending"
+    assert reopened["status"] == "approved"
     assert reopened["book_data"]["failed_releases"] == [
         {"source": "slskd", "source_id": "rejected-release"}
     ]
@@ -1110,7 +1141,7 @@ def test_reopening_records_the_failed_release_in_the_same_write(user_db, monkeyp
         user_db, request_id=request["id"], failure_reason="Download failed"
     )
 
-    assert reopened["status"] == "pending"
+    assert reopened["status"] == "approved"
     assert reopened["book_data"]["failed_releases"] == [
         {"source": "slskd", "source_id": "rejected-release"}
     ]
@@ -1127,7 +1158,7 @@ def test_reopening_after_an_unreachable_client_does_not_blame_the_release(user_d
         failure_reason="Failed to connect to qBittorrent",
     )
 
-    assert reopened["status"] == "pending"
+    assert reopened["status"] == "approved"
     assert "failed_releases" not in reopened["book_data"]
 
 
@@ -1764,7 +1795,7 @@ def test_fulfil_admin_can_override_release_data(user_db):
         release_data=admin_release,
     )
 
-    assert fulfilled["status"] == "fulfilled"
+    assert fulfilled["status"] == "approved"
     assert captured["release_data"]["source_id"] == "admin-picked-123"
     assert fulfilled["release_data"]["source_id"] == "admin-picked-123"
 
@@ -2111,7 +2142,7 @@ def test_reopen_request_refuses_a_fulfilled_request(user_db):
         reopen_request(user_db, request_id=created["id"], admin_user_id=admin["id"])
 
     assert exc_info.value.code == "stale_transition"
-    assert user_db.get_request(created["id"])["status"] == "fulfilled"
+    assert user_db.get_request(created["id"])["status"] == "approved"
 
 
 def test_reopen_request_refuses_when_the_user_already_asked_again(user_db):
@@ -2227,7 +2258,7 @@ def test_reopen_request_reopens_a_fulfilled_request_whose_download_failed(user_d
         user_db, request_id=request_id, admin_user_id=admin["id"], admin_note="[auto] retry"
     )
 
-    assert reopened["status"] == "pending"
+    assert reopened["status"] == "approved"
     assert reopened["delivery_state"] == "none"
     assert reopened["release_data"] is None
     assert reopened["admin_note"] == "[auto] retry"
@@ -2251,7 +2282,7 @@ def test_reopen_request_writes_the_note_in_the_reopening_write(user_db, monkeypa
         user_db, request_id=request_id, admin_user_id=admin["id"], admin_note="Try again"
     )
 
-    assert reopened["status"] == "pending"
+    assert reopened["status"] == "approved"
     assert reopened["admin_note"] == "Try again"
 
 
@@ -2265,4 +2296,4 @@ def test_reopen_request_refuses_a_fulfilled_request_that_is_delivered_or_in_flig
         reopen_request(user_db, request_id=request_id, admin_user_id=admin["id"])
 
     assert exc_info.value.code == "stale_transition"
-    assert user_db.get_request(request_id)["status"] == "fulfilled"
+    assert user_db.get_request(request_id)["status"] == "approved"
