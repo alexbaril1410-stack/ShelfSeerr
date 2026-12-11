@@ -1518,6 +1518,7 @@ def auto_download_request(
     dead_releases: frozenset[tuple[str, str]] = frozenset(),
     recent_failures: frozenset[tuple[str, str]] | None = None,
     recent_releases: list[Release] | None = None,
+    search_mode: str = "historical",
 ) -> AutoDownloadOutcome:
     """Search, strict-match, and queue a single pending request.
 
@@ -1613,23 +1614,21 @@ def auto_download_request(
         nonlocal skipped_pack
         for source_name in sources:
             # The requester's id lets the search plan apply their default languages.
-            _source, releases, search_error = search_source_releases(
-                source_name,
-                searched_book,
-                expand_search=True,
-                content_type=content_type,
-                user_id=coerce_int(request_row.get("user_id"), 0) or None,
-            )
-            if search_error:
-                source_errors.append(f"{source_name}: {search_error}")
-            if source_name == "prowlarr" and recent_releases:
-                known = {(release.source, release.source_id) for release in releases}
-                releases.extend(
-                    release
-                    for release in recent_releases
-                    if release.source == "prowlarr"
-                    and (release.source, release.source_id) not in known
+            if search_mode == "rss":
+                if source_name != "prowlarr":
+                    continue
+                releases = [release for release in (recent_releases or []) if release.source == "prowlarr"]
+                search_error = None
+            else:
+                _source, releases, search_error = search_source_releases(
+                    source_name,
+                    searched_book,
+                    expand_search=True,
+                    content_type=content_type,
+                    user_id=coerce_int(request_row.get("user_id"), 0) or None,
                 )
+                if search_error:
+                    source_errors.append(f"{source_name}: {search_error}")
             match_kwargs: dict[str, Any] = {
                 "content_type": content_type,
                 "min_seeders": min_seeders,
@@ -1744,6 +1743,7 @@ def retry_failed_downloads(
     db_path: str | None = None,
     request_statuses: tuple[str, ...] = ("pending", "approved"),
     reopen_status: str = RequestStatus.APPROVED,
+    search_mode: str = "historical",
 ) -> dict[str, int] | None:
     """Pick another release for requests whose download just failed or stalled.
 
@@ -1792,6 +1792,7 @@ def retry_failed_downloads(
         only_request_ids=ids,
         request_statuses=request_statuses,
         reopen_status=reopen_status,
+        **({"search_mode": search_mode} if search_mode != "historical" else {}),
     )
 
 
@@ -1806,8 +1807,9 @@ def auto_download_pending(
     only_request_ids: frozenset[int] | None = None,
     request_statuses: tuple[str, ...] = ("pending", "approved"),
     reopen_status: str = RequestStatus.APPROVED,
+    search_mode: str = "historical",
 ) -> dict[str, int]:
-    """Run the auto-download pass over all eligible pending requests.
+    """Run the auto-download pass over all eligible requests.
 
     ``only_request_ids`` limits the pass to those requests (the quick retry after a failed
     download), and skips the 7-day reopen.
@@ -1842,7 +1844,7 @@ def auto_download_pending(
     )
     reopened = (
         0
-        if only_request_ids is not None
+        if only_request_ids is not None or search_mode == "rss"
         else reopen_stale_failures(
             user_db,
             cooldown_days=retry_days,
@@ -1893,7 +1895,12 @@ def auto_download_pending(
             or (book_data.get("content_type") if isinstance(book_data, dict) else None)
         )
         if content_type not in sources_by_type:
-            sources_by_type[content_type] = _configured_source_priority(content_type)
+            configured_sources = _configured_source_priority(content_type)
+            sources_by_type[content_type] = (
+                ["prowlarr"] if search_mode == "rss" and "prowlarr" in configured_sources
+                else [] if search_mode == "rss"
+                else configured_sources
+            )
             if not sources_by_type[content_type]:
                 logger.warning(
                     "auto-download: no usable %s release sources configured", content_type
@@ -1921,7 +1928,7 @@ def auto_download_pending(
             summary["skipped"] += 1
             continue
 
-        if "prowlarr" in sources and content_type not in recent_releases_by_type:
+        if search_mode == "rss" and "prowlarr" in sources and content_type not in recent_releases_by_type:
             try:
                 from shelfmark.release_sources import get_source
 
@@ -1958,6 +1965,7 @@ def auto_download_pending(
                 dead_releases=dead_releases,
                 recent_failures=recent_failures,
                 recent_releases=recent_releases_by_type.get(content_type),
+                **({"search_mode": search_mode} if search_mode != "historical" else {}),
             )
         except Exception:
             # One bad request must not take the rest of the pass with it.
@@ -1977,7 +1985,8 @@ def auto_download_pending(
             ),
             summary=summary,
         )
-        _record_search_outcome(user_db, int(row["id"]), outcome.status, datetime.now(UTC))
+        if search_mode == "historical":
+            _record_search_outcome(user_db, int(row["id"]), outcome.status, datetime.now(UTC))
 
     logger.info("auto-download pass complete: %s", summary)
     return summary

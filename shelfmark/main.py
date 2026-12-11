@@ -270,9 +270,9 @@ backend.start()
 # Start the Hardcover wishlist sync + auto-download scheduler (in-process daemon).
 if user_db is not None:
     try:
-        from shelfmark.core import hardcover_scheduler
+        from shelfmark.core import request_scheduler
 
-        hardcover_scheduler.start(user_db, backend.queue_release, _user_db_path)
+        request_scheduler.start(user_db, backend.queue_release, _user_db_path)
     except (ImportError, RuntimeError, OSError) as exc:
         logger.warning("Failed to start Hardcover scheduler: %s", exc)
 

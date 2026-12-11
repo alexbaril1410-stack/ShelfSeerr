@@ -60,16 +60,15 @@ def _ebook_source_options() -> list[dict[str, Any]]:
 
 
 def _sync_now(current_values: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Action-button callback: trigger an immediate sync + auto-download pass."""
-    from shelfmark.core import hardcover_scheduler
+    """Action-button callback: trigger an immediate Hardcover wishlist sync."""
+    from shelfmark.core import request_scheduler
 
-    started = hardcover_scheduler.trigger_async(force=True)
+    started = request_scheduler.trigger_async("hardcover", force=True)
     if not started:
         return {"success": False, "message": "A sync is already running. Try again shortly."}
     return {
         "success": True,
-        "message": "Sync started. New wishlist books will appear as requests; "
-        "matching audiobooks auto-download if enabled.",
+        "message": "Hardcover synchronisation started. New wishlist books will appear as standard requests.",
     }
 
 
@@ -140,9 +139,9 @@ def hardcover_sync_settings() -> list[SettingsField]:
             key="auto_download_heading",
             title="Automatic Downloads",
             description=(
-                "When enabled, pending Hardcover requests (synced from a shelf, or made by a "
-                "user whose request policy lets them download directly) are auto-approved and "
-                "downloaded from the "
+                "When enabled, approved requests are searched independently by the RSS and "
+                "historical-search workers. Pending requests awaiting review are never monitored. "
+                "Downloads are selected from the "
                 "first source in the matching list below that yields a strict title/author/"
                 "format match for the request's content type (ebook formats for ebook "
                 "requests, audiobook formats for audiobook requests). If no confident match "
@@ -153,9 +152,8 @@ def hardcover_sync_settings() -> list[SettingsField]:
             key="AUTO_DOWNLOAD_ENABLED",
             label="Enable automatic downloads",
             description=(
-                "Auto-approve and auto-download matching releases for Hardcover requests. "
-                "Another user's request is only approved this way where their request "
-                "policy already lets them download directly; the rest wait for an admin."
+                "Enable the independent RSS, historical-search and failed-download recovery "
+                "workers. They only process requests already approved by an administrator."
             ),
             default=False,
         ),
@@ -181,6 +179,22 @@ def hardcover_sync_settings() -> list[SettingsField]:
             ),
             options=_ebook_source_options,
             default=[],
+        ),
+        NumberField(
+            key="AUTO_DOWNLOAD_RSS_INTERVAL_MINUTES",
+            label="RSS scan interval (minutes)",
+            description="How often the RSS worker checks recent Prowlarr releases for approved requests.",
+            default=15,
+            min_value=1,
+            max_value=1440,
+        ),
+        NumberField(
+            key="AUTO_DOWNLOAD_SEARCH_INTERVAL_MINUTES",
+            label="Historical search interval (minutes)",
+            description="How often the historical-search worker searches release sources for approved requests.",
+            default=360,
+            min_value=1,
+            max_value=10080,
         ),
         NumberField(
             key="AUTO_DOWNLOAD_MIN_SEEDERS",
