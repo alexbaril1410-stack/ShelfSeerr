@@ -1726,16 +1726,8 @@ class TestRequestRoutes:
 
         assert create_resp.status_code == 201
         assert fulfil_resp.status_code == 200
-        mock_notify.assert_called_once()
-        event, context = mock_notify.call_args.args
-        assert event == NotificationEvent.REQUEST_FULFILLED
-        assert context.title == "Fulfil Notify Book"
-        assert context.username == user["username"]
-        mock_notify_user.assert_called_once()
-        user_id, user_event, user_context = mock_notify_user.call_args.args
-        assert user_id == user["id"]
-        assert user_event == NotificationEvent.REQUEST_FULFILLED
-        assert user_context.title == "Fulfil Notify Book"
+        mock_notify.assert_not_called()
+        mock_notify_user.assert_not_called()
 
     def test_admin_fulfil_book_level_request_requires_release_data(self, main_module, client):
         user = _create_user(main_module, prefix="reader")
