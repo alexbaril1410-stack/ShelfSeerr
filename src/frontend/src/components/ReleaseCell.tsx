@@ -836,7 +836,12 @@ export const ReleaseCell = ({
         </div>
       );
       return scoreTooltip ? (
-        <Tooltip content={scoreTooltip} position="top" interactive className="w-[min(28rem,calc(100vw-2rem))]">
+        <Tooltip
+          content={scoreTooltip}
+          position="top"
+          interactive
+          className="w-[min(28rem,calc(100vw-2rem))]"
+        >
           {scoreContent}
         </Tooltip>
       ) : (
