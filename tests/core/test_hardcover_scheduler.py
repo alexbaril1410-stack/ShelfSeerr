@@ -234,6 +234,31 @@ def test_a_failing_quick_retry_does_not_stop_the_wait(monkeypatch):
     assert clock.now == 3600.0
 
 
+def test_quick_retry_is_scoped_to_approved_requests(monkeypatch):
+    user_db, queue_release = object(), object()
+    recorded = []
+
+    def _retry(db, **kwargs):
+        recorded.append((db, kwargs))
+        return {"queued": 1}
+
+    monkeypatch.setattr("shelfmark.core.auto_download.retry_failed_downloads", _retry)
+    scheduler.configure(user_db, queue_release, "/data/users.db")
+
+    assert scheduler.run_quick_retry() == {"queued": 1}
+    assert recorded == [
+        (
+            user_db,
+            {
+                "queue_release": queue_release,
+                "db_path": "/data/users.db",
+                "request_statuses": ("approved",),
+                "reopen_status": "approved",
+            },
+        )
+    ]
+
+
 def test_the_quick_retry_interval(monkeypatch):
     monkeypatch.setattr(scheduler, "app_config", _Config(AUTO_DOWNLOAD_FAILURE_RETRY_MINUTES=20))
     assert scheduler._quick_retry_interval_seconds() == 1200.0
