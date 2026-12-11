@@ -277,6 +277,18 @@ def register_system_routes(
             logger.error_trace(f"Config error: {e}")
             return jsonify({"error": "Could not load the configuration"}), 500
 
+    @app.route("/api/scheduler/status", methods=["GET"])
+    @admin_required
+    def api_scheduler_status() -> Response | tuple[Response, int]:
+        """Return the independent scheduler workers' latest execution records."""
+        try:
+            from shelfmark.core.request_scheduler import get_status
+
+            return jsonify({"jobs": get_status()})
+        except _IMPORT_OPERATIONAL_ERRORS as exc:
+            logger.error_trace(f"Scheduler status error: {exc}")
+            return jsonify({"error": "Could not load scheduler status"}), 500
+
     @app.route("/api/health", methods=["GET"])
     def api_health() -> Response | tuple[Response, int]:
         """Health check endpoint for container orchestration.

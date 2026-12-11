@@ -14,7 +14,10 @@ _INDEX = '<html><head><base href="/" data-shelfmark-base /></head><body>app</bod
 @pytest.fixture(scope="module")
 def main_module():
     """Import `shelfmark.main` with background startup disabled."""
-    with patch("shelfmark.download.orchestrator.start"):
+    with (
+        patch("shelfmark.download.orchestrator.start"),
+        patch("shelfmark.core.request_scheduler.start"),
+    ):
         import shelfmark.main as main
 
         importlib.reload(main)
@@ -124,3 +127,15 @@ def test_config_reports_an_operational_error(client):
 
     assert resp.status_code == 500
     assert resp.get_json() == {"error": "Could not load the configuration"}
+
+
+def test_scheduler_status_is_admin_only_and_returns_each_worker(main_module, client):
+    expected = {"rss": {"status": "idle"}, "historical": {"status": "idle"}}
+    with (
+        patch.object(main_module, "get_auth_mode", return_value="none"),
+        patch("shelfmark.core.request_scheduler.get_status", return_value=expected),
+    ):
+        response = client.get("/api/scheduler/status")
+
+    assert response.status_code == 200
+    assert response.get_json() == {"jobs": expected}

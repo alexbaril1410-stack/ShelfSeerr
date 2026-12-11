@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import sqlite3
 import threading
 import time
 from datetime import UTC, datetime, timedelta
@@ -50,6 +52,106 @@ def configure(
     """Store shared runtime dependencies; worker execution remains isolated."""
     with _ctx_lock:
         _ctx.update(user_db=user_db, queue_release=queue_release, db_path=db_path)
+    _restore_persisted_state()
+
+
+def _database_path() -> str | None:
+    with _ctx_lock:
+        path = _ctx.get("db_path")
+    return path if isinstance(path, str) and path else None
+
+
+def _restore_persisted_state() -> None:
+    """Restore each worker's last execution record from the application database."""
+    db_path = _database_path()
+    if not db_path:
+        return
+    try:
+        with sqlite3.connect(db_path, timeout=5) as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS scheduler_job_state (
+                    job TEXT PRIMARY KEY,
+                    status TEXT NOT NULL,
+                    last_started_at TEXT,
+                    last_finished_at TEXT,
+                    next_run_at TEXT,
+                    last_result TEXT,
+                    last_error TEXT,
+                    duration_seconds REAL
+                )
+                """
+            )
+            rows = conn.execute(
+                "SELECT job, status, last_started_at, last_finished_at, next_run_at, "
+                "last_result, last_error, duration_seconds FROM scheduler_job_state"
+            ).fetchall()
+    except sqlite3.Error as exc:
+        logger.warning("Could not restore scheduler state: %s", exc)
+        return
+    with _state_lock:
+        for job, status, started, finished, next_run, result, error, duration in rows:
+            if job not in _state:
+                continue
+            restored_status = "interrupted" if status == "running" else status
+            _state[job].update(
+                status=restored_status,
+                last_started_at=started,
+                last_finished_at=finished,
+                next_run_at=next_run,
+                last_result=json.loads(result) if result else None,
+                last_error=(
+                    "The application restarted while this cycle was running."
+                    if status == "running"
+                    else error
+                ),
+                duration_seconds=duration,
+            )
+
+
+def _persist_state(job: str) -> None:
+    """Persist one job's status without coupling its execution to other jobs."""
+    db_path = _database_path()
+    if not db_path:
+        return
+    with _state_lock:
+        row = dict(_state[job])
+    try:
+        with sqlite3.connect(db_path, timeout=5) as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS scheduler_job_state (
+                    job TEXT PRIMARY KEY,
+                    status TEXT NOT NULL,
+                    last_started_at TEXT,
+                    last_finished_at TEXT,
+                    next_run_at TEXT,
+                    last_result TEXT,
+                    last_error TEXT,
+                    duration_seconds REAL
+                )
+                """
+            )
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO scheduler_job_state (
+                    job, status, last_started_at, last_finished_at, next_run_at,
+                    last_result, last_error, duration_seconds
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    job,
+                    row["status"],
+                    row["last_started_at"],
+                    row["last_finished_at"],
+                    row["next_run_at"],
+                    json.dumps(row["last_result"], default=str) if row["last_result"] is not None else None,
+                    row["last_error"],
+                    row["duration_seconds"],
+                ),
+            )
+    except sqlite3.Error as exc:
+        logger.warning("Could not persist scheduler state for %s: %s", job, exc)
 
 
 def _number(value: object, default: float) -> float:
@@ -150,6 +252,7 @@ def run_once(job: str, *, force: bool = False) -> dict[str, Any]:
             last_error=None,
             next_run_at=None,
         )
+    _persist_state(job)
     try:
         if not force and not is_enabled(job):
             result, status = {"status": "disabled"}, "disabled"
@@ -172,6 +275,7 @@ def run_once(job: str, *, force: bool = False) -> dict[str, Any]:
                 last_error=str(exc),
                 duration_seconds=max(0.0, time.monotonic() - monotonic_start),
             )
+        _persist_state(job)
         return {"status": "error", "job": job, "error": str(exc)}
     else:
         finished = datetime.now(UTC)
@@ -187,6 +291,7 @@ def run_once(job: str, *, force: bool = False) -> dict[str, Any]:
                 last_error=None,
                 duration_seconds=max(0.0, time.monotonic() - monotonic_start),
             )
+        _persist_state(job)
         return {"status": status, "job": job, "result": result}
     finally:
         lock.release()
