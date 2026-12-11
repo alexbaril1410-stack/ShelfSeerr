@@ -1194,9 +1194,9 @@ class UserDB:
                     UPDATE download_requests
                     SET status = ?,
                         release_data = ?,
-                        admin_note = NULL,
-                        reviewed_by = NULL,
-                        reviewed_at = NULL,
+                        admin_note = CASE WHEN ? = 'pending' THEN NULL ELSE admin_note END,
+                        reviewed_by = CASE WHEN ? = 'pending' THEN NULL ELSE reviewed_by END,
+                        reviewed_at = CASE WHEN ? = 'pending' THEN NULL ELSE reviewed_at END,
                         delivery_state = 'none',
                         delivery_updated_at = NULL,
                         last_failure_reason = ?
@@ -1205,6 +1205,9 @@ class UserDB:
                     (
                         request_status,
                         self._serialize_json(release_data, "release_data"),
+                        request_status,
+                        request_status,
+                        request_status,
                         last_failure_reason,
                         request_id,
                     ),
