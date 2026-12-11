@@ -2475,11 +2475,7 @@ const ReleaseModalSession = ({
                   return <ErrorState message={currentTabError} />;
                 }
                 if (filteredReleases.length === 0 && !currentTabLoading) {
-                  return (
-                    <>
-                      <EmptyState message={emptyStateMessage} />
-                    </>
-                  );
+                  return <EmptyState message={emptyStateMessage} />;
                 }
 
                 return (
