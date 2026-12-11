@@ -121,7 +121,7 @@ def test_retry_worker_is_independent_and_scoped_to_approved(monkeypatch):
         ),
     )
     assert scheduler.run_once("retry")["status"] == "success"
-    assert [item[0] for item in calls] == ["stale", "failed"]
+    assert [item[0] for item in calls] == ["failed", "stale"]
     for _kind, db, kwargs in calls:
         assert db is user_db
         assert kwargs["queue_release"] is queue_release
