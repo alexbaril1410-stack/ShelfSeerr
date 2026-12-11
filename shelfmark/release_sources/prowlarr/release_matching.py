@@ -343,6 +343,10 @@ def _numeric_title_matches(wanted: list[str], offered: list[str], author_matches
 
 def release_title_matches_book(release: Release, book: Any) -> bool:
     """Match tracker titles while separating title evidence from publication years."""
+    series_name = str(getattr(book, "series_name", None) or "")
+    requested_volume = getattr(book, "series_position", None)
+    expected_volume = _num(requested_volume) if requested_volume is not None else None
+    series_tokens = _title_tokens(series_name) if series_name else []
     requested_titles = [
         getattr(book, "search_title", None),
         getattr(book, "title", None),
@@ -362,6 +366,11 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
             title_values.append(base_title)
         for title_value in title_values:
             tokens = _title_tokens(title_value)
+            # When the metadata title is only the series name, matching that
+            # generic label would accept every prequel/sequel in the series.
+            # Let the explicit series-volume check below decide instead.
+            if expected_volume is not None and series_tokens and tokens == series_tokens:
+                continue
             key = tuple(tokens)
             if tokens and key not in seen_titles:
                 wanted_titles.append(tokens)
@@ -380,11 +389,7 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
     if not offered_titles:
         return False
 
-    series_name = str(getattr(book, "series_name", None) or "")
-    requested_volume = getattr(book, "series_position", None)
-    expected_volume = _num(requested_volume) if requested_volume is not None else None
     joined_title = " ".join(candidate_titles)
-    series_tokens = _title_tokens(series_name) if series_name else []
     author_matches = release_author_matches_book(release, book)
 
     if series_tokens and expected_volume is not None:
