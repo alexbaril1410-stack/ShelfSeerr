@@ -1220,6 +1220,35 @@ class ProwlarrSource(ReleaseSource):
                 for isbn in plan.isbn_candidates
             ]
 
+        # A provider title can carry a trailing volume label ("Hunger Games - Tome 1"),
+        # while trackers often index the actual work without it. The ordinary Prowlarr
+        # searches are deliberately title-only; add one narrow title+author fallback for
+        # this case. This reproduces the useful manual query without disabling identity
+        # validation or changing the normal search mode.
+        if not plan.manual_query and plan.author:
+            volume_suffix = re.compile(
+                r"(?:[\\s._-]+)(?:tome|tom[eé]|t|vol(?:ume)?)\\.?[\\s._-]*0*\\d+(?:\\.\\d+)?\\s*$",
+                re.IGNORECASE,
+            )
+            for candidate_title in (
+                getattr(book, "search_title", None),
+                getattr(book, "title", None),
+            ):
+                candidate_title = str(candidate_title or "").strip()
+                base_title = volume_suffix.sub("", candidate_title).strip(" ._-")
+                if base_title and base_title.casefold() != candidate_title.casefold():
+                    author_query = f"{base_title} {plan.author}".strip()
+                    existing_queries = {variant.title.casefold() for variant in variants}
+                    if author_query.casefold() not in existing_queries:
+                        variants.append(
+                            ReleaseSearchVariant(
+                                title=author_query,
+                                author="",
+                                languages=None,
+                            )
+                        )
+                    break
+
         # Some trackers index a series volume by its series name and volume
         # number, not by the localized standalone book title. Add this targeted
         # query as a fallback so those releases can be discovered at all.
