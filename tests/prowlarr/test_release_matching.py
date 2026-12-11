@@ -414,9 +414,7 @@ def test_hunger_games_spinoffs_are_not_matched_by_series_name_alone():
         _release(
             "Suzanne.Collins.Hunger.Games.La.ballade.du.serpent.et.de.l.oiseau.chanteur.2020.FR.MP3"
         ),
-        _release(
-            "Hunger.Games.Lever.De.Soleil.Sur.La.Moisson.Suzanne.Collins.2025.FR.MP3"
-        ),
+        _release("Hunger.Games.Lever.De.Soleil.Sur.La.Moisson.Suzanne.Collins.2025.FR.MP3"),
     ]
 
     for release in spinoffs:
