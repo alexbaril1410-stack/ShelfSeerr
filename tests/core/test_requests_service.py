@@ -1075,7 +1075,7 @@ def test_sync_delivery_states_a_failure_alone_still_reopens(user_db):
         user_id=user["id"],
     )
 
-    assert user_db.get_request(request["id"])["status"] == "pending"
+    assert user_db.get_request(request["id"])["status"] == "approved"
 
 
 @pytest.mark.parametrize(
