@@ -87,8 +87,25 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.target }}
           cache-to: type=gha,scope=${{ matrix.target }},ignore-error=true
 
+      # Rekor can return transient 5xx errors during transparency-log incidents.
+      # Keep the first failure visible, wait before retrying, and still fail the job
+      # if the second attestation attempt cannot be published.
       - name: Generate artifact attestation for ${{ matrix.target }} image
+        id: attest
         if: github.event_name != 'pull_request'
+        continue-on-error: true
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}${{ matrix.image_name_suffix }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
+      - name: Wait before retrying artifact attestation
+        if: steps.attest.outcome == 'failure'
+        run: sleep 120
+
+      - name: Retry artifact attestation for ${{ matrix.target }} image
+        if: steps.attest.outcome == 'failure'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}${{ matrix.image_name_suffix }}
