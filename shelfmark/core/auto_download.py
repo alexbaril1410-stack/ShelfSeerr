@@ -1736,6 +1736,7 @@ def retry_failed_downloads(
     admin_user_id: int | None = None,
     db_path: str | None = None,
     reopen_status: str = RequestStatus.PENDING,
+    request_statuses: tuple[str, ...] = ("pending", "approved"),
 ) -> dict[str, int] | None:
     """Pick another release for requests whose download just failed or stalled.
 
@@ -1764,7 +1765,9 @@ def retry_failed_downloads(
     pending_after_failure = {
         int(row["id"])
         for row in (
-            user_db.list_requests(status="pending") + user_db.list_requests(status="approved")
+            row
+            for status in request_statuses
+            for row in user_db.list_requests(status=status)
         )
         if row.get("last_failure_reason")
         and str(row.get("delivery_state") or "none").lower() in {"none", ""}
@@ -1783,6 +1786,8 @@ def retry_failed_downloads(
         admin_user_id=admin_user_id,
         db_path=db_path,
         only_request_ids=ids,
+        request_statuses=request_statuses,
+        reopen_status=reopen_status,
     )
 
 
