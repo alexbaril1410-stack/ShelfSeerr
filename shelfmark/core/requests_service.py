@@ -296,13 +296,12 @@ def sync_delivery_states_from_queue_status(
                 updated.append(reopened)
                 continue
 
-        if (
-            row.get("delivery_state", DELIVERY_STATE_NONE) == delivery_state
-            and not (
-                delivery_state == QueueStatus.COMPLETE
-                and row.get("status") == RequestStatus.APPROVED
-            )
-        ):
+        already_current = row.get("delivery_state", DELIVERY_STATE_NONE) == delivery_state
+        needs_fulfilled_status = (
+            delivery_state == QueueStatus.COMPLETE
+            and row.get("status") == RequestStatus.APPROVED
+        )
+        if already_current and not needs_fulfilled_status:
             continue
 
         updates: dict[str, Any] = {
