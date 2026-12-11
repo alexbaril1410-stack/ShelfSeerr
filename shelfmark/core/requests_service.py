@@ -206,7 +206,7 @@ def sync_delivery_states_from_queue_status(
     queue_status: dict[str, dict[str, Any]],
     user_id: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Persist delivery-state transitions for fulfilled requests based on queue status."""
+    """Persist delivery states and mark requests fulfilled only after queue completion."""
     # Runs on every status poll. With no task in the queue nothing can change, so skip
     # reading (and parsing) the whole fulfilled-request history.
     if not any(queue_status.get(status_key) for status_key in QueueStatus):
@@ -584,7 +584,7 @@ def reopen_request(
                 request_row.get("content_type") or book_data.get("content_type")
             ),
         )
-        if duplicate is not None:
+        if duplicate is not None and int(duplicate["id"]) != request_id:
             msg = "Duplicate pending request exists for this title/author/content_type"
             raise RequestServiceError(msg, status_code=409, code="duplicate_pending_request")
 
