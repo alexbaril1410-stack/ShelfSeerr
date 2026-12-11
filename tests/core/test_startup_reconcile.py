@@ -112,7 +112,7 @@ def test_a_recently_interrupted_download_is_closed_out_and_its_request_reopened(
     assert row["final_status"] == "error"
     assert row["status_message"] == "Interrupted"
     stored = user_db.get_request(request["id"])
-    assert stored["status"] == "pending"
+    assert stored["status"] == "approved"
     assert stored["delivery_state"] == "none"
     assert stored["release_data"] is None
     assert "restart" in stored["last_failure_reason"]
@@ -193,7 +193,7 @@ def test_a_recent_request_stuck_queued_with_no_history_is_reopened(db):
 
     assert _run(user_db, history) == {"marked": 0, "reopened": 1}
 
-    assert user_db.get_request(recent["id"])["status"] == "pending"
+    assert user_db.get_request(recent["id"])["status"] == "approved"
     assert user_db.get_request(old["id"])["status"] == "fulfilled"
 
 
@@ -309,7 +309,7 @@ def test_a_request_with_no_row_that_says_it_is_in_flight_is_reopened(db, state):
 
     assert _run(user_db, history) == {"marked": 0, "reopened": 1}
 
-    assert user_db.get_request(request["id"])["status"] == "pending"
+    assert user_db.get_request(request["id"])["status"] == "approved"
 
 
 @pytest.mark.parametrize("state", ["complete", "error", "cancelled", "none"])
