@@ -842,7 +842,6 @@ const ReleaseModalSession = ({
     releasesBySource,
     loadingBySource,
     errorBySource,
-    expandedBySource,
     searchStatus,
     formatFilter,
     setFormatFilter,
@@ -856,7 +855,6 @@ const ReleaseModalSession = ({
     toggleManualQuery,
     applyCurrentFilters,
     runManualSearch,
-    expandSearch,
     isIndexerFilterInitialized,
   } = useReleaseSearchSession({
     book,
@@ -2480,26 +2478,6 @@ const ReleaseModalSession = ({
                   return (
                     <>
                       <EmptyState message={emptyStateMessage} />
-                      {/* Action button - plugin-defined or default expand search */}
-                      {(columnConfig.action_button ||
-                        (!expandedBySource[activeTab] &&
-                          releasesBySource[activeTab]?.search_info?.[activeTab]?.search_type &&
-                          !['title_author', 'expanded'].includes(
-                            releasesBySource[activeTab]?.search_info?.[activeTab]?.search_type ??
-                              '',
-                          ))) && (
-                        <div className="py-3 text-center">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              void expandSearch();
-                            }}
-                            className="hover-action rounded-full px-3 py-1.5 text-sm text-zinc-500 transition-all duration-200 dark:text-zinc-400"
-                          >
-                            {t(columnConfig.action_button?.label ?? 'Expand search')}
-                          </button>
-                        </div>
-                      )}
                     </>
                   );
                 }
@@ -2531,33 +2509,6 @@ const ReleaseModalSession = ({
                         />
                       ))}
                     </div>
-                    {/* Action button - plugin-defined or default expand search */}
-                    {!currentTabLoading &&
-                      (columnConfig.action_button ||
-                        (!expandedBySource[activeTab] &&
-                          releasesBySource[activeTab]?.search_info?.[activeTab]?.search_type &&
-                          !['title_author', 'expanded'].includes(
-                            releasesBySource[activeTab]?.search_info?.[activeTab]?.search_type ??
-                              '',
-                          ))) && (
-                        <div
-                          className="animate-pop-up py-3 text-center"
-                          style={{
-                            animationDelay: `${filteredReleases.length * 30}ms`,
-                            animationFillMode: 'both',
-                          }}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              void expandSearch();
-                            }}
-                            className="hover-action rounded-full px-3 py-1.5 text-sm text-zinc-500 transition-all duration-200 dark:text-zinc-400"
-                          >
-                            {t(columnConfig.action_button?.label ?? 'Expand search')}
-                          </button>
-                        </div>
-                      )}
                     {/* Expanding search - show skeleton below existing results */}
                     {currentTabLoading && filteredReleases.length > 0 && <ReleaseSkeleton />}
                   </>
