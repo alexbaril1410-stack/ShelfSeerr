@@ -20,6 +20,7 @@ import math
 import re
 import sqlite3
 import statistics
+import threading
 import time
 import unicodedata
 from dataclasses import dataclass, replace
@@ -73,6 +74,10 @@ if TYPE_CHECKING:
     from shelfmark.release_sources import Release
 
 logger = setup_logger(__name__)
+
+# RSS and historical workers can search in parallel. Serialize only the short database
+# claim + queue dispatch so both workers cannot enqueue the same approved request.
+_auto_download_dispatch_lock = threading.Lock()
 
 # Admin note on a pending request auto-download closed because the library already has it.
 # "[auto]" marks an admin action no person took; the note is all a request records about why.
@@ -1677,13 +1682,14 @@ def auto_download_request(
                 continue
 
             try:
-                fulfil_request(
-                    user_db,
-                    request_id=request_id,
-                    admin_user_id=admin_user_id,
-                    queue_release=queue_release,
-                    release_data=release_data,
-                )
+                with _auto_download_dispatch_lock:
+                    fulfil_request(
+                        user_db,
+                        request_id=request_id,
+                        admin_user_id=admin_user_id,
+                        queue_release=queue_release,
+                        release_data=release_data,
+                    )
             except RequestServiceError as exc:
                 logger.warning("auto-download: fulfil failed for request %s: %s", request_id, exc)
                 return AutoDownloadOutcome(request_id, "error", str(exc), source=source_name)

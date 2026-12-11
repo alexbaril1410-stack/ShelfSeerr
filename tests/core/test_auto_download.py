@@ -3842,6 +3842,7 @@ class TestRecentReleaseFeedMatching:
             queue_release=_queue,
             admin_user_id=admin["id"],
             recent_releases=[release],
+            search_mode="rss",
         )
         return outcome, queued, searched
 
@@ -3852,7 +3853,7 @@ class TestRecentReleaseFeedMatching:
 
         assert outcome.status == "queued"
         assert queued == ["rss-match"]
-        assert searched == ["prowlarr"]
+        assert searched == []
 
     def test_a_recent_release_for_another_volume_is_rejected(self, user_db, monkeypatch):
         release = _release(source_id="rss-volume-2", title="Dungeon Crawler Carl 2 - Matt Dinniman")

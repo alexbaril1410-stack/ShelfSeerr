@@ -160,3 +160,21 @@ def test_job_exception_is_recorded_without_poisoning_other_jobs(monkeypatch):
     assert scheduler.run_once("rss")["status"] == "error"
     assert scheduler.get_status()["rss"]["last_error"] == "RSS provider unavailable"
     assert scheduler.run_once("hardcover")["status"] == "success"
+
+
+def test_execution_state_survives_a_scheduler_restart(tmp_path):
+    database = str(tmp_path / "users.db")
+    scheduler.configure(object(), object(), database)
+    scheduler._state["rss"].update(
+        status="success",
+        last_started_at="2026-12-11T10:00:00+00:00",
+        last_finished_at="2026-12-11T10:00:02+00:00",
+        last_result={"queued": 2},
+    )
+    scheduler._persist_state("rss")
+    scheduler._state["rss"].update(status="idle", last_result=None)
+
+    scheduler._restore_persisted_state()
+
+    assert scheduler._state["rss"]["status"] == "success"
+    assert scheduler._state["rss"]["last_result"] == {"queued": 2}
