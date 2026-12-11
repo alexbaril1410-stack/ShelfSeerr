@@ -1382,3 +1382,25 @@ export const updateSelfUser = async (
     body: JSON.stringify(data),
   });
 };
+
+
+export interface SchedulerJobStatus {
+  name: string;
+  status: string;
+  enabled: boolean;
+  interval_seconds: number;
+  last_started_at: string | null;
+  last_finished_at: string | null;
+  next_run_at: string | null;
+  last_result: Record<string, unknown> | null;
+  last_error: string | null;
+  duration_seconds: number | null;
+}
+
+export interface SchedulerStatusResponse {
+  jobs: Record<string, SchedulerJobStatus>;
+}
+
+export const getSchedulerStatus = async (): Promise<SchedulerStatusResponse> => {
+  return fetchJSON<SchedulerStatusResponse>(`${API_BASE}/scheduler/status`);
+};

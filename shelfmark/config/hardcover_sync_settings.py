@@ -7,6 +7,7 @@ from typing import Any
 from shelfmark.core.settings_registry import (
     ActionButton,
     CheckboxField,
+    CustomComponentField,
     HeadingField,
     NumberField,
     OrderableListField,
@@ -324,6 +325,12 @@ def hardcover_sync_settings() -> list[SettingsField]:
             default=67,
             min_value=0,
             max_value=100,
+        ),
+        CustomComponentField(
+            key="scheduler_status_panel",
+            component="scheduler_status",
+            label="Scheduler status",
+            description="Live status of the independent automation workers.",
         ),
         ActionButton(
             key="rss_now",
