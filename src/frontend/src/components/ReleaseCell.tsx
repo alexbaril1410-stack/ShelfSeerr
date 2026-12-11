@@ -723,7 +723,7 @@ export const ReleaseCell = ({
         unknown: 'Résultat incertain',
       };
       const scoreTooltip = isCustomScore ? (
-        <div className="flex max-h-80 flex-col gap-2 overflow-y-auto">
+        <div className="flex max-h-[70vh] flex-col gap-2 overflow-y-auto pr-1">
           <div className="flex items-start justify-between gap-3 border-b border-(--border-muted) pb-2">
             <div className="min-w-0">
               <div className="font-semibold">Détail du score</div>
