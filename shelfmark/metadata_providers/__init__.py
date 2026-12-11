@@ -229,6 +229,8 @@ class BookMetadata:
     # Alternative titles by language (for localized searches)
     # Maps language code (e.g., "de", "German") to localized title
     titles_by_language: dict[str, str] = field(default_factory=dict)
+    # Canonical/alternate titles for works in the same series, keyed by provider book ID.
+    series_titles: dict[str, list[str]] = field(default_factory=dict)
 
 
 def group_languages_by_localized_title(

@@ -3242,6 +3242,22 @@ class HardcoverProvider(MetadataProvider):
                         id
                         name
                         primary_books_count
+                        book_series(
+                            order_by: [{position: asc_nulls_last}, {book_id: asc}]
+                        ) {
+                            book {
+                                id
+                                title
+                                subtitle
+                                editions(
+                                    distinct_on: language_id
+                                    order_by: [{language_id: asc}, {users_count: desc}]
+                                    limit: 100
+                                ) {
+                                    title
+                                }
+                            }
+                        }
                     }
                 }
                 editions(
@@ -3681,10 +3697,35 @@ class HardcoverProvider(MetadataProvider):
         description = book.get("description")
         full_description = _combine_headline_description(headline, description)
 
-        # Extract series info from featured_book_series
+        # Extract series information and the canonical title catalogue for the work's series.
         series_id, series_name, series_position, series_count = _featured_series_fields(
             book.get("featured_book_series")
         )
+        series_titles: dict[str, list[str]] = {}
+        featured_series = book.get("featured_book_series")
+        series_data = featured_series.get("series") if isinstance(featured_series, dict) else None
+        series_rows = series_data.get("book_series", []) if isinstance(series_data, dict) else []
+        if isinstance(series_rows, list):
+            for row in series_rows:
+                member = row.get("book") if isinstance(row, dict) else None
+                if not isinstance(member, dict):
+                    continue
+                aliases: list[str] = []
+                for key in ("title", "subtitle"):
+                    value = str(member.get(key) or "").strip()
+                    if value and value not in aliases:
+                        aliases.append(value)
+                editions = member.get("editions", [])
+                if isinstance(editions, list):
+                    for edition in editions:
+                        if not isinstance(edition, dict):
+                            continue
+                        value = str(edition.get("title") or "").strip()
+                        if value and value not in aliases:
+                            aliases.append(value)
+                member_id = str(member.get("id") or "")
+                if member_id and aliases:
+                    series_titles[member_id] = aliases
 
         # Extract titles by language from editions
         # This allows searching with localized titles when language filter is active
@@ -3755,6 +3796,7 @@ class HardcoverProvider(MetadataProvider):
             series_name=series_name,
             series_position=series_position,
             series_count=series_count,
+            series_titles=series_titles,
             titles_by_language=titles_by_language,
             display_fields=display_fields,
         )

@@ -102,9 +102,9 @@ def _compare(actual: Any, operator: str, expected: Any) -> MatchState:
     elif operator == "not_equals":
         matched = actual_text != expected_text
     elif operator == "contains":
-        matched = expected_text in actual_text
+        matched = _normalise_release_text(expected) in _normalise_release_text(actual)
     elif operator == "not_contains":
-        matched = expected_text not in actual_text
+        matched = _normalise_release_text(expected) not in _normalise_release_text(actual)
     elif operator == "regex":
         try:
             matched = re.search(str(expected), str(actual), re.IGNORECASE) is not None

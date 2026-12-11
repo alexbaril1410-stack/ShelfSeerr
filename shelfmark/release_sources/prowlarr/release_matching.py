@@ -341,12 +341,70 @@ def _numeric_title_matches(wanted: list[str], offered: list[str], author_matches
     return author_matches and index <= 3
 
 
+def _series_title_has_no_work_suffix(
+    candidate_titles: list[str], series_tokens: list[str], book: Any
+) -> bool:
+    """Accept an unnumbered series-title release only when no other work title follows it."""
+    author_tokens = _author_tokens(book)
+    technical_tokens = {
+        "fr",
+        "fra",
+        "french",
+        "vf",
+        "vff",
+        "vfq",
+        "multi",
+        "eng",
+        "english",
+        "epub",
+        "pdf",
+        "mobi",
+        "azw",
+        "azw3",
+        "cbz",
+        "cbr",
+        "mp3",
+        "m4b",
+        "flac",
+        "aac",
+        "opus",
+        "ogg",
+        "notag",
+        "toner",
+        "scantrad",
+    }
+    for candidate in candidate_titles:
+        offered = _title_tokens(candidate)
+        for start in range(len(offered) - len(series_tokens) + 1):
+            if offered[start : start + len(series_tokens)] != series_tokens:
+                continue
+            suffix = offered[start + len(series_tokens) :]
+            if author_tokens:
+                width = len(author_tokens)
+                for index in range(len(suffix) - width + 1):
+                    if suffix[index : index + width] == author_tokens:
+                        del suffix[index : index + width]
+                        break
+            suffix = [
+                token
+                for token in suffix
+                if token not in technical_tokens
+                and not token.isdigit()
+                and not re.fullmatch(r"\d+(?:kbps|kbit|mbps)", token)
+            ]
+            if not suffix:
+                return True
+    return False
+
+
 def release_title_matches_book(release: Release, book: Any) -> bool:
     """Match tracker titles while separating title evidence from publication years."""
     series_name = str(getattr(book, "series_name", None) or "")
     requested_volume = getattr(book, "series_position", None)
     expected_volume = _num(requested_volume) if requested_volume is not None else None
     series_tokens = _title_tokens(series_name) if series_name else []
+    series_catalogue = getattr(book, "series_titles", {}) or {}
+    requested_member_id = str(getattr(book, "provider_id", "") or "")
     requested_titles = [
         getattr(book, "search_title", None),
         getattr(book, "title", None),
@@ -375,6 +433,17 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
             if tokens and key not in seen_titles:
                 wanted_titles.append(tokens)
                 seen_titles.add(key)
+    # Include the target work's canonical title, subtitle and edition titles.
+    if isinstance(series_catalogue, dict) and requested_member_id:
+        aliases = series_catalogue.get(requested_member_id, [])
+        if isinstance(aliases, list):
+            for alias in aliases:
+                tokens = _title_tokens(alias)
+                key = tuple(tokens)
+                if len(tokens) >= 2 and key not in seen_titles:
+                    wanted_titles.append(tokens)
+                    seen_titles.add(key)
+
     if not wanted_titles:
         # A series name alone is not enough to identify a numbered book.
         # The generic series title is deliberately removed from wanted_titles
@@ -394,9 +463,15 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
                 return False
             joined_title = " ".join(candidate_titles)
             relation = _volume_relation(joined_title, series_name, expected_volume)
-            return relation in {"exact", "included", "split-edition"} or (
-                relation == "missing" and _is_bundle_title(joined_title)
-            )
+            if relation in {"exact", "included", "split-edition"}:
+                return True
+            if relation == "missing" and _is_bundle_title(joined_title):
+                return True
+            if relation == "missing":
+                return release_author_matches_book(
+                    release, book
+                ) and _series_title_has_no_work_suffix(candidate_titles, series_tokens, book)
+            return False
         return True
 
     candidate_titles = [
@@ -413,6 +488,24 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
     joined_title = " ".join(candidate_titles)
     author_matches = release_author_matches_book(release, book)
 
+    # A title belonging to a different known work in this exact series is a
+    # positive contradiction, even when the release omits an explicit volume number.
+    if isinstance(series_catalogue, dict) and series_catalogue:
+        for member_id, aliases in series_catalogue.items():
+            if str(member_id) == requested_member_id:
+                continue
+            values = aliases if isinstance(aliases, list) else [aliases]
+            for alias in values:
+                tokens = _title_tokens(alias)
+                if len(tokens) < 2:
+                    continue
+                # Require the requested author evidence to avoid unrelated
+                # books with coincidentally identical subtitles.
+                if author_matches and any(
+                    _contains_title(offered, tokens) for offered in offered_titles
+                ):
+                    return False
+
     if series_tokens and expected_volume is not None:
         has_series = any(_contains_title(offered, series_tokens) for offered in offered_titles)
         if has_series:
@@ -421,6 +514,26 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
                 return True
             if relation == "missing" and _is_bundle_title(joined_title):
                 return True
+            if relation == "missing":
+                specific_title = False
+                for wanted in wanted_titles:
+                    if wanted[: len(series_tokens)] == series_tokens:
+                        remainder = [
+                            token
+                            for token in wanted[len(series_tokens) :]
+                            if token not in {"t", "tome", "vol", "volume", "book", "livre"}
+                            and not token.isdigit()
+                        ]
+                        if remainder:
+                            specific_title = True
+                            break
+                    else:
+                        specific_title = True
+                        break
+                if not specific_title:
+                    return author_matches and _series_title_has_no_work_suffix(
+                        candidate_titles, series_tokens, book
+                    )
             if relation == "different":
                 return False
 

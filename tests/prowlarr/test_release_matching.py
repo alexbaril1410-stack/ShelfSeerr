@@ -405,6 +405,30 @@ def test_hunger_games_first_volume_release_is_identified_and_sequels_rejected():
     assert classify_release_identity(third_volume, book).status == IdentityStatus.REJECTED
 
 
+def test_named_other_series_works_are_rejected_without_volume_number():
+    book = _book("Hunger Games", "Suzanne Collins")
+    book.series_name = "Hunger Games"
+    book.series_position = 1
+    book.series_titles = {
+        "target": ["Hunger Games"],
+        "2": ["L'Embrasement", "Catching Fire"],
+        "3": ["La Révolte", "Mockingjay"],
+        "4": [
+            "La Ballade du serpent et de l'oiseau chanteur",
+            "The Ballad of Songbirds and Snakes",
+        ],
+        "5": ["Lever de soleil sur la moisson", "Sunrise on the Reaping"],
+    }
+    releases = [
+        "Hunger.Games.L.Embrasement.Suzanne.Collins.FR.MP3",
+        "Suzanne.Collins.Hunger.Games.La.Ballade.du.serpent.et.de.l.oiseau.chanteur.FR.MP3",
+        "Hunger.Games.Lever.de.Soleil.sur.la.Moisson.Suzanne.Collins.FR.MP3",
+    ]
+    for title in releases:
+        verdict = classify_release_identity(_release(title), book)
+        assert verdict.status == IdentityStatus.REJECTED
+
+
 def test_hunger_games_spinoffs_are_not_matched_by_series_name_alone():
     book = _book("Hunger Games - Tome 1", "Suzanne Collins")
     book.series_name = "Hunger Games"
