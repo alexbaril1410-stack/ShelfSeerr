@@ -3766,6 +3766,24 @@ class TestOwnerPolicyGate:
 
         assert self._run(user_db, admin)["queued"] == 1
 
+    def test_an_approved_request_can_be_retried_after_approval_policy(self, user_db, monkeypatch):
+        self._setup(monkeypatch, policy=self.APPROVAL)
+        admin = user_db.create_user(username="admin", role="admin")
+        reader = user_db.create_user(username="reader", role="user")
+        row = _pending_request(user_db, reader["id"])
+        user_db.update_request(row["id"], status="approved")
+
+        summary = auto_download.auto_download_pending(
+            user_db,
+            queue_release=self._queue,
+            admin_user_id=admin["id"],
+            request_statuses=("approved",),
+            reopen_status="approved",
+        )
+
+        assert summary["queued"] == 1
+        assert user_db.get_request(row["id"])["status"] == "fulfilled"
+
     @pytest.mark.parametrize(("policy", "reopened"), [(APPROVAL, 0), (DIRECT, 1)])
     def test_a_failed_download_is_only_reopened_when_the_pass_could_fulfil_it(
         self, user_db, monkeypatch, policy, reopened
