@@ -792,7 +792,7 @@ def test_sync_delivery_states_reopens_fulfilled_request_when_error_is_not_retrya
 
     assert [row["id"] for row in updated] == [fulfilled_request["id"]]
     refreshed = user_db.get_request(fulfilled_request["id"])
-    assert refreshed["status"] == "pending"
+    assert refreshed["status"] == "approved"
     assert refreshed["delivery_state"] == "none"
     assert refreshed["release_data"] is None
     assert refreshed["last_failure_reason"] == "Staged retry source no longer exists"
@@ -909,7 +909,7 @@ def test_sync_delivery_states_does_not_blame_the_release_when_the_client_refused
     )
 
     refreshed = user_db.get_request(fulfilled_request["id"])
-    assert refreshed["status"] == "pending"
+    assert refreshed["status"] == "approved"
     assert "failed_releases" not in refreshed["book_data"]
 
 
@@ -944,7 +944,7 @@ def test_sync_delivery_states_still_blames_a_release_whose_link_is_forbidden(use
     )
 
     refreshed = user_db.get_request(fulfilled_request["id"])
-    assert refreshed["status"] == "pending"
+    assert refreshed["status"] == "approved"
     assert [r.get("source_id") for r in refreshed["book_data"]["failed_releases"]] == ["dead-link"]
 
 
