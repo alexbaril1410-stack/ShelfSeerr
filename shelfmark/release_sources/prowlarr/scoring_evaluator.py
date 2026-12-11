@@ -408,7 +408,7 @@ def build_book_context(book: Any, requested_volume: Any = None) -> dict[str, Any
         # title is only the series name plus its volume suffix, score the
         # underlying work title and let the volume criterion score separately.
         base_title = re.sub(
-            r"(?:[\\s._-]+)(?:tome|tom[eé]|t|vol(?:ume)?)\\.?[\\s._-]*0*\\d+(?:\\.\\d+)?\\s*$",
+            r"(?:[\s._-]+)(?:tome|tom[eé]|t|vol(?:ume)?)\.?[\s._-]*0*\d+(?:\.\d+)?\s*$",
             "",
             str(title),
             flags=re.IGNORECASE,
