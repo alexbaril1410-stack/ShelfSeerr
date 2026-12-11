@@ -449,7 +449,7 @@ class TestAutoDownloadRequest:
         assert searched == [("first", reader["id"]), ("second", reader["id"])]
 
         stored = user_db.get_request(row["id"])
-        assert stored["status"] == "fulfilled"
+        assert stored["status"] == "approved"
         assert stored["delivery_state"] == "queued"
         assert stored["reviewed_by"] == admin["id"]
         assert stored["release_data"]["source_id"] == "good"
@@ -3586,7 +3586,7 @@ class TestSettleDeliveryStatesFromHistory:
         )
 
         assert reopened == 1
-        assert user_db.get_request(rid)["status"] == "pending"
+        assert user_db.get_request(rid)["status"] == "approved"
 
 
 class TestHistoryOrder:
@@ -3802,7 +3802,7 @@ class TestOwnerPolicyGate:
             )
             == reopened
         )
-        expected = "pending" if reopened else "fulfilled"
+        expected = "approved" if reopened else "fulfilled"
         assert user_db.get_request(row["id"])["status"] == expected
 
 
