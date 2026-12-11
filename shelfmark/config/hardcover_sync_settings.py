@@ -59,6 +59,27 @@ def _ebook_source_options() -> list[dict[str, Any]]:
     return _source_options("ebook")
 
 
+def _trigger_scheduler_cycle(job: str, label: str) -> dict[str, Any]:
+    """Start one scheduler worker manually, without coupling it to the others."""
+    from shelfmark.core import request_scheduler
+
+    if not request_scheduler.trigger_async(job, force=True):
+        return {"success": False, "message": f"{label} is already running. Try again shortly."}
+    return {"success": True, "message": f"{label} started."}
+
+
+def _run_rss_now(current_values: dict[str, Any] | None = None) -> dict[str, Any]:
+    return _trigger_scheduler_cycle("rss", "RSS scan")
+
+
+def _run_historical_now(current_values: dict[str, Any] | None = None) -> dict[str, Any]:
+    return _trigger_scheduler_cycle("historical", "Historical search")
+
+
+def _run_retry_now(current_values: dict[str, Any] | None = None) -> dict[str, Any]:
+    return _trigger_scheduler_cycle("retry", "Failed-download recovery")
+
+
 def _sync_now(current_values: dict[str, Any] | None = None) -> dict[str, Any]:
     """Action-button callback: trigger an immediate Hardcover wishlist sync."""
     from shelfmark.core import request_scheduler
@@ -297,9 +318,27 @@ def hardcover_sync_settings() -> list[SettingsField]:
             max_value=100,
         ),
         ActionButton(
+            key="rss_now",
+            label="Run RSS scan now",
+            description="Run only the RSS discovery cycle immediately.",
+            callback=_run_rss_now,
+        ),
+        ActionButton(
+            key="historical_now",
+            label="Run historical search now",
+            description="Run only the historical release-search cycle immediately.",
+            callback=_run_historical_now,
+        ),
+        ActionButton(
+            key="retry_now",
+            label="Retry failed downloads now",
+            description="Run only the failed-download recovery cycle immediately.",
+            callback=_run_retry_now,
+        ),
+        ActionButton(
             key="sync_now",
             label="Sync now",
-            description="Run a sync + auto-download pass immediately (uses saved settings).",
+            description="Synchronise the configured Hardcover shelves immediately.",
             style="primary",
             callback=_sync_now,
         ),
