@@ -1172,8 +1172,9 @@ def reopen_stale_failures(
     only_kinds: frozenset[str] | None = None,
     reopened_ids: list[int] | None = None,
     owner_policy: OwnerPolicy | None = None,
+    reopen_status: str = RequestStatus.PENDING,
 ) -> int:
-    """Return synced requests whose download never arrived to pending once the cooldown passes.
+    """Return requests whose failed delivery can be retried once the cooldown passes.
 
     ``failure_cooldown`` shortens the wait for a download that itself failed or that the stall
     timer ended (a dead release says nothing about when the book will turn up, so another
@@ -1266,7 +1267,7 @@ def reopen_stale_failures(
             )
             reason = f"Retrying after a {wait} cooldown ({kind}; delivery was {state})"
             result = user_db.reopen_failed_request(
-                request_id, failure_reason=reason, reopen_status=RequestStatus.APPROVED
+                request_id, failure_reason=reason, reopen_status=reopen_status
             )
         except sqlite3.Error as exc:
             logger.warning("auto-download: could not reopen request %s: %s", request_id, exc)
@@ -1734,6 +1735,8 @@ def retry_failed_downloads(
     provider_filter: str | None = None,
     admin_user_id: int | None = None,
     db_path: str | None = None,
+    request_statuses: tuple[str, ...] = ("pending", "approved"),
+    reopen_status: str = RequestStatus.PENDING,
 ) -> dict[str, int] | None:
     """Pick another release for requests whose download just failed or stalled.
 
@@ -1755,12 +1758,14 @@ def retry_failed_downloads(
         only_kinds=frozenset({_FAILED, _STALLED}),
         reopened_ids=reopened_ids,
         owner_policy=owner_policy,
+        reopen_status=reopen_status,
     )
     # A failed download the status poll already reopened is pending with no release; those
     # are searched here as well, so they are not left for the next full pass.
     pending_after_failure = {
         int(row["id"])
-        for row in user_db.list_requests(status="approved")
+        for status in request_statuses
+        for row in user_db.list_requests(status=status)
         if row.get("last_failure_reason")
         and str(row.get("delivery_state") or "none").lower() in {"none", ""}
         and isinstance(row.get("book_data"), dict)
@@ -1778,6 +1783,8 @@ def retry_failed_downloads(
         admin_user_id=admin_user_id,
         db_path=db_path,
         only_request_ids=ids,
+        request_statuses=request_statuses,
+        reopen_status=reopen_status,
     )
 
 
@@ -1790,6 +1797,8 @@ def auto_download_pending(
     db_path: str | None = None,
     ignore_backoff: bool = False,
     only_request_ids: frozenset[int] | None = None,
+    request_statuses: tuple[str, ...] = ("pending", "approved"),
+    reopen_status: str = RequestStatus.PENDING,
 ) -> dict[str, int]:
     """Run the auto-download pass over all eligible pending requests.
 
@@ -1833,6 +1842,7 @@ def auto_download_pending(
             db_path=db_path,
             provider_filter=provider_filter,
             owner_policy=owner_policy,
+            reopen_status=reopen_status,
         )
     )
     if reopened:
@@ -1845,7 +1855,7 @@ def auto_download_pending(
     min_seeders = coerce_int(app_config.get("AUTO_DOWNLOAD_MIN_SEEDERS", 1), 1)
     sources_by_type: dict[str, list[str]] = {}
 
-    pending = user_db.list_requests(status="approved")
+    pending = [row for status in request_statuses for row in user_db.list_requests(status=status)]
     summary = dict(zeros)
     providers: dict[str, Any] = {}
     recent_releases_by_type: dict[str, list[Release]] = {}
