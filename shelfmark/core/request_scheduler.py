@@ -12,6 +12,7 @@ from shelfmark.core.logger import setup_logger
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
     from shelfmark.core.user_db import UserDB
 
 logger = setup_logger(__name__)
@@ -131,6 +132,7 @@ def run_once(job: str, *, force: bool = False) -> dict[str, Any]:
                 last_result=result, last_error=None,
                 duration_seconds=max(0.0, time.monotonic() - monotonic_start),
             )
+    else:
         return {"status": status, "job": job, "result": result}
     except Exception as exc:
         finished = datetime.now(UTC)
