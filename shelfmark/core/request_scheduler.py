@@ -230,17 +230,23 @@ def _execute(job: str) -> Any:
             retry_stale_downloads,
         )
 
-        retry_options = {
-            "queue_release": queue_release,
-            "db_path": db_path,
-            "request_statuses": ("approved",),
-            "reopen_status": "approved",
-            "search_mode": "historical",
-        }
-        return {
-            "stale": retry_stale_downloads(user_db, **retry_options),
-            "failed": retry_failed_downloads(user_db, **retry_options),
-        }
+        stale = retry_stale_downloads(
+            user_db,
+            queue_release=queue_release,
+            db_path=db_path,
+            request_statuses=("approved",),
+            reopen_status="approved",
+            search_mode="historical",
+        )
+        failed = retry_failed_downloads(
+            user_db,
+            queue_release=queue_release,
+            db_path=db_path,
+            request_statuses=("approved",),
+            reopen_status="approved",
+            search_mode="historical",
+        )
+        return {"stale": stale, "failed": failed}
     from shelfmark.core.auto_download import auto_download_pending
 
     return auto_download_pending(
