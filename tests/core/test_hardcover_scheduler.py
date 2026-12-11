@@ -110,6 +110,7 @@ class TestRunOnce:
                     "db_path": "/data/users.db",
                     "ignore_backoff": False,
                     "request_statuses": ("approved",),
+                    "reopen_status": "approved",
                 },
             )
         ]
@@ -124,6 +125,8 @@ class TestRunOnce:
         assert calls["sync"] == [(user_db, {"db_path": "/data/users.db"})]
         # Sync now searches every request, whatever the no-match backoff says.
         assert calls["auto"][0][1]["ignore_backoff"] is True
+        assert calls["auto"][0][1]["request_statuses"] == ("approved",)
+        assert calls["auto"][0][1]["reopen_status"] == "approved"
 
     def test_scheduled_run_syncs_when_enabled(self, monkeypatch, calls):
         _configure(monkeypatch, HARDCOVER_SYNC_ENABLED=True)
