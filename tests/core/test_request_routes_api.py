@@ -1604,7 +1604,7 @@ class TestRequestRoutes:
                         )
 
         assert fulfil_resp.status_code == 200
-        assert fulfil_resp.json["status"] == "fulfilled"
+        assert fulfil_resp.json["status"] == "approved"
         assert captured["priority"] == 0
         assert captured["user_id"] == user["id"]
         assert captured["username"] == user["username"]
@@ -1661,12 +1661,12 @@ class TestRequestRoutes:
 
         assert create_resp.status_code == 201
         assert fulfil_resp.status_code == 200
-        assert fulfil_resp.json["status"] == "fulfilled"
+        assert fulfil_resp.json["status"] == "approved"
 
         assert mock_emit.call_count == 2
         expected_payload = {
             "request_id": request_id,
-            "status": "fulfilled",
+            "status": "approved",
             "title": "Fulfil Emit Book",
         }
         _assert_emit_call(mock_emit, 0, "request_update", expected_payload, f"user_{user['id']}")
@@ -1889,7 +1889,7 @@ class TestRequestRoutes:
 
         assert create_resp.status_code == 201
         assert fulfil_resp.status_code == 200
-        assert fulfil_resp.json["status"] == "fulfilled"
+        assert fulfil_resp.json["status"] == "approved"
         assert fulfil_resp.json["request_level"] == "book"
         assert fulfil_resp.json["release_data"]["source_id"] == "book-level-picked-release"
         assert captured["release_data"]["source_id"] == "book-level-picked-release"
@@ -1960,7 +1960,7 @@ class TestRequestRoutes:
                         )
 
         assert fulfil_resp.status_code == 200
-        assert fulfil_resp.json["status"] == "fulfilled"
+        assert fulfil_resp.json["status"] == "approved"
 
         user_status = main_module.backend.queue_status(user_id=user["id"])
         assert source_id in user_status["queued"]
