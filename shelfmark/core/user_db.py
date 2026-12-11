@@ -981,7 +981,7 @@ class UserDB:
         failure_reason: str | None = None,
         remember_failed_release: bool = False,
         admin_note: str | None = None,
-        reopen_status: str = RequestStatus.PENDING,
+        reopen_status: str = RequestStatus.APPROVED,
     ) -> dict[str, Any] | None:
         """Reopen a failed fulfilled request for another release attempt.
 
@@ -1011,7 +1011,10 @@ class UserDB:
                 if current_request is None:
                     return None
 
-                if current_request.get("status") != RequestStatus.FULFILLED:
+                if current_request.get("status") not in {
+                    RequestStatus.APPROVED,
+                    RequestStatus.FULFILLED,
+                }:
                     return None
 
                 current_delivery_state = current_request.get("delivery_state", DELIVERY_STATE_NONE)
@@ -1170,9 +1173,10 @@ class UserDB:
         request_id: int,
         *,
         release_data: dict[str, Any] | None,
+        request_status: str = RequestStatus.PENDING,
         last_failure_reason: str | None = None,
     ) -> dict[str, Any]:
-        """Restore a request to pending after fulfilment claimed it but queueing failed."""
+        """Restore the original request status after queue dispatch failed."""
         with self._lock:
             conn = self._connect()
             try:
@@ -1188,7 +1192,7 @@ class UserDB:
                 conn.execute(
                     """
                     UPDATE download_requests
-                    SET status = 'pending',
+                    SET status = ?,
                         release_data = ?,
                         admin_note = NULL,
                         reviewed_by = NULL,
@@ -1199,6 +1203,7 @@ class UserDB:
                     WHERE id = ?
                     """,
                     (
+                        request_status,
                         self._serialize_json(release_data, "release_data"),
                         last_failure_reason,
                         request_id,
