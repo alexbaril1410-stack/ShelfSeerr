@@ -96,6 +96,8 @@ def run_once(*, force: bool = False) -> dict[str, Any]:
             queue_release=queue_release,
             db_path=db_path,
             ignore_backoff=force,
+            request_statuses=("approved",),
+            reopen_status="approved",
         )
         return {"status": "ok", "sync": sync_summary, "auto_download": auto_summary}
     finally:
@@ -139,7 +141,7 @@ def run_quick_retry() -> dict[str, int] | None:
             return None
         from shelfmark.core.auto_download import retry_failed_downloads
 
-        return retry_failed_downloads(user_db, queue_release=queue_release, db_path=db_path)
+        return retry_failed_downloads(user_db, queue_release=queue_release, db_path=db_path, reopen_status="approved")
     finally:
         _run_lock.release()
 
