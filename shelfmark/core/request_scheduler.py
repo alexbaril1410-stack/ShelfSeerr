@@ -113,8 +113,12 @@ def run_once(job: str, *, force: bool = False) -> dict[str, Any]:
     started = datetime.now(UTC)
     monotonic_start = time.monotonic()
     with _state_lock:
-        _state[job].update(status="running", last_started_at=started.isoformat(),
-                           last_error=None, next_run_at=None)
+        _state[job].update(
+            status="running",
+            last_started_at=started.isoformat(),
+            last_error=None,
+            next_run_at=None,
+        )
     try:
         if not force and not is_enabled(job):
             result, status = {"status": "disabled"}, "disabled"
@@ -123,29 +127,32 @@ def run_once(job: str, *, force: bool = False) -> dict[str, Any]:
             status = "success"
             if isinstance(result, dict) and result.get("status") in {"error", "unconfigured"}:
                 status = str(result["status"])
-        finished = datetime.now(UTC)
-        interval = interval_seconds(job)
-        with _state_lock:
-            _state[job].update(
-                status=status, last_finished_at=finished.isoformat(),
-                next_run_at=(finished + timedelta(seconds=interval)).isoformat() if interval else None,
-                last_result=result, last_error=None,
-                duration_seconds=max(0.0, time.monotonic() - monotonic_start),
-            )
-    else:
-        return {"status": status, "job": job, "result": result}
     except Exception as exc:
         finished = datetime.now(UTC)
         interval = interval_seconds(job)
         logger.exception("Scheduler cycle %s failed", job)
         with _state_lock:
             _state[job].update(
-                status="error", last_finished_at=finished.isoformat(),
+                status="error",
+                last_finished_at=finished.isoformat(),
                 next_run_at=(finished + timedelta(seconds=interval)).isoformat() if interval else None,
                 last_error=str(exc),
                 duration_seconds=max(0.0, time.monotonic() - monotonic_start),
             )
         return {"status": "error", "job": job, "error": str(exc)}
+    else:
+        finished = datetime.now(UTC)
+        interval = interval_seconds(job)
+        with _state_lock:
+            _state[job].update(
+                status=status,
+                last_finished_at=finished.isoformat(),
+                next_run_at=(finished + timedelta(seconds=interval)).isoformat() if interval else None,
+                last_result=result,
+                last_error=None,
+                duration_seconds=max(0.0, time.monotonic() - monotonic_start),
+            )
+        return {"status": status, "job": job, "result": result}
     finally:
         lock.release()
 
