@@ -991,8 +991,8 @@ class TestDownloadRequests:
         assert reopened["delivery_updated_at"] is None
         assert reopened["release_data"] is None
         assert reopened["last_failure_reason"] == "Download timed out"
-        assert reopened["reviewed_by"] is None
-        assert reopened["reviewed_at"] is None
+        assert reopened["reviewed_by"] == user["id"]
+        assert reopened["reviewed_at"] == "2026-01-01T00:00:00+00:00"
 
     def test_reopen_failed_request_can_keep_approved_status_and_review(self, user_db):
         user = user_db.create_user(username="admin", role="admin")
