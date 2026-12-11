@@ -1230,11 +1230,11 @@ class ProwlarrSource(ReleaseSource):
                 r"(?:[\s._-]+)(?:tome|tom[eé]|t|vol(?:ume)?)\.?[\s._-]*0*\d+(?:\.\d+)?\s*$",
                 re.IGNORECASE,
             )
-            for candidate_title in (
+            for raw_candidate_title in (
                 getattr(book, "search_title", None),
                 getattr(book, "title", None),
             ):
-                candidate_title = str(candidate_title or "").strip()
+                candidate_title = str(raw_candidate_title or "").strip()
                 base_title = volume_suffix.sub("", candidate_title).strip(" ._-")
                 if base_title and base_title.casefold() != candidate_title.casefold():
                     author_query = f"{base_title} {plan.author}".strip()
