@@ -284,6 +284,7 @@ def sync_delivery_states_from_queue_status(
                 request_id,
                 failure_reason=failure_reason,
                 remember_failed_release=not client_problem(failure_reason),
+                reopen_status=RequestStatus.APPROVED,
             )
             if reopened is not None:
                 updated.append(reopened)
