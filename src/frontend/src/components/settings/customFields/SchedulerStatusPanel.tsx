@@ -140,13 +140,7 @@ export const SchedulerStatusPanel = (_props: CustomSettingsFieldRendererProps) =
         </button>
       </div>
 
-      {error && (
-        <div
-          className={ERROR_BANNER_CLASS}
-        >
-          {error}
-        </div>
-      )}
+      {error && <div className={ERROR_BANNER_CLASS}>{error}</div>}
 
       {isLoading && !data ? (
         <div className="rounded-lg border border-(--border-muted) p-4 text-sm opacity-60">
