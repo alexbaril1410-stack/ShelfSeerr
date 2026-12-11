@@ -27,15 +27,26 @@ _threads: dict[str, threading.Thread] = {}
 _job_locks = {name: threading.Lock() for name in _JOB_NAMES}
 _state_lock = threading.Lock()
 _state: dict[str, dict[str, Any]] = {
-    name: {"name": name, "status": "idle", "last_started_at": None,
-           "last_finished_at": None, "next_run_at": None, "last_result": None,
-           "last_error": None, "duration_seconds": None}
+    name: {
+        "name": name,
+        "status": "idle",
+        "last_started_at": None,
+        "last_finished_at": None,
+        "next_run_at": None,
+        "last_result": None,
+        "last_error": None,
+        "duration_seconds": None,
+    }
     for name in _JOB_NAMES
 }
 _wake_events = {name: threading.Event() for name in _JOB_NAMES}
 
 
-def configure(user_db: UserDB, queue_release: Callable[..., tuple[bool, str | None]], db_path: str | None) -> None:
+def configure(
+    user_db: UserDB,
+    queue_release: Callable[..., tuple[bool, str | None]],
+    db_path: str | None,
+) -> None:
     """Store shared runtime dependencies; worker execution remains isolated."""
     with _ctx_lock:
         _ctx.update(user_db=user_db, queue_release=queue_release, db_path=db_path)
@@ -46,22 +57,32 @@ def _number(value: object, default: float) -> float:
         return default
     try:
         return float(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return default
 
 
 def interval_seconds(job: str) -> float:
     """Return one job's own configured interval."""
     if job == "rss":
-        return max(_number(app_config.get("AUTO_DOWNLOAD_RSS_INTERVAL_MINUTES", 15), 15) * 60, _MIN_INTERVAL_SECONDS)
+        return max(
+            _number(app_config.get("AUTO_DOWNLOAD_RSS_INTERVAL_MINUTES", 15), 15) * 60,
+            _MIN_INTERVAL_SECONDS,
+        )
     if job == "historical":
-        return max(_number(app_config.get("AUTO_DOWNLOAD_SEARCH_INTERVAL_MINUTES", 360), 360) * 60, _MIN_INTERVAL_SECONDS)
+        return max(
+            _number(app_config.get("AUTO_DOWNLOAD_SEARCH_INTERVAL_MINUTES", 360), 360) * 60,
+            _MIN_INTERVAL_SECONDS,
+        )
     if job == "retry":
         minutes = _number(app_config.get("AUTO_DOWNLOAD_FAILURE_RETRY_MINUTES", 0), 0)
         return max(minutes * 60, _MIN_INTERVAL_SECONDS) if minutes > 0 else 0
     if job == "hardcover":
         value = _number(app_config.get("HARDCOVER_SYNC_INTERVAL", 6), 6)
-        unit = str(app_config.get("HARDCOVER_SYNC_INTERVAL_UNIT", "hours") or "hours").strip().lower()
+        unit = (
+            str(app_config.get("HARDCOVER_SYNC_INTERVAL_UNIT", "hours") or "hours")
+            .strip()
+            .lower()
+        )
         return max(value * (60 if unit == "minutes" else 3600), _MIN_INTERVAL_SECONDS)
     raise ValueError(f"Unknown scheduler job: {job}")
 
@@ -76,7 +97,9 @@ def is_enabled(job: str) -> bool:
     raise ValueError(f"Unknown scheduler job: {job}")
 
 
-def _runtime_context() -> tuple[UserDB | None, Callable[..., tuple[bool, str | None]] | None, str | None]:
+def _runtime_context() -> tuple[
+    UserDB | None, Callable[..., tuple[bool, str | None]] | None, str | None
+]:
     with _ctx_lock:
         return _ctx.get("user_db"), _ctx.get("queue_release"), _ctx.get("db_path")
 
@@ -87,19 +110,29 @@ def _execute(job: str) -> Any:
         return {"status": "unconfigured"}
     if job == "hardcover":
         from shelfmark.core.hardcover_sync import sync_wishlist
+
         return sync_wishlist(user_db, db_path=db_path)
     if job == "retry":
         from shelfmark.core.auto_download import retry_failed_downloads
+
         return retry_failed_downloads(
-            user_db, queue_release=queue_release, db_path=db_path,
-            request_statuses=("approved",), reopen_status="approved",
+            user_db,
+            queue_release=queue_release,
+            db_path=db_path,
+            request_statuses=("approved",),
+            reopen_status="approved",
             search_mode="historical",
         )
     from shelfmark.core.auto_download import auto_download_pending
+
     return auto_download_pending(
-        user_db, queue_release=queue_release, db_path=db_path,
-        ignore_backoff=(job == "rss"), request_statuses=("approved",),
-        reopen_status="approved", search_mode=job,
+        user_db,
+        queue_release=queue_release,
+        db_path=db_path,
+        ignore_backoff=(job == "rss"),
+        request_statuses=("approved",),
+        reopen_status="approved",
+        search_mode=job,
     )
 
 
@@ -135,7 +168,9 @@ def run_once(job: str, *, force: bool = False) -> dict[str, Any]:
             _state[job].update(
                 status="error",
                 last_finished_at=finished.isoformat(),
-                next_run_at=(finished + timedelta(seconds=interval)).isoformat() if interval else None,
+                next_run_at=(finished + timedelta(seconds=interval)).isoformat()
+                if interval
+                else None,
                 last_error=str(exc),
                 duration_seconds=max(0.0, time.monotonic() - monotonic_start),
             )
@@ -147,7 +182,9 @@ def run_once(job: str, *, force: bool = False) -> dict[str, Any]:
             _state[job].update(
                 status=status,
                 last_finished_at=finished.isoformat(),
-                next_run_at=(finished + timedelta(seconds=interval)).isoformat() if interval else None,
+                next_run_at=(finished + timedelta(seconds=interval)).isoformat()
+                if interval
+                else None,
                 last_result=result,
                 last_error=None,
                 duration_seconds=max(0.0, time.monotonic() - monotonic_start),
@@ -161,8 +198,11 @@ def trigger_async(job: str, *, force: bool = True) -> bool:
     """Manually start one worker without blocking the other three."""
     if job not in _JOB_NAMES or _job_locks[job].locked():
         return False
-    threading.Thread(target=lambda: run_once(job, force=force), daemon=True,
-                     name=f"ShelfSeerrScheduler-{job}-manual").start()
+    threading.Thread(
+        target=lambda: run_once(job, force=force),
+        daemon=True,
+        name=f"ShelfSeerrScheduler-{job}-manual",
+    ).start()
     return True
 
 
@@ -194,7 +234,11 @@ def _job_loop(job: str) -> None:
         _wake_events[job].clear()
 
 
-def start(user_db: UserDB, queue_release: Callable[..., tuple[bool, str | None]], db_path: str | None) -> None:
+def start(
+    user_db: UserDB,
+    queue_release: Callable[..., tuple[bool, str | None]],
+    db_path: str | None,
+) -> None:
     """Start four idempotent, independently scheduled daemon workers."""
     configure(user_db, queue_release, db_path)
     with _thread_lock:
@@ -202,8 +246,12 @@ def start(user_db: UserDB, queue_release: Callable[..., tuple[bool, str | None]]
             thread = _threads.get(job)
             if thread is not None and thread.is_alive():
                 continue
-            thread = threading.Thread(target=_job_loop, args=(job,), daemon=True,
-                                      name=f"ShelfSeerrScheduler-{job}")
+            thread = threading.Thread(
+                target=_job_loop,
+                args=(job,),
+                daemon=True,
+                name=f"ShelfSeerrScheduler-{job}",
+            )
             _threads[job] = thread
             thread.start()
     logger.info("Started independent scheduler workers: %s", ", ".join(_JOB_NAMES))

@@ -1617,7 +1617,9 @@ def auto_download_request(
             if search_mode == "rss":
                 if source_name != "prowlarr":
                     continue
-                releases = [release for release in (recent_releases or []) if release.source == "prowlarr"]
+                releases = [
+                    release for release in (recent_releases or []) if release.source == "prowlarr"
+                ]
                 search_error = None
             else:
                 _source, releases, search_error = search_source_releases(
@@ -1897,8 +1899,10 @@ def auto_download_pending(
         if content_type not in sources_by_type:
             configured_sources = _configured_source_priority(content_type)
             sources_by_type[content_type] = (
-                ["prowlarr"] if search_mode == "rss" and "prowlarr" in configured_sources
-                else [] if search_mode == "rss"
+                ["prowlarr"]
+                if search_mode == "rss" and "prowlarr" in configured_sources
+                else []
+                if search_mode == "rss"
                 else configured_sources
             )
             if not sources_by_type[content_type]:
@@ -1928,7 +1932,11 @@ def auto_download_pending(
             summary["skipped"] += 1
             continue
 
-        if search_mode == "rss" and "prowlarr" in sources and content_type not in recent_releases_by_type:
+        if (
+            search_mode == "rss"
+            and "prowlarr" in sources
+            and content_type not in recent_releases_by_type
+        ):
             try:
                 from shelfmark.release_sources import get_source
 
