@@ -157,10 +157,14 @@ def _persist_state(job: str) -> None:
 def _number(value: object, default: float) -> float:
     if isinstance(value, bool):
         return default
-    try:
+    if isinstance(value, int | float):
         return float(value)
-    except TypeError, ValueError:
-        return default
+    if isinstance(value, str):
+        try:
+            return float(value)
+        except ValueError:
+            return default
+    return default
 
 
 def interval_seconds(job: str) -> float:
@@ -181,7 +185,9 @@ def interval_seconds(job: str) -> float:
     if job == "hardcover":
         value = _number(app_config.get("HARDCOVER_SYNC_INTERVAL", 6), 6)
         unit = (
-            str(app_config.get("HARDCOVER_SYNC_INTERVAL_UNIT", "hours") or "hours").strip().lower()
+            str(app_config.get("HARDCOVER_SYNC_INTERVAL_UNIT", "hours") or "hours")
+            .strip()
+            .lower()
         )
         return max(value * (60 if unit == "minutes" else 3600), _MIN_INTERVAL_SECONDS)
     raise ValueError(f"Unknown scheduler job: {job}")
@@ -206,12 +212,14 @@ def _runtime_context() -> tuple[
 
 def _execute(job: str) -> Any:
     user_db, queue_release, db_path = _runtime_context()
-    if user_db is None or (job != "hardcover" and queue_release is None):
+    if user_db is None:
         return {"status": "unconfigured"}
     if job == "hardcover":
         from shelfmark.core.hardcover_sync import sync_wishlist
 
         return sync_wishlist(user_db, db_path=db_path)
+    if queue_release is None:
+        return {"status": "unconfigured"}
     if job == "retry":
         from shelfmark.core.auto_download import retry_failed_downloads
 

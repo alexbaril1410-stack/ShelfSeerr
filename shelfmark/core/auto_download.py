@@ -1794,7 +1794,7 @@ def retry_failed_downloads(
         only_request_ids=ids,
         request_statuses=request_statuses,
         reopen_status=reopen_status,
-        **({"search_mode": search_mode} if search_mode != "historical" else {}),
+        search_mode=search_mode,
     )
 
 
