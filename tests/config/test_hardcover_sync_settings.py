@@ -55,9 +55,7 @@ def test_action_buttons_are_registered():
 
 
 def test_sync_now_reports_busy_when_a_run_is_active(monkeypatch):
-    monkeypatch.setattr(
-        "shelfmark.core.request_scheduler.trigger_async", lambda _job, **_: False
-    )
+    monkeypatch.setattr("shelfmark.core.request_scheduler.trigger_async", lambda _job, **_: False)
 
     result = settings_registry.execute_action("hardcover_sync", "sync_now")
 
