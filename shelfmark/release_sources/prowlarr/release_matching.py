@@ -376,6 +376,27 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
                 wanted_titles.append(tokens)
                 seen_titles.add(key)
     if not wanted_titles:
+        # A series name alone is not enough to identify a numbered book.
+        # The generic series title is deliberately removed from wanted_titles
+        # above; when that leaves no specific title evidence, require an
+        # explicit matching volume (or a bundle that may contain it).
+        if series_tokens and expected_volume is not None:
+            candidate_titles = [
+                str(release.title or ""),
+                str(release.extra.get("torrent_title") or ""),
+                str(release.extra.get("book_title") or ""),
+            ]
+            candidate_titles = list(
+                dict.fromkeys(value for value in candidate_titles if value.strip())
+            )
+            offered_titles = [_title_tokens(value) for value in candidate_titles]
+            if not any(_contains_title(offered, series_tokens) for offered in offered_titles):
+                return False
+            joined_title = " ".join(candidate_titles)
+            relation = _volume_relation(joined_title, series_name, expected_volume)
+            return relation in {"exact", "included", "split-edition"} or (
+                relation == "missing" and _is_bundle_title(joined_title)
+            )
         return True
 
     candidate_titles = [
