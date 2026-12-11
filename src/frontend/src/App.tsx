@@ -2979,10 +2979,8 @@ function App() {
                         void handleSearchSeries(activeReleaseBook, seriesName, seriesId);
                       }
                 }
-                defaultShowManualQuery={
-                  isBrowseFulfilMode || activeReleaseBook?.provider === 'manual'
-                }
-                isRequestMode={isBrowseFulfilMode || activeReleaseBook?.provider === 'manual'}
+                defaultShowManualQuery={activeReleaseBook?.provider === 'manual'}
+                isRequestMode={activeReleaseBook?.provider === 'manual'}
                 showReleaseSourceLinks={config?.show_release_source_links !== false}
                 onShowToast={showToast}
                 combinedMode={
