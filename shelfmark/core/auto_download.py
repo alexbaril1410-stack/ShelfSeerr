@@ -1235,7 +1235,9 @@ def reopen_stale_failures(
         if reopened >= max_reopen:
             break
         request_id = int(row["id"])
-        if not policy.may_fulfil(row):
+        # An explicitly approved request has already passed the administrative gate.
+        # The scheduled retry must not re-apply the requester's pre-approval policy.
+        if reopen_status != RequestStatus.APPROVED and not policy.may_fulfil(row):
             continue
         kind = _failure_kind(history.get(request_id))
         if kind is None or (state == _CANCELLED and kind != _STALLED):
@@ -1895,8 +1897,10 @@ def auto_download_pending(
         if not sources:
             summary["skipped"] += 1
             continue
-        # Only what the owner could download without asking; the rest waits for an admin.
-        sources = owner_policy.download_sources(row, content_type, sources)
+        # Pending requests still obey their owner's policy. An approved request has already
+        # passed the administrative gate, so the scheduler must search it without re-approval.
+        if row.get("status") != RequestStatus.APPROVED:
+            sources = owner_policy.download_sources(row, content_type, sources)
         if not sources:
             logger.debug(
                 "auto-download: request %s needs an admin's approval under its owner's policy",
