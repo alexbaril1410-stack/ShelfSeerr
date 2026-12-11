@@ -564,8 +564,8 @@ def test_reopen_failed_request_reverts_to_pending_from_queued_and_clears_on_refu
     assert reopened["delivery_state"] == "none"
     assert reopened["release_data"] is None
     assert reopened["last_failure_reason"] == "Download failed: Timeout"
-    assert reopened["reviewed_by"] is None
-    assert reopened["reviewed_at"] is None
+    assert reopened["reviewed_by"] == admin["id"]
+    assert reopened["reviewed_at"] == fulfilled["reviewed_at"]
 
     replacement_release = _release_data()
     replacement_release["source_id"] = "release-456"
