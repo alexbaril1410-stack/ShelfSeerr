@@ -447,6 +447,41 @@ def test_hunger_games_spinoffs_are_not_matched_by_series_name_alone():
         assert not release_title_matches_book(release, book)
 
 
+def test_hunger_games_french_subtitle_matches_when_series_name_has_leading_article():
+    book = _book("The Hunger Games", "Suzanne Collins")
+    book.subtitle = "Lever de soleil sur la moisson"
+    book.search_title = None
+    book.series_name = "The Hunger Games"
+    book.series_position = 5
+
+    release = _release(
+        "Hunger.Games.Lever.De.Soleil.Sur.La.Moisson.T5.Suzanne.Collins.2025.FR.EPUB"
+    )
+
+    assert release_title_matches_book(release, book)
+    assert classify_release_identity(release, book).status == IdentityStatus.IDENTIFIED
+
+
+def test_harry_potter_specific_work_title_overrides_repeated_series_label_aliases():
+    book = _book("Harry Potter", "J.K. Rowling")
+    book.subtitle = "Harry Potter et la Chambre des Secrets"
+    book.search_title = "Harry Potter et la Chambre des Secrets"
+    book.series_name = "Harry Potter"
+    book.series_position = 2
+    book.series_titles = {
+        "test": ["Harry Potter", "Harry Potter et la Chambre des Secrets"],
+        "first": ["Harry Potter", "Harry Potter à l'école des sorciers"],
+        "third": ["Harry Potter", "Harry Potter et le Prisonnier d'Azkaban"],
+    }
+
+    exact_work = _release("Harry.Potter.Et.La.Chambre.Des.Secrets.J.K.Rowling.2017.French.EPUB")
+    other_work = _release("Harry.Potter.Et.Le.Prisonnier.D.Azkaban.J.K.Rowling.French.EPUB")
+
+    assert release_title_matches_book(exact_work, book)
+    assert classify_release_identity(exact_work, book).status == IdentityStatus.IDENTIFIED
+    assert classify_release_identity(other_work, book).status == IdentityStatus.REJECTED
+
+
 def test_first_series_volume_is_identified_when_title_and_author_are_exact():
     book = _book("Dune", "Frank Herbert")
     book.series_name = "Dune"

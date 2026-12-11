@@ -232,6 +232,7 @@ def _filename_author_after_title(release: Release, book: Any) -> str | None:
     requested_titles = [
         getattr(book, "search_title", None),
         getattr(book, "title", None),
+        getattr(book, "subtitle", None),
         *list((getattr(book, "titles_by_language", {}) or {}).values()),
     ]
     ignored = _COMMON_TITLE_WORDS | {
@@ -397,6 +398,38 @@ def _series_title_has_no_work_suffix(
     return False
 
 
+def _specific_requested_title_matches(release: Release, book: Any) -> bool:
+    """Return whether a release names this work, not merely its parent series."""
+    series_tokens = _title_tokens(getattr(book, "series_name", None))
+    requested_titles = [
+        getattr(book, "search_title", None),
+        getattr(book, "title", None),
+        getattr(book, "subtitle", None),
+        *(getattr(book, "titles_by_language", {}) or {}).values(),
+    ]
+    catalogue = getattr(book, "series_titles", {}) or {}
+    member_id = str(getattr(book, "provider_id", "") or "")
+    if isinstance(catalogue, dict) and member_id:
+        aliases = catalogue.get(member_id, [])
+        if isinstance(aliases, list):
+            requested_titles.extend(aliases)
+
+    candidate_titles = (
+        release.title,
+        release.extra.get("torrent_title"),
+        release.extra.get("book_title"),
+    )
+    offered_titles = [_title_tokens(value) for value in candidate_titles if value]
+    for value in requested_titles:
+        wanted = _title_tokens(value)
+        # A series label is not sufficient evidence for a particular work.
+        if len(wanted) < 2 or (series_tokens and wanted == series_tokens):
+            continue
+        if any(_contains_title(offered, wanted) for offered in offered_titles):
+            return True
+    return False
+
+
 def release_title_matches_book(release: Release, book: Any) -> bool:
     """Match tracker titles while separating title evidence from publication years."""
     series_name = str(getattr(book, "series_name", None) or "")
@@ -408,6 +441,7 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
     requested_titles = [
         getattr(book, "search_title", None),
         getattr(book, "title", None),
+        getattr(book, "subtitle", None),
         *list((getattr(book, "titles_by_language", {}) or {}).values()),
     ]
     wanted_titles: list[list[str]] = []
@@ -497,8 +531,10 @@ def release_title_matches_book(release: Release, book: Any) -> bool:
             values = aliases if isinstance(aliases, list) else [aliases]
             for alias in values:
                 tokens = _title_tokens(alias)
-                if len(tokens) < 2:
+                if len(tokens) < 2 or (series_tokens and tokens == series_tokens):
                     continue
+                # A repeated series label (for example, "Harry Potter") is
+                # not a title unique to this member and cannot contradict it.
                 # Require the requested author evidence to avoid unrelated
                 # books with coincidentally identical subtitles.
                 if author_matches and any(
@@ -715,10 +751,13 @@ def classify_release_identity(release: Release, book: Any) -> ReleaseIdentity:
     )
     if expected_volume is not None and volume_relation == "missing":
         if not (
-            expected_volume == 1
-            and title_equals_series
-            and release_author_matches_book(release, book)
-            and not _is_bundle_title(candidate_titles)
+            _specific_requested_title_matches(release, book)
+            or (
+                expected_volume == 1
+                and title_equals_series
+                and release_author_matches_book(release, book)
+                and not _is_bundle_title(candidate_titles)
+            )
         ):
             missing.append(f"tome {expected_volume:g} non vérifié")
     elif expected_volume is not None and volume_relation == "split-edition":
