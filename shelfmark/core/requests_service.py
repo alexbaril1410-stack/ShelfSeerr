@@ -212,13 +212,17 @@ def sync_delivery_states_from_queue_status(
     if not any(queue_status.get(status_key) for status_key in QueueStatus):
         return []
 
-    fulfilled_rows = user_db.list_requests(user_id=user_id, status=RequestStatus.FULFILLED)
-    if not fulfilled_rows:
+    active_rows = [
+        row
+        for row in user_db.list_requests(user_id=user_id)
+        if row.get("status") in {RequestStatus.APPROVED, RequestStatus.FULFILLED}
+    ]
+    if not active_rows:
         return []
 
     unique_request_ids_by_source: dict[str, int] = {}
     ambiguous_source_ids: set[str] = set()
-    for row in fulfilled_rows:
+    for row in active_rows:
         source_id = extract_release_source_id(row.get("release_data"))
         if source_id is None:
             continue
@@ -259,7 +263,7 @@ def sync_delivery_states_from_queue_status(
         return []
     updated: list[dict[str, Any]] = []
 
-    for row in fulfilled_rows:
+    for row in active_rows:
         request_id = int(row["id"])
         delivery_state = request_delivery_states.get(request_id)
         if delivery_state is None:
@@ -285,16 +289,19 @@ def sync_delivery_states_from_queue_status(
                 updated.append(reopened)
                 continue
 
-        if row.get("delivery_state", DELIVERY_STATE_NONE) == delivery_state:
+        if row.get("delivery_state", DELIVERY_STATE_NONE) == delivery_state and not (
+            delivery_state == QueueStatus.COMPLETE
+            and row.get("status") == RequestStatus.APPROVED
+        ):
             continue
 
-        updated.append(
-            user_db.update_request(
-                request_id,
-                delivery_state=delivery_state,
-                delivery_updated_at=_now_timestamp(),
-            )
-        )
+        updates: dict[str, Any] = {
+            "delivery_state": delivery_state,
+            "delivery_updated_at": _now_timestamp(),
+        }
+        if delivery_state == QueueStatus.COMPLETE and row.get("status") == RequestStatus.APPROVED:
+            updates["status"] = RequestStatus.FULFILLED
+        updated.append(user_db.update_request(request_id, **updates))
 
     return updated
 
@@ -554,9 +561,10 @@ def reopen_request(
         actor_user_id=admin_user_id,
         is_admin=True,
     )
-    delivery_failed = request_row["status"] == RequestStatus.FULFILLED and request_row.get(
-        "delivery_state"
-    ) in {QueueStatus.ERROR, QueueStatus.CANCELLED}
+    delivery_failed = request_row["status"] in {
+        RequestStatus.APPROVED,
+        RequestStatus.FULFILLED,
+    } and request_row.get("delivery_state") in {QueueStatus.ERROR, QueueStatus.CANCELLED}
     if request_row["status"] != RequestStatus.REJECTED and not delivery_failed:
         msg = "Only a rejected request, or one whose download failed or was cancelled, can be reopened"
         raise RequestServiceError(msg, status_code=409, code="stale_transition")
@@ -669,7 +677,7 @@ def fulfil_request(
         claimed_request = user_db.update_request(
             request_id,
             expected_current_status=request_row["status"],
-            status=RequestStatus.FULFILLED,
+            status=RequestStatus.APPROVED,
             release_data=selected_release_data,
             delivery_state=QueueStatus.QUEUED,
             delivery_updated_at=_now_timestamp(),
@@ -697,6 +705,7 @@ def fulfil_request(
         user_db.rollback_request_fulfilment(
             request_id,
             release_data=original_release_data,
+            request_status=request_row["status"],
             last_failure_reason="Queue dispatch raised an exception",
         )
         raise
@@ -704,6 +713,7 @@ def fulfil_request(
         user_db.rollback_request_fulfilment(
             request_id,
             release_data=original_release_data,
+            request_status=request_row["status"],
             last_failure_reason=error,
         )
         raise RequestServiceError(
@@ -721,7 +731,7 @@ def reopen_failed_request(
     request_id: int,
     failure_reason: str | None = None,
 ) -> dict[str, Any] | None:
-    """Reopen a failed fulfilled request so admins can re-approve with a new release.
+    """Reopen a failed delivery while keeping the request approved for automatic retry.
 
     The release that failed is noted on the request, so the next search does not pick it again,
     unless the failure was the client being unreachable or refusing the login, which says nothing
