@@ -2985,51 +2985,54 @@ class TestRetryAfterCooldown:
 
         assert (early, late) == (0, 1)
 
-    def test_a_reopened_request_is_picked_up_in_the_same_pass(
+    def test_reopened_requests_are_picked_up_by_the_independent_retry_cycle(
         self, user_db, fake_app_config, monkeypatch
     ):
-        fake_app_config.values.update(AUTO_DOWNLOAD_ENABLED=True)
+        fake_app_config.values.update(AUTO_DOWNLOAD_ENABLED=True, AUTO_DOWNLOAD_RETRY_DAYS=7)
         admin = user_db.create_user(username="admin", role="admin")
         row = self._request(user_db, admin["id"], provider_id="1")
-        monkeypatch.setattr(auto_download, "_configured_source_priority", lambda _t: ["src"])
-        seen: list[int] = []
+        seen: list[frozenset[int]] = []
 
-        def _fake_request(_user_db, request_row, **_kwargs):
-            seen.append(int(request_row["id"]))
-            return auto_download.AutoDownloadOutcome(int(request_row["id"]), "no_match")
+        def _reopen(_user_db, **kwargs):
+            kwargs["reopened_ids"].append(row["id"])
+            return 1
 
-        monkeypatch.setattr(auto_download, "auto_download_request", _fake_request)
-        monkeypatch.setattr(
-            auto_download, "reopen_stale_failures", self._with_fixed_clock(auto_download)
-        )
+        def _pending(_user_db, **kwargs):
+            seen.append(kwargs["only_request_ids"])
+            return {"queued": 0}
 
-        auto_download.auto_download_pending(
+        monkeypatch.setattr(auto_download, "reopen_stale_failures", _reopen)
+        monkeypatch.setattr(auto_download, "auto_download_pending", _pending)
+
+        auto_download.retry_stale_downloads(
             user_db,
             queue_release=lambda *_args, **_kwargs: (True, None),
             db_path=user_db._db_path,
+            request_statuses=("approved",),
         )
 
-        assert seen == [row["id"]]
+        assert seen == [frozenset({row["id"]})]
 
-    def test_the_setting_can_turn_retries_off(self, user_db, fake_app_config, monkeypatch):
+    def test_the_setting_can_turn_day_based_retries_off(
+        self, user_db, fake_app_config, monkeypatch
+    ):
         fake_app_config.values.update(AUTO_DOWNLOAD_ENABLED=True, AUTO_DOWNLOAD_RETRY_DAYS=0)
-        admin = user_db.create_user(username="admin", role="admin")
-        self._request(user_db, admin["id"], provider_id="1", days_ago=400)
-        monkeypatch.setattr(auto_download, "_configured_source_priority", lambda _t: ["src"])
         monkeypatch.setattr(
             auto_download,
-            "auto_download_request",
-            lambda *_a, **_k: pytest.fail("a retry must not run with the setting at 0"),
+            "reopen_stale_failures",
+            lambda *_a, **_k: pytest.fail("day-based retries are disabled"),
         )
         monkeypatch.setattr(
-            auto_download, "reopen_stale_failures", self._with_fixed_clock(auto_download)
+            auto_download,
+            "auto_download_pending",
+            lambda *_a, **_k: pytest.fail("a retry must not run with the setting at 0"),
         )
 
-        auto_download.auto_download_pending(
+        assert auto_download.retry_stale_downloads(
             user_db,
             queue_release=lambda *_args, **_kwargs: (True, None),
             db_path=user_db._db_path,
-        )
+        ) is None
 
     def test_a_release_that_failed_before_is_not_picked_again(self, user_db, monkeypatch):
         admin = user_db.create_user(username="admin", role="admin")

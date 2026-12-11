@@ -1742,6 +1742,59 @@ def auto_download_request(
 FAILURE_RETRY_MINUTES_SETTING = "AUTO_DOWNLOAD_FAILURE_RETRY_MINUTES"
 
 
+def retry_stale_downloads(
+    user_db: UserDB,
+    *,
+    queue_release: Callable[..., tuple[bool, str | None]],
+    provider_filter: str | None = None,
+    admin_user_id: int | None = None,
+    db_path: str | None = None,
+    request_statuses: tuple[str, ...] = ("pending", "approved"),
+    reopen_status: str = RequestStatus.APPROVED,
+    search_mode: str = "historical",
+) -> dict[str, int] | None:
+    """Reopen deliveries past the configured day-based cooldown and search them again.
+
+    This is deliberately separate from RSS and historical discovery so retry timing cannot
+    depend on either discovery worker's schedule.
+    """
+    retry_days = coerce_int(
+        app_config.get(RETRY_DAYS_SETTING, DEFAULT_RETRY_DAYS), DEFAULT_RETRY_DAYS
+    )
+    if retry_days <= 0 or not bool(app_config.get("AUTO_DOWNLOAD_ENABLED", False)):
+        return None
+
+    reopened_ids: list[int] = []
+    reopened = reopen_stale_failures(
+        user_db,
+        cooldown_days=retry_days,
+        db_path=db_path,
+        provider_filter=provider_filter,
+        reopened_ids=reopened_ids,
+        owner_policy=OwnerPolicy(user_db),
+        reopen_status=reopen_status,
+    )
+    if not reopened or not reopened_ids:
+        return None
+
+    logger.info(
+        "auto-download: recovery worker reopened %d request(s) after %d day(s)",
+        reopened,
+        retry_days,
+    )
+    return auto_download_pending(
+        user_db,
+        queue_release=queue_release,
+        provider_filter=provider_filter,
+        admin_user_id=admin_user_id,
+        db_path=db_path,
+        only_request_ids=frozenset(reopened_ids),
+        request_statuses=request_statuses,
+        reopen_status=reopen_status,
+        search_mode=search_mode,
+    )
+
+
 def retry_failed_downloads(
     user_db: UserDB,
     *,
@@ -1847,27 +1900,8 @@ def auto_download_pending(
         return zeros
 
     owner_policy = OwnerPolicy(user_db)
-    retry_days = coerce_int(
-        app_config.get(RETRY_DAYS_SETTING, DEFAULT_RETRY_DAYS), DEFAULT_RETRY_DAYS
-    )
-    reopened = (
-        0
-        if only_request_ids is not None or search_mode == "rss"
-        else reopen_stale_failures(
-            user_db,
-            cooldown_days=retry_days,
-            db_path=db_path,
-            provider_filter=provider_filter,
-            owner_policy=owner_policy,
-            reopen_status=reopen_status,
-        )
-    )
-    if reopened:
-        logger.info(
-            "auto-download: reopened %d failed request(s) after the %d-day cooldown",
-            reopened,
-            retry_days,
-        )
+    # Retry eligibility is managed by the independent recovery worker, not by either
+    # discovery cycle. RSS and historical searches therefore never reopen failed deliveries.
 
     min_seeders = coerce_int(app_config.get("AUTO_DOWNLOAD_MIN_SEEDERS", 1), 1)
     sources_by_type: dict[str, list[str]] = {}

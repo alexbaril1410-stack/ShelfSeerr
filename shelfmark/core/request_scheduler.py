@@ -182,8 +182,8 @@ def interval_seconds(job: str) -> float:
             _MIN_INTERVAL_SECONDS,
         )
     if job == "retry":
-        minutes = _number(app_config.get("AUTO_DOWNLOAD_FAILURE_RETRY_MINUTES", 0), 0)
-        return max(minutes * 60, _MIN_INTERVAL_SECONDS) if minutes > 0 else 0
+        minutes = _number(app_config.get("AUTO_DOWNLOAD_RETRY_INTERVAL_MINUTES", 5), 5)
+        return max(minutes * 60, _MIN_INTERVAL_SECONDS)
     if job == "hardcover":
         value = _number(app_config.get("HARDCOVER_SYNC_INTERVAL", 6), 6)
         unit = (
@@ -197,7 +197,11 @@ def is_enabled(job: str) -> bool:
     if job in {"rss", "historical"}:
         return bool(app_config.get("AUTO_DOWNLOAD_ENABLED", False))
     if job == "retry":
-        return bool(app_config.get("AUTO_DOWNLOAD_ENABLED", False)) and interval_seconds(job) > 0
+        retry_days = _number(app_config.get("AUTO_DOWNLOAD_RETRY_DAYS", 7), 7)
+        failure_minutes = _number(app_config.get("AUTO_DOWNLOAD_FAILURE_RETRY_MINUTES", 0), 0)
+        return bool(app_config.get("AUTO_DOWNLOAD_ENABLED", False)) and (
+            retry_days > 0 or failure_minutes > 0
+        )
     if job == "hardcover":
         return bool(app_config.get("HARDCOVER_SYNC_ENABLED", False))
     raise ValueError(f"Unknown scheduler job: {job}")
@@ -221,16 +225,22 @@ def _execute(job: str) -> Any:
     if queue_release is None:
         return {"status": "unconfigured"}
     if job == "retry":
-        from shelfmark.core.auto_download import retry_failed_downloads
-
-        return retry_failed_downloads(
-            user_db,
-            queue_release=queue_release,
-            db_path=db_path,
-            request_statuses=("approved",),
-            reopen_status="approved",
-            search_mode="historical",
+        from shelfmark.core.auto_download import (
+            retry_failed_downloads,
+            retry_stale_downloads,
         )
+
+        retry_options = {
+            "queue_release": queue_release,
+            "db_path": db_path,
+            "request_statuses": ("approved",),
+            "reopen_status": "approved",
+            "search_mode": "historical",
+        }
+        return {
+            "stale": retry_stale_downloads(user_db, **retry_options),
+            "failed": retry_failed_downloads(user_db, **retry_options),
+        }
     from shelfmark.core.auto_download import auto_download_pending
 
     return auto_download_pending(

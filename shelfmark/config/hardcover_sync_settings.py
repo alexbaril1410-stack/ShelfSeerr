@@ -241,6 +241,14 @@ def hardcover_sync_settings() -> list[SettingsField]:
             max_value=365,
         ),
         NumberField(
+            key="AUTO_DOWNLOAD_RETRY_INTERVAL_MINUTES",
+            label="Retry scan interval (minutes)",
+            description="How often the recovery worker checks requests whose retry cooldown has elapsed.",
+            default=5,
+            min_value=1,
+            max_value=1440,
+        ),
+        NumberField(
             key="AUTO_DOWNLOAD_FAILURE_RETRY_MINUTES",
             label="Try another release after a failed download (minutes)",
             description=(

@@ -58,7 +58,7 @@ def _configure_runtime():
     [
         ("rss", {"AUTO_DOWNLOAD_RSS_INTERVAL_MINUTES": 15}, 900),
         ("historical", {"AUTO_DOWNLOAD_SEARCH_INTERVAL_MINUTES": 360}, 21600),
-        ("retry", {"AUTO_DOWNLOAD_FAILURE_RETRY_MINUTES": 20}, 1200),
+        ("retry", {"AUTO_DOWNLOAD_RETRY_INTERVAL_MINUTES": 20}, 1200),
         (
             "hardcover",
             {"HARDCOVER_SYNC_INTERVAL": 6, "HARDCOVER_SYNC_INTERVAL_UNIT": "hours"},
@@ -103,20 +103,31 @@ def test_retry_worker_is_independent_and_scoped_to_approved(monkeypatch):
     user_db, queue_release = _configure_runtime()
     calls = []
     monkeypatch.setattr(
+        "shelfmark.core.auto_download.retry_stale_downloads",
+        lambda db, **kwargs: calls.append(("stale", db, kwargs)) or {"queued": 1},
+    )
+    monkeypatch.setattr(
         "shelfmark.core.auto_download.retry_failed_downloads",
-        lambda db, **kwargs: calls.append((db, kwargs)) or {"queued": 1},
+        lambda db, **kwargs: calls.append(("failed", db, kwargs)) or {"queued": 0},
     )
     monkeypatch.setattr(
         scheduler,
         "app_config",
-        _Config(AUTO_DOWNLOAD_ENABLED=True, AUTO_DOWNLOAD_FAILURE_RETRY_MINUTES=20),
+        _Config(
+            AUTO_DOWNLOAD_ENABLED=True,
+            AUTO_DOWNLOAD_RETRY_INTERVAL_MINUTES=20,
+            AUTO_DOWNLOAD_RETRY_DAYS=7,
+            AUTO_DOWNLOAD_FAILURE_RETRY_MINUTES=20,
+        ),
     )
     assert scheduler.run_once("retry")["status"] == "success"
-    assert calls[0][0] is user_db
-    assert calls[0][1]["queue_release"] is queue_release
-    assert calls[0][1]["request_statuses"] == ("approved",)
-    assert calls[0][1]["reopen_status"] == "approved"
-    assert calls[0][1]["search_mode"] == "historical"
+    assert [item[0] for item in calls] == ["stale", "failed"]
+    for _kind, db, kwargs in calls:
+        assert db is user_db
+        assert kwargs["queue_release"] is queue_release
+        assert kwargs["request_statuses"] == ("approved",)
+        assert kwargs["reopen_status"] == "approved"
+        assert kwargs["search_mode"] == "historical"
 
 
 def test_one_jobs_lock_does_not_block_another_job(monkeypatch):
