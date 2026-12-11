@@ -401,9 +401,22 @@ def build_book_context(book: Any, requested_volume: Any = None) -> dict[str, Any
     if author:
         context["book_author"] = author
     title = getattr(book, "search_title", None) or getattr(book, "title", None)
+    series_name = getattr(book, "series_name", None)
+    if title and series_name:
+        # Metadata providers often expose a volume as "Series - Tome 1",
+        # while tracker releases use "Series.1.Author". When the requested
+        # title is only the series name plus its volume suffix, score the
+        # underlying work title and let the volume criterion score separately.
+        base_title = re.sub(
+            r"(?:[\\s._-]+)(?:tome|tom[eé]|t|vol(?:ume)?)\\.?[\\s._-]*0*\\d+(?:\\.\\d+)?\\s*$",
+            "",
+            str(title),
+            flags=re.IGNORECASE,
+        ).strip(" ._-")
+        if _normalise_release_text(base_title) == _normalise_release_text(series_name):
+            title = series_name
     if title:
         context["book_title"] = title
-    series_name = getattr(book, "series_name", None)
     if series_name:
         context["series_name"] = series_name
     if requested_volume is None:
