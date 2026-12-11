@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { useLanguage } from '../../../contexts/LanguageContext';
+import { useDependencyEffect } from '../../../hooks/useMountEffect';
 import { getSchedulerStatus } from '../../../services/api';
 import type { SchedulerJobStatus, SchedulerStatusResponse } from '../../../services/api';
 import type { CustomSettingsFieldRendererProps } from './types';
@@ -94,10 +95,13 @@ export const SchedulerStatusPanel = (_props: CustomSettingsFieldRendererProps) =
     }
   }, [t]);
 
-  useEffect(() => {
-    void refresh();
+  useDependencyEffect(() => {
+    const initialRefresh = window.setTimeout(() => void refresh(), 0);
     const interval = window.setInterval(() => void refresh(), 10000);
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearTimeout(initialRefresh);
+      window.clearInterval(interval);
+    };
   }, [refresh]);
 
   const locale = language === 'fr' ? 'fr-FR' : 'en-US';
