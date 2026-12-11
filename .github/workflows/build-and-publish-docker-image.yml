@@ -100,9 +100,23 @@ jobs:
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
 
-      - name: Wait before retrying artifact attestation
+      - name: Wait for Sigstore transparency log recovery
         if: steps.attest.outcome == 'failure'
-        run: sleep 120
+        shell: bash
+        run: |
+          # Rekor outages can last longer than a fixed two-minute delay.
+          # Poll its read-only health endpoint for up to ten minutes, then
+          # always let the final attestation attempt decide the job outcome.
+          for attempt in {1..20}; do
+            if curl --fail --silent --show-error --max-time 10 \
+              https://rekor.sigstore.dev/api/v1/log >/dev/null; then
+              echo "Rekor is responding; retrying the attestation."
+              exit 0
+            fi
+            echo "Rekor is still unavailable (probe ${attempt}/20); waiting 30 seconds."
+            sleep 30
+          done
+          echo "Rekor did not recover within ten minutes; proceeding with the final attestation attempt."
 
       - name: Retry artifact attestation for ${{ matrix.target }} image
         if: steps.attest.outcome == 'failure'
