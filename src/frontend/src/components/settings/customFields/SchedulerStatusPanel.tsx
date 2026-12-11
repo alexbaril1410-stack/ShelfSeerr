@@ -128,9 +128,7 @@ export const SchedulerStatusPanel = (_props: CustomSettingsFieldRendererProps) =
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold">{t('Automation workers')}</h3>
-          <p className="text-xs opacity-60">
-            {t('Refreshes automatically every 10 seconds.')}
-          </p>
+          <p className="text-xs opacity-60">{t('Refreshes automatically every 10 seconds.')}</p>
         </div>
         <button
           type="button"
@@ -177,9 +175,7 @@ export const SchedulerStatusPanel = (_props: CustomSettingsFieldRendererProps) =
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h4 className="text-sm font-semibold">{t(job.title)}</h4>
-                  <span className={statusBadgeClass(status)}>
-                    {statusLabel(status, t)}
-                  </span>
+                  <span className={statusBadgeClass(status)}>{statusLabel(status, t)}</span>
                 </div>
                 <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
                   <div>
@@ -207,14 +203,8 @@ export const SchedulerStatusPanel = (_props: CustomSettingsFieldRendererProps) =
                     </dd>
                   </div>
                 </dl>
-                {summary && (
-                  <p className="mt-3 break-words text-xs opacity-70">{summary}</p>
-                )}
-                {status.last_error && (
-                  <p className={ERROR_DETAIL_CLASS}>
-                    {status.last_error}
-                  </p>
-                )}
+                {summary && <p className="mt-3 text-xs break-words opacity-70">{summary}</p>}
+                {status.last_error && <p className={ERROR_DETAIL_CLASS}>{status.last_error}</p>}
               </article>
             );
           })}

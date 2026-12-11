@@ -162,8 +162,8 @@ frontend-lint:
 
 # Frontend formatting
 frontend-format:
-	@echo "Formatting frontend and printing scheduler panel diff..."
-	cd $(FRONTEND_DIR) && npm run format && git -C ../.. diff -- src/frontend/src/components/settings/customFields/SchedulerStatusPanel.tsx
+	@echo "Checking frontend formatting with Oxfmt..."
+	cd $(FRONTEND_DIR) && npm run format:check
 
 frontend-format-fix:
 	@echo "Formatting frontend code with Oxfmt..."
