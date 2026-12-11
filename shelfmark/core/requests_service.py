@@ -297,9 +297,9 @@ def sync_delivery_states_from_queue_status(
                 continue
 
         already_current = row.get("delivery_state", DELIVERY_STATE_NONE) == delivery_state
-        needs_fulfilled_status = delivery_state == QueueStatus.COMPLETE and row.get(
-            "status"
-        ) == RequestStatus.APPROVED
+        needs_fulfilled_status = (
+            delivery_state == QueueStatus.COMPLETE and row.get("status") == RequestStatus.APPROVED
+        )
         if already_current and not needs_fulfilled_status:
             continue
 
