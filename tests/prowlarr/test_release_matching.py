@@ -405,6 +405,26 @@ def test_hunger_games_first_volume_release_is_identified_and_sequels_rejected():
     assert classify_release_identity(third_volume, book).status == IdentityStatus.REJECTED
 
 
+def test_hunger_games_spinoffs_are_not_matched_by_series_name_alone():
+    book = _book("Hunger Games - Tome 1", "Suzanne Collins")
+    book.series_name = "Hunger Games"
+    book.series_position = 1
+
+    spinoffs = [
+        _release(
+            "Suzanne.Collins.Hunger.Games.La.ballade.du.serpent.et.de.l.oiseau.chanteur.2020.FR.MP3"
+        ),
+        _release(
+            "Hunger.Games.Lever.De.Soleil.Sur.La.Moisson.Suzanne.Collins.2025.FR.MP3"
+        ),
+    ]
+
+    for release in spinoffs:
+        verdict = classify_release_identity(release, book)
+        assert verdict.status == IdentityStatus.REJECTED
+        assert not release_title_matches_book(release, book)
+
+
 def test_first_series_volume_is_identified_when_title_and_author_are_exact():
     book = _book("Dune", "Frank Herbert")
     book.series_name = "Dune"
