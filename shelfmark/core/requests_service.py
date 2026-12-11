@@ -476,8 +476,11 @@ def ensure_request_access(
 
 
 def _require_pending(request_row: dict[str, Any]) -> None:
-    if request_row["status"] not in {RequestStatus.PENDING, RequestStatus.APPROVED}:
-        msg = "Request is already in a terminal state"
+    if (
+        request_row["status"] not in {RequestStatus.PENDING, RequestStatus.APPROVED}
+        or request_row.get("delivery_state", DELIVERY_STATE_NONE) != DELIVERY_STATE_NONE
+    ):
+        msg = "Request is already being delivered or is in a terminal state"
         raise RequestServiceError(
             msg,
             status_code=409,
