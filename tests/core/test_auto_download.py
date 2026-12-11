@@ -3028,11 +3028,14 @@ class TestRetryAfterCooldown:
             lambda *_a, **_k: pytest.fail("a retry must not run with the setting at 0"),
         )
 
-        assert auto_download.retry_stale_downloads(
-            user_db,
-            queue_release=lambda *_args, **_kwargs: (True, None),
-            db_path=user_db._db_path,
-        ) is None
+        assert (
+            auto_download.retry_stale_downloads(
+                user_db,
+                queue_release=lambda *_args, **_kwargs: (True, None),
+                db_path=user_db._db_path,
+            )
+            is None
+        )
 
     def test_a_release_that_failed_before_is_not_picked_again(self, user_db, monkeypatch):
         admin = user_db.create_user(username="admin", role="admin")
