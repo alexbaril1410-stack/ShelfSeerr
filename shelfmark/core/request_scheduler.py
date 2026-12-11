@@ -79,9 +79,7 @@ def interval_seconds(job: str) -> float:
     if job == "hardcover":
         value = _number(app_config.get("HARDCOVER_SYNC_INTERVAL", 6), 6)
         unit = (
-            str(app_config.get("HARDCOVER_SYNC_INTERVAL_UNIT", "hours") or "hours")
-            .strip()
-            .lower()
+            str(app_config.get("HARDCOVER_SYNC_INTERVAL_UNIT", "hours") or "hours").strip().lower()
         )
         return max(value * (60 if unit == "minutes" else 3600), _MIN_INTERVAL_SECONDS)
     raise ValueError(f"Unknown scheduler job: {job}")
