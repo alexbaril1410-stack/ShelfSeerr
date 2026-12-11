@@ -7,9 +7,9 @@ import type { CustomSettingsFieldRendererProps } from './types';
 
 const JOBS = [
   { id: 'rss', title: 'RSS' },
-  { id: 'historical', title: 'Recherche historique' },
-  { id: 'retry', title: 'Reprise des échecs' },
-  { id: 'hardcover', title: 'Synchronisation Hardcover' },
+  { id: 'historical', title: 'Historical search' },
+  { id: 'retry', title: 'Failed download recovery' },
+  { id: 'hardcover', title: 'Hardcover sync' },
 ] as const;
 
 function formatDate(value: string | null, locale: string): string {

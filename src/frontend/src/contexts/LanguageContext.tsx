@@ -1637,6 +1637,28 @@ const ADDITIONAL_FRENCH_TRANSLATIONS: Record<string, string> = {
 };
 
 const FINAL_FRENCH_TRANSLATIONS: Record<string, string> = {
+  'Automation workers': 'Tâches automatisées',
+  'Refreshes automatically every 10 seconds.': 'Actualisation automatique toutes les 10 secondes.',
+  'Refreshing…': 'Actualisation…',
+  Refresh: 'Actualiser',
+  'Unable to retrieve scheduler status': 'Impossible de récupérer l’état du planificateur.',
+  'Loading scheduler status…': 'Chargement de l’état du planificateur…',
+  'Historical search': 'Recherche historique',
+  'Failed download recovery': 'Reprise des téléchargements en échec',
+  'Hardcover sync': 'Synchronisation Hardcover',
+  Disabled: 'Désactivé',
+  Running: 'En cours',
+  Successful: 'Réussi',
+  Interrupted: 'Interrompu',
+  Busy: 'Occupé',
+  'Not configured': 'Non configuré',
+  Waiting: 'En attente',
+  'Last run': 'Dernière exécution',
+  'Next run': 'Prochaine exécution',
+  Duration: 'Durée',
+  Interval: 'Fréquence',
+  'No status available': 'Aucun état disponible',
+  'Updated at': 'Mis à jour à',
   'Select which indexers to search. 📚 = has book categories. Leave empty to search all.':
     'Choisissez les indexeurs à interroger. 📚 = catégories de livres disponibles. Laissez vide pour tous les utiliser.',
   'Hide a result whose title ends in a file extension that is not in Supported Book Formats, such as a .doc or .rtf file. Downloading it would only fail at post-processing. Titles without an extension, archives and audiobook searches are never hidden.':
