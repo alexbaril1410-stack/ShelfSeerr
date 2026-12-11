@@ -1227,7 +1227,7 @@ class ProwlarrSource(ReleaseSource):
         # validation or changing the normal search mode.
         if not plan.manual_query and plan.author:
             volume_suffix = re.compile(
-                r"(?:[\\s._-]+)(?:tome|tom[eé]|t|vol(?:ume)?)\\.?[\\s._-]*0*\\d+(?:\\.\\d+)?\\s*$",
+                r"(?:[\s._-]+)(?:tome|tom[eé]|t|vol(?:ume)?)\.?[\s._-]*0*\d+(?:\.\d+)?\s*$",
                 re.IGNORECASE,
             )
             for candidate_title in (
