@@ -1175,7 +1175,7 @@ def reopen_stale_failures(
     only_kinds: frozenset[str] | None = None,
     reopened_ids: list[int] | None = None,
     owner_policy: OwnerPolicy | None = None,
-    reopen_status: str = RequestStatus.PENDING,
+    reopen_status: str = RequestStatus.APPROVED,
 ) -> int:
     """Return requests whose failed delivery can be retried once the cooldown passes.
 
@@ -1743,7 +1743,7 @@ def retry_failed_downloads(
     admin_user_id: int | None = None,
     db_path: str | None = None,
     request_statuses: tuple[str, ...] = ("pending", "approved"),
-    reopen_status: str = RequestStatus.PENDING,
+    reopen_status: str = RequestStatus.APPROVED,
 ) -> dict[str, int] | None:
     """Pick another release for requests whose download just failed or stalled.
 
@@ -1805,7 +1805,7 @@ def auto_download_pending(
     ignore_backoff: bool = False,
     only_request_ids: frozenset[int] | None = None,
     request_statuses: tuple[str, ...] = ("pending", "approved"),
-    reopen_status: str = RequestStatus.PENDING,
+    reopen_status: str = RequestStatus.APPROVED,
 ) -> dict[str, int]:
     """Run the auto-download pass over all eligible pending requests.
 
