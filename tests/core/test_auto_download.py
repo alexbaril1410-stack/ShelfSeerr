@@ -3695,7 +3695,7 @@ class TestOwnerPolicyGate:
         summary = self._run(user_db, admin)
 
         assert summary["queued"] == 1
-        assert user_db.get_request(row["id"])["status"] == "fulfilled"
+        assert user_db.get_request(row["id"])["status"] == "approved"
 
     def test_an_admins_synced_request_is_fulfilled_whatever_the_policy(self, user_db, monkeypatch):
         self._setup(monkeypatch, policy=self.APPROVAL)
@@ -3705,7 +3705,7 @@ class TestOwnerPolicyGate:
         summary = self._run(user_db, admin)
 
         assert summary["queued"] == 1
-        assert user_db.get_request(row["id"])["status"] == "fulfilled"
+        assert user_db.get_request(row["id"])["status"] == "approved"
 
     def test_a_blocked_content_type_is_left_untouched(self, user_db, monkeypatch):
         self._setup(
@@ -3782,13 +3782,13 @@ class TestOwnerPolicyGate:
         )
 
         assert summary["queued"] == 1
-        assert user_db.get_request(row["id"])["status"] == "fulfilled"
+        assert user_db.get_request(row["id"])["status"] == "approved"
 
-    @pytest.mark.parametrize(("policy", "reopened"), [(APPROVAL, 0), (DIRECT, 1)])
-    def test_a_failed_download_is_only_reopened_when_the_pass_could_fulfil_it(
+    @pytest.mark.parametrize(("policy", "reopened"), [(APPROVAL, 1), (DIRECT, 1)])
+    def test_a_failed_approved_download_is_reopened_regardless_of_the_original_policy(
         self, user_db, monkeypatch, policy, reopened
     ):
-        """A failed download is reopened only when its owner's policy lets the pass fulfil it."""
+        """Once queued, a request has passed approval and its retry must remain eligible."""
         self._setup(monkeypatch, policy=policy)
         reader = user_db.create_user(username="reader", role="user")
         row = TestRetryAfterCooldown._request(user_db, reader["id"], provider_id="1")
