@@ -296,9 +296,12 @@ def sync_delivery_states_from_queue_status(
                 updated.append(reopened)
                 continue
 
-        if row.get("delivery_state", DELIVERY_STATE_NONE) == delivery_state and not (
-            delivery_state == QueueStatus.COMPLETE
-            and row.get("status") == RequestStatus.APPROVED
+        if (
+            row.get("delivery_state", DELIVERY_STATE_NONE) == delivery_state
+            and not (
+                delivery_state == QueueStatus.COMPLETE
+                and row.get("status") == RequestStatus.APPROVED
+            )
         ):
             continue
 
