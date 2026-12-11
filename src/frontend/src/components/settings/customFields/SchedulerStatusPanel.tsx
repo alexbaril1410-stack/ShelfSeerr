@@ -79,6 +79,10 @@ function statusTone(job: SchedulerJobStatus): string {
   return 'bg-amber-500/15 text-amber-400';
 }
 
+function statusBadgeClass(job: SchedulerJobStatus): string {
+  return ['rounded-full px-2 py-1 text-[11px] font-medium', statusTone(job)].join(' ');
+}
+
 function resultSummary(result: Record<string, unknown> | null): string | null {
   if (!result) return null;
   const entries = Object.entries(result)
@@ -173,7 +177,7 @@ export const SchedulerStatusPanel = (_props: CustomSettingsFieldRendererProps) =
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h4 className="text-sm font-semibold">{t(job.title)}</h4>
-                  <span className={`rounded-full px-2 py-1 text-[11px] font-medium ${statusTone(status)}`}>
+                  <span className={statusBadgeClass(status)}>
                     {statusLabel(status, t)}
                   </span>
                 </div>
