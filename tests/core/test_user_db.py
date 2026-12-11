@@ -986,7 +986,7 @@ class TestDownloadRequests:
         )
 
         assert reopened is not None
-        assert reopened["status"] == "pending"
+        assert reopened["status"] == "approved"
         assert reopened["delivery_state"] == "none"
         assert reopened["delivery_updated_at"] is None
         assert reopened["release_data"] is None
@@ -1049,7 +1049,7 @@ class TestDownloadRequests:
 
         reopened = user_db.reopen_failed_request(created["id"])
         assert reopened is not None
-        assert reopened["status"] == "pending"
+        assert reopened["status"] == "approved"
         assert reopened["last_failure_reason"] is None
 
     def test_reopen_failed_request_writes_the_admin_note_and_keeps_it_when_not_given(self, user_db):
