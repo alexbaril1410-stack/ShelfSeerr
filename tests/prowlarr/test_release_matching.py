@@ -391,6 +391,20 @@ def test_single_word_title_is_not_matched_inside_a_dune_contraction_or_subtitle(
     )
 
 
+def test_hunger_games_first_volume_release_is_identified_and_sequels_rejected():
+    book = _book("Hunger Games - Tome 1", "Suzanne Collins")
+    book.series_name = "Hunger Games"
+    book.series_position = 1
+
+    first_volume = _release("Hunger.Games.1.Suzanne.Collins.FR.MP3.128kbps-NOTAG")
+    second_volume = _release("Hunger.Games.2.L.embrasement.Suzanne.Collins.FR.MP3.128kbps-NOTAG")
+    third_volume = _release("Hunger.Games.3.La.revolte.Suzanne.Collins.FR.MP3.128kbps-NOTAG")
+
+    assert classify_release_identity(first_volume, book).status == IdentityStatus.IDENTIFIED
+    assert classify_release_identity(second_volume, book).status == IdentityStatus.REJECTED
+    assert classify_release_identity(third_volume, book).status == IdentityStatus.REJECTED
+
+
 def test_first_series_volume_is_identified_when_title_and_author_are_exact():
     book = _book("Dune", "Frank Herbert")
     book.series_name = "Dune"
