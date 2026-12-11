@@ -1383,7 +1383,6 @@ export const updateSelfUser = async (
   });
 };
 
-
 export interface SchedulerJobStatus {
   name: string;
   status: string;

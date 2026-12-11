@@ -4,8 +4,8 @@ import { NamingTemplateField } from './NamingTemplateField';
 import { OidcAdminHint } from './OidcAdminHint';
 import { OidcEnvInfo } from './OidcEnvInfo';
 import { RequestPolicyGridField } from './RequestPolicyGridField';
-import { SettingsLabel } from './SettingsLabel';
 import { SchedulerStatusPanel } from './SchedulerStatusPanel';
+import { SettingsLabel } from './SettingsLabel';
 import type {
   CustomSettingsFieldLayout,
   CustomSettingsFieldLayoutContext,
