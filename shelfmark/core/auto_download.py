@@ -1760,7 +1760,9 @@ def retry_failed_downloads(
     # are searched here as well, so they are not left for the next full pass.
     pending_after_failure = {
         int(row["id"])
-        for row in user_db.list_requests(status="approved")
+        for row in (
+            user_db.list_requests(status="pending") + user_db.list_requests(status="approved")
+        )
         if row.get("last_failure_reason")
         and str(row.get("delivery_state") or "none").lower() in {"none", ""}
         and isinstance(row.get("book_data"), dict)
@@ -1845,7 +1847,7 @@ def auto_download_pending(
     min_seeders = coerce_int(app_config.get("AUTO_DOWNLOAD_MIN_SEEDERS", 1), 1)
     sources_by_type: dict[str, list[str]] = {}
 
-    pending = user_db.list_requests(status="approved")
+    pending = user_db.list_requests(status="pending") + user_db.list_requests(status="approved")
     summary = dict(zeros)
     providers: dict[str, Any] = {}
     recent_releases_by_type: dict[str, list[Release]] = {}
