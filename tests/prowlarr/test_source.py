@@ -1807,6 +1807,44 @@ def test_search_adds_series_volume_query_as_a_discovery_fallback(monkeypatch):
     assert "Dungeon Crawler Carl T01" in fake_client.queries
 
 
+def test_search_adds_author_query_for_title_with_volume_suffix(monkeypatch):
+    import shelfmark.release_sources.prowlarr.source as prowlarr_source
+    from shelfmark.core.search_plan import build_release_search_plan
+
+    def fake_get(key: str, default=None):
+        values = {
+            "PROWLARR_INDEXERS": "",
+            "PROWLARR_AUTO_EXPAND": False,
+            "PROWLARR_USE_SEED_PREFERENCES": False,
+            "PROWLARR_COLLAPSE_DUPLICATES": True,
+            "PROWLARR_HIDE_UNSUPPORTED_FORMATS": False,
+        }
+        return values.get(key, default)
+
+    monkeypatch.setattr(prowlarr_source.config, "get", fake_get)
+    fake_client = FakeTorznabClient()
+    source = ProwlarrSource()
+    monkeypatch.setattr(source, "_get_client", lambda: fake_client)
+
+    book = BookMetadata(
+        provider="hardcover",
+        provider_id="hunger-games-1",
+        title="Hunger Games - Tome 1",
+        search_title="Hunger Games - Tome 1",
+        search_author="Suzanne Collins",
+        authors=["Suzanne Collins"],
+        series_name="Hunger Games",
+        series_position=1,
+    )
+    plan = build_release_search_plan(book, languages=["fr"])
+    source.search(book, plan, content_type="audiobook")
+
+    # The manual query that finds the tracker's files is now also issued by
+    # normal search, while the ordinary title and series-volume queries remain.
+    assert "Hunger Games Suzanne Collins" in fake_client.queries
+    assert "Hunger Games T01" in fake_client.queries
+
+
 def test_search_keeps_rejected_identity_visible_without_score(monkeypatch):
     import shelfmark.release_sources.prowlarr.source as prowlarr_source
     from shelfmark.core.search_plan import build_release_search_plan
